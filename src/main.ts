@@ -11,7 +11,7 @@ const screen = new Container();
 app.stage.addChild(screen);
 
 let room = new Room(project.levels[0]);
-const player = new Player(32, 32);
+const player = new Player(9 * room.gridSize, 5 * room.gridSize);
 screen.addChild(room.view, player.view);
 
 function fit() {
