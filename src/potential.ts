@@ -42,7 +42,7 @@ export class PotentialField {
     this.cellSize = room.gridSize / FIELD_SCALE;
     this.cells = Array.from({ length: room.rows * FIELD_SCALE }, (_, y) =>
       Array.from({ length: room.cols * FIELD_SCALE }, (_, x) => ({
-        floor: !room.isWall(
+        floor: !room.isImpassable(
           Math.floor(x / FIELD_SCALE),
           Math.floor(y / FIELD_SCALE),
         ),

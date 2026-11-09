@@ -6,6 +6,7 @@ import { PotentialField } from "./potential";
 import { drawVision } from "./vision";
 
 const WALL = 1;
+const PROP = 3;
 
 const colors = new Map<number, string>();
 for (const def of project.defs.layers) {
@@ -65,11 +66,16 @@ export class Room {
     return this.getTileAt(cx, cy) === WALL;
   }
 
+  isImpassable(cx: number, cy: number): boolean {
+    const tile = this.getTileAt(cx, cy);
+    return tile === WALL || tile === PROP;
+  }
+
   isSolid(x: number, y: number, w: number, h: number): boolean {
     const s = this.gridSize;
     for (let cy = Math.floor(y / s); cy <= Math.floor((y + h - 1e-6) / s); cy++) {
       for (let cx = Math.floor(x / s); cx <= Math.floor((x + w - 1e-6) / s); cx++) {
-        if (this.isWall(cx, cy)) return true;
+        if (this.isImpassable(cx, cy)) return true;
       }
     }
     return false;

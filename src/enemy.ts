@@ -177,7 +177,7 @@ function getGrid(room: Room): PF.Grid {
     grid = new PF.Grid(room.cols, room.rows);
     for (let y = 0; y < room.rows; y++) {
       for (let x = 0; x < room.cols; x++)
-        grid.setWalkableAt(x, y, !room.isWall(x, y));
+        grid.setWalkableAt(x, y, !room.isImpassable(x, y));
     }
     grids.set(room, grid);
   }
