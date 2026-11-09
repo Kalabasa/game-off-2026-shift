@@ -18,18 +18,18 @@ const NEIGHBOURS = [
 
 interface Cell {
   floor: boolean;
-  visible: boolean;
+  exposure: number;
   value: number;
   scheduled: { time: number; delta: number }[];
 }
 
 export class PotentialField {
   readonly overlay = new Graphics();
-  private readonly cellSize: number;
+  readonly cellSize: number;
   private readonly cells: Cell[][];
   private readonly outside: Cell = {
     floor: true,
-    visible: false,
+    exposure: 0,
     value: 0,
     scheduled: [],
   };
@@ -38,7 +38,7 @@ export class PotentialField {
   private time = 0;
   private lastSeenTime = 0;
 
-  constructor(private readonly room: Room) {
+  constructor(room: Room) {
     this.cellSize = room.gridSize / FIELD_SCALE;
     this.cells = Array.from({ length: room.rows * FIELD_SCALE }, (_, y) =>
       Array.from({ length: room.cols * FIELD_SCALE }, (_, x) => ({
@@ -46,7 +46,7 @@ export class PotentialField {
           Math.floor(x / FIELD_SCALE),
           Math.floor(y / FIELD_SCALE),
         ),
-        visible: false,
+        exposure: 0,
         value: 0,
         scheduled: [],
       })),
@@ -61,11 +61,11 @@ export class PotentialField {
     );
   }
 
-  isVisibleAt(px: number, py: number): boolean {
+  getProbabilityAt(px: number, py: number): number {
     return (
       this.cells[Math.floor(py / this.cellSize)]?.[
         Math.floor(px / this.cellSize)
-      ]?.visible ?? false
+      ]?.value ?? 0
     );
   }
 
@@ -77,25 +77,18 @@ export class PotentialField {
     });
   }
 
-  forEachVisibleCell(callback: (x: number, y: number, size: number) => void) {
-    this.forEachCell((cell, x, y) => {
-      if (cell.visible) {
-        callback(x * this.cellSize, y * this.cellSize, this.cellSize);
-      }
-    });
-  }
-
   update(enemies: Enemy[], targetX: number, targetY: number) {
-    this.forEachCell((cell) => (cell.visible = false));
+    this.forEachCell((cell) => (cell.exposure = 0));
     let seen = null as { x: number; y: number } | null;
     const tx = Math.floor(targetX / this.cellSize);
     const ty = Math.floor(targetY / this.cellSize);
 
     for (const enemy of enemies) {
-      enemy.look(this.room, this.cellSize, (x, y) => {
-        this.cells[y][x].visible = true;
+      for (const { x, y, exposure } of enemy.fov) {
+        const cell = this.cells[y][x];
+        cell.exposure = Math.min(cell.exposure + exposure, 1);
         if (x === tx && y === ty) seen = { x, y };
-      });
+      }
     }
 
     this.seenTarget = seen;
@@ -168,17 +161,15 @@ export class PotentialField {
   private canMove(x: number, y: number, dx: number, dy: number): boolean {
     const next = this.cells[y + dy]?.[x + dx];
     if (!next) return !(dx && dy);
-    if (!next.floor || next.visible) return false;
+    if (!next.floor || next.exposure !== 0) return false;
     return !(dx && dy) || (this.isFloor(x + dx, y) && this.isFloor(x, y + dy));
   }
 
   private clearVisible() {
     let sum = 0;
     for (const cell of this.getAllCells()) {
-      if (cell.visible) {
-        cell.value = 0;
-        cell.scheduled = [];
-      }
+      cell.value *= 1 - cell.exposure;
+      for (const s of cell.scheduled) s.delta *= 1 - cell.exposure;
       sum +=
         cell.value + cell.scheduled.reduce((total, s) => total + s.delta, 0);
     }

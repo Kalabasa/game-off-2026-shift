@@ -6,10 +6,13 @@ import type { PotentialField } from "./potential";
 import type { Room } from "./room";
 
 const SPEED = 0.7;
-const SEARCH_SPEED = 0.4;
+const SEARCH_SPEED = 0.3;
 const CHASE_SPEED = 1.1;
-const VIEW_RADIUS = 8;
+const VIEW_RADIUS = 10;
 const VIEW_ANGLE = Math.PI * 0.6;
+const NEAR_RADIUS = 3;
+const NEAR_EXPOSURE = 0.85;
+const FAR_EXPOSURE = 1e-15;
 
 const finder = new PF.BiAStarFinder({
   diagonalMovement: PF.DiagonalMovement.OnlyWhenNoObstacles,
@@ -18,10 +21,12 @@ const grids = new WeakMap<Room, PF.Grid>();
 
 export class Enemy extends Entity {
   readonly view: Graphics;
+  fov: { x: number; y: number; exposure: number }[] = [];
   private facing = 0;
   private path: number[][] = [];
   private pause = 0;
-  private dest = { p: 0, x: 0, y: 0 };
+  private target = { p: 0, x: 0, y: 0 };
+  private fovProbability = 0;
 
   constructor(
     x: number,
@@ -37,6 +42,15 @@ export class Enemy extends Entity {
   }
 
   update(room: Room, field: PotentialField) {
+    this.fov = [];
+    this.renderExposures(room, field.cellSize, (x, y, exposure) =>
+      this.fov.push({ x, y, exposure }),
+    );
+    this.fovProbability = this.fov.reduce(
+      (sum, { x, y }) =>
+        sum + field.getProbabilityAt(x * field.cellSize, y * field.cellSize),
+      0,
+    );
     if (this.pause > 0) {
       this.pause--;
       return;
@@ -53,7 +67,7 @@ export class Enemy extends Entity {
     }
 
     if (this.path.length) {
-      if (field.isVisibleAt(this.dest.x, this.dest.y)) {
+      if (field.getProbabilityAt(this.target.x, this.target.y) <= 1e-15) {
         this.path.length = 0;
         return;
       }
@@ -75,26 +89,22 @@ export class Enemy extends Entity {
       const score = (200 * p) / (10 + 40 * this.index + dist);
       if (score > highScore) {
         highScore = score;
-        this.dest = { p, x, y };
+        this.target = { p, x, y };
       }
     });
     if (highScore === 0) return;
 
-    if (this.dest.p >= 0.01) {
-      this.findPath(
-        room,
-        Math.floor(this.dest.x / room.gridSize),
-        Math.floor(this.dest.y / room.gridSize),
-      );
-    }
-    if (this.path.length) {
-      const [nx, ny] = this.path[Math.min(1, this.path.length - 1)];
-      const n = room.getTileCenter(nx, ny);
-      const d = getAngleDelta(
-        this.facing,
-        Math.atan2(n.y - this.y, n.x - this.x),
-      );
-      this.pause = Math.min(15, Math.ceil(d / Math.PI / (1 + highScore))) * 3;
+    if (this.target.p >= 0.01) {
+      const s = room.gridSize;
+      this.path = finder
+        .findPath(
+          Math.floor(this.x / s),
+          Math.floor(this.y / s),
+          Math.floor(this.target.x / s),
+          Math.floor(this.target.y / s),
+          getGrid(room).clone(),
+        )
+        .slice(1);
     }
   }
 
@@ -102,7 +112,11 @@ export class Enemy extends Entity {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
   }
 
-  look(room: Room, cellSize: number, callback: (x: number, y: number) => void) {
+  renderExposures(
+    room: Room,
+    cellSize: number,
+    callback: (x: number, y: number, exposure: number) => void,
+  ) {
     const scale = room.gridSize / cellSize;
     const radius = VIEW_RADIUS * scale;
     const fov = new Mrpas(
@@ -113,7 +127,9 @@ export class Enemy extends Entity {
     const ox = Math.floor(this.x / cellSize);
     const oy = Math.floor(this.y / cellSize);
     fov.compute(ox, oy, radius, (x, y) => {
-      if (this.canSee(x - ox, y - oy, radius)) callback(x, y);
+      if (this.canSee(x - ox, y - oy, radius)) {
+        callback(x, y, getExposure(Math.hypot(x - ox, y - oy) / scale));
+      }
     });
   }
 
@@ -123,19 +139,6 @@ export class Enemy extends Entity {
     return (
       Math.abs(getAngleDelta(this.facing, Math.atan2(dy, dx))) <= VIEW_ANGLE / 2
     );
-  }
-
-  private findPath(room: Room, tx: number, ty: number) {
-    const s = room.gridSize;
-    this.path = finder
-      .findPath(
-        Math.floor(this.x / s),
-        Math.floor(this.y / s),
-        tx,
-        ty,
-        getGrid(room).clone(),
-      )
-      .slice(1);
   }
 
   private followPath(room: Room) {
@@ -161,9 +164,12 @@ export class Enemy extends Entity {
     const len = Math.hypot(dx, dy);
     if (len < 1) return;
     const t =
-      Math.min(Math.max((this.dest.p - 0.07) / (0.15 - 0.07), 0), 1) ** 0.5;
+      Math.max(
+        Math.min(this.target.p * 4, 0.8 - 1000 * this.fovProbability, 1),
+        0,
+      ) ** 0.5;
     const speed =
-      this.dest.p === 0
+      this.target.p === 0
         ? SPEED
         : SEARCH_SPEED + (CHASE_SPEED - SEARCH_SPEED) * t;
     const step = Math.min(speed, len);
@@ -182,6 +188,14 @@ function getGrid(room: Room): PF.Grid {
     grids.set(room, grid);
   }
   return grid;
+}
+
+function getExposure(distance: number): number {
+  if (distance <= NEAR_RADIUS) return NEAR_EXPOSURE;
+  const t =
+    (1 / distance ** 2 - 1 / VIEW_RADIUS ** 2) /
+    (1 / NEAR_RADIUS ** 2 - 1 / VIEW_RADIUS ** 2);
+  return FAR_EXPOSURE + (NEAR_EXPOSURE - FAR_EXPOSURE) * t;
 }
 
 function getAngleDelta(a: number, b: number): number {

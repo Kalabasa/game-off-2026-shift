@@ -50,7 +50,7 @@ export class Room {
   render() {
     for (const enemy of this.enemies) enemy.render();
     this.field.draw();
-    drawVision(this.vision, this.field);
+    drawVision(this.vision, this);
   }
 
   getTileAt(cx: number, cy: number): number {

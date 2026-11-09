@@ -1,7 +1,16 @@
 import type { Graphics } from "pixi.js";
-import type { PotentialField } from "./potential";
+import type { Room } from "./room";
 
-export function drawVision(g: Graphics, field: PotentialField) {
+export function drawVision(g: Graphics, room: Room) {
   g.clear();
-  field.forEachVisibleCell((x, y, size) => g.rect(x, y, size, size).fill({ color: "#FFE060", alpha: 0.3 }));
+  const size = room.field.cellSize;
+  const seen = new Set<string>();
+  for (const enemy of room.enemies) {
+    for (const { x, y } of enemy.fov) {
+      const key = `${x},${y}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      g.rect(x * size, y * size, size, size).fill({ color: "#FFE060", alpha: 0.3 });
+    }
+  }
 }
