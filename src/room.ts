@@ -1,7 +1,9 @@
 import { Container, Graphics } from "pixi.js";
 import { Enemy } from "./enemy";
 import { project } from "./ldtk";
-import type { LayerInstance, Level } from "./LdtkJson";
+import type { Level } from "./LdtkJson";
+import { PotentialField } from "./potential";
+import { drawVision } from "./vision";
 
 const WALL = 1;
 
@@ -13,60 +15,73 @@ for (const def of project.defs.layers) {
 export class Room {
   readonly view = new Container();
   readonly gridSize: number;
+  readonly cols: number;
+  readonly rows: number;
   readonly enemies: Enemy[] = [];
-  private grid: LayerInstance;
+  readonly field: PotentialField;
+  private readonly tiles: number[];
+  private readonly vision = new Graphics();
 
   constructor(readonly level: Level) {
     const layers = level.layerInstances ?? [];
-    this.grid = layers.find((l) => l.__type === "IntGrid")!;
-    this.gridSize = this.grid.__gridSize;
-    const s = this.gridSize;
-
-    const tiles = new Graphics();
-    this.grid.intGridCsv.forEach((value, i) => {
-      const color = colors.get(value);
-      if (color) tiles.rect((i % this.grid.__cWid) * s, Math.floor(i / this.grid.__cWid) * s, s, s).fill(color);
-    });
-    this.view.addChild(tiles);
+    const grid = layers.find((l) => l.__type === "IntGrid")!;
+    this.gridSize = grid.__gridSize;
+    this.cols = grid.__cWid;
+    this.rows = grid.__cHei;
+    this.tiles = grid.intGridCsv;
 
     for (const layer of layers) {
       for (const e of layer.entityInstances) {
         if (e.__identifier !== "Enemy") continue;
-        const enemy = new Enemy(e.px[0] - e.__pivot[0] * e.width, e.px[1] - e.__pivot[1] * e.height, e.width, e.height);
-        this.enemies.push(enemy);
-        this.view.addChild(enemy.view);
+        this.enemies.push(new Enemy(e.px[0] + (0.5 - e.__pivot[0]) * e.width, e.px[1] + (0.5 - e.__pivot[1]) * e.height, e.width, e.height, this.enemies.length));
       }
     }
+    this.field = new PotentialField(this);
+
+    this.view.addChild(this.drawTiles(), this.field.overlay, this.vision, ...this.enemies.map((e) => e.view));
+  }
+
+  update(targetX: number, targetY: number) {
+    for (const enemy of this.enemies) enemy.update(this, this.field);
+    this.field.update(this.enemies, targetX, targetY);
+  }
+
+  render() {
+    for (const enemy of this.enemies) enemy.render();
+    this.field.draw();
+    drawVision(this.vision, this.field);
   }
 
   getTileAt(cx: number, cy: number): number {
-    if (cx < 0 || cy < 0 || cx >= this.grid.__cWid || cy >= this.grid.__cHei) return 0;
-    return this.grid.intGridCsv[cy * this.grid.__cWid + cx];
+    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return 0;
+    return this.tiles[cy * this.cols + cx];
+  }
+
+  getTileCenter(tx: number, ty: number) {
+    return { x: (tx + 0.5) * this.gridSize, y: (ty + 0.5) * this.gridSize };
+  }
+
+  isWall(cx: number, cy: number): boolean {
+    return this.getTileAt(cx, cy) === WALL;
   }
 
   isSolid(x: number, y: number, w: number, h: number): boolean {
     const s = this.gridSize;
     for (let cy = Math.floor(y / s); cy <= Math.floor((y + h - 1e-6) / s); cy++) {
       for (let cx = Math.floor(x / s); cx <= Math.floor((x + w - 1e-6) / s); cx++) {
-        if (this.getTileAt(cx, cy) === WALL) return true;
+        if (this.isWall(cx, cy)) return true;
       }
     }
     return false;
   }
 
-  move(x: number, y: number, w: number, h: number, dx: number, dy: number) {
+  private drawTiles() {
     const s = this.gridSize;
-
-    const nx = x + dx;
-    if (!this.isSolid(nx, y, w, h)) x = nx;
-    else if (dx > 0) x = Math.floor((nx + w) / s) * s - w;
-    else if (dx < 0) x = Math.ceil(nx / s) * s;
-
-    const ny = y + dy;
-    if (!this.isSolid(x, ny, w, h)) y = ny;
-    else if (dy > 0) y = Math.floor((ny + h) / s) * s - h;
-    else if (dy < 0) y = Math.ceil(ny / s) * s;
-
-    return { x, y };
+    const g = new Graphics();
+    this.tiles.forEach((value, i) => {
+      const color = colors.get(value);
+      if (color) g.rect((i % this.cols) * s, Math.floor(i / this.cols) * s, s, s).fill(color);
+    });
+    return g;
   }
 }

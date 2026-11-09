@@ -11,7 +11,7 @@ const screen = new Container();
 app.stage.addChild(screen);
 
 let room = new Room(project.levels[0]);
-const player = new Player(9 * room.gridSize, 5 * room.gridSize);
+const player = new Player(9 * room.gridSize + PLAYER_SIZE / 2, 5 * room.gridSize + PLAYER_SIZE / 2);
 screen.addChild(room.view, player.view);
 
 function fit() {
@@ -26,14 +26,12 @@ function fit() {
 
 function checkExit() {
   const { worldX, worldY, pxWid, pxHei } = room.level;
-  const cx = player.x + PLAYER_SIZE / 2;
-  const cy = player.y + PLAYER_SIZE / 2;
-  if (cx >= 0 && cy >= 0 && cx < pxWid && cy < pxHei) return;
+  if (player.x >= 0 && player.y >= 0 && player.x < pxWid && player.y < pxHei) return;
 
-  const next = findLevelAt(worldX + cx, worldY + cy);
+  const next = findLevelAt(worldX + player.x, worldY + player.y);
   if (!next) {
-    player.x = Math.min(Math.max(player.x, 0), pxWid - PLAYER_SIZE);
-    player.y = Math.min(Math.max(player.y, 0), pxHei - PLAYER_SIZE);
+    player.x = Math.min(Math.max(player.x, PLAYER_SIZE / 2), pxWid - PLAYER_SIZE / 2);
+    player.y = Math.min(Math.max(player.y, PLAYER_SIZE / 2), pxHei - PLAYER_SIZE / 2);
     return;
   }
 
@@ -48,11 +46,21 @@ function checkExit() {
 app.renderer.on("resize", fit);
 fit();
 
+const TICK = 1 / 60;
+let elapsed = 0;
+
 app.ticker.add((t) => {
-  player.update(t.deltaMS / 1000, room);
-  checkExit();
-  for (const enemy of room.enemies) {
-    enemy.update(t.deltaMS / 1000, room, player.x + PLAYER_SIZE / 2, player.y + PLAYER_SIZE / 2);
+  elapsed += t.deltaMS / 1000;
+  while (elapsed >= TICK) {
+    elapsed -= TICK;
+    update();
   }
-  player.view.position.set(Math.round(player.x), Math.round(player.y));
+  player.render();
+  room.render();
 });
+
+function update() {
+  player.update(room);
+  checkExit();
+  room.update(player.x, player.y);
+}
