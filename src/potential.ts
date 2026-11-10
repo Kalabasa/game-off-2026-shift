@@ -27,13 +27,14 @@ export class PotentialField {
   readonly overlay = new Graphics();
   readonly cellSize: number;
   private readonly cells: Cell[][];
+  // fake cell to represent out of room bounds probabilities
   private readonly outside: Cell = {
     floor: true,
     exposure: 0,
     value: 0,
     scheduled: [],
   };
-  private readonly spreadTicks: number;
+  private readonly propgtInterval: number;
   private seenTarget: { x: number; y: number } | null = null;
   private time = 0;
   private lastSeenTime = 0;
@@ -51,7 +52,7 @@ export class PotentialField {
         scheduled: [],
       })),
     );
-    this.spreadTicks = Math.round(this.cellSize / PLAYER_SPEED);
+    this.propgtInterval = Math.round(this.cellSize / PLAYER_SPEED);
   }
 
   getSeenTarget() {
@@ -95,16 +96,16 @@ export class PotentialField {
     this.time++;
 
     if (seen) {
-      this.resetTo(seen.x, seen.y);
+      this.collapse(seen.x, seen.y);
       this.lastSeenTime = this.time;
       return;
     }
 
     this.applyScheduledDeltas();
-    if ((this.time - this.lastSeenTime - 1) % this.spreadTicks === 0) {
-      this.spread();
+    if ((this.time - this.lastSeenTime - 1) % this.propgtInterval === 0) {
+      this.propagate();
     }
-    this.clearVisible();
+    this.applyExposure();
   }
 
   draw() {
@@ -122,7 +123,7 @@ export class PotentialField {
     });
   }
 
-  private resetTo(x: number, y: number) {
+  private collapse(x: number, y: number) {
     for (const cell of this.getAllCells()) {
       cell.value = 0;
       cell.scheduled = [];
@@ -139,7 +140,7 @@ export class PotentialField {
     }
   }
 
-  private spread() {
+  private propagate() {
     this.forEachCell((cell, x, y) => {
       const remaining =
         cell.value +
@@ -148,7 +149,7 @@ export class PotentialField {
       const moves = NEIGHBOURS.filter(([dx, dy]) => this.canMove(x, y, dx, dy));
       const share = remaining / (moves.length + 1);
       for (const [dx, dy, cost] of moves) {
-        const time = this.time + Math.round(cost * this.spreadTicks);
+        const time = this.time + Math.round(cost * this.propgtInterval);
         cell.scheduled.push({ time, delta: -share });
         (this.cells[y + dy]?.[x + dx] ?? this.outside).scheduled.push({
           time,
@@ -162,10 +163,11 @@ export class PotentialField {
     const next = this.cells[y + dy]?.[x + dx];
     if (!next) return !(dx && dy);
     if (!next.floor || next.exposure !== 0) return false;
-    return !(dx && dy) || (this.isFloor(x + dx, y) && this.isFloor(x, y + dy));
+    if (!dx || !dy) return true;
+    return this.cells[y][x + dx].floor && this.cells[y + dy][x].floor;
   }
 
-  private clearVisible() {
+  private applyExposure() {
     let sum = 0;
     for (const cell of this.getAllCells()) {
       cell.value *= 1 - cell.exposure;
@@ -182,10 +184,6 @@ export class PotentialField {
 
   private getCellCenter(x: number, y: number) {
     return { x: (x + 0.5) * this.cellSize, y: (y + 0.5) * this.cellSize };
-  }
-
-  private isFloor(x: number, y: number): boolean {
-    return this.cells[y]?.[x]?.floor ?? false;
   }
 
   private getAllCells(): Cell[] {
