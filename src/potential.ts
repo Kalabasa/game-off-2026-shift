@@ -88,7 +88,7 @@ export class PotentialField {
       for (const { x, y, exposure } of enemy.fov) {
         const cell = this.cells[y][x];
         cell.exposure = Math.min(cell.exposure + exposure, 1);
-        if (!player.disguised && x === tx && y === ty) seen = { x, y };
+        if (!player.isMimicking() && x === tx && y === ty) seen = { x, y };
       }
     }
 

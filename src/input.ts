@@ -3,7 +3,7 @@ const KEYS = {
   right: ["ArrowRight", "KeyD"],
   up: ["ArrowUp", "KeyW"],
   down: ["ArrowDown", "KeyS"],
-  disguise: ["Space"],
+  mimic: ["Space"],
 };
 
 type Action = keyof typeof KEYS;
@@ -36,4 +36,8 @@ export function getDirection() {
 
 export function consumePress(action: Action): boolean {
   return KEYS[action].filter((c) => pressed.delete(c)).length > 0;
+}
+
+export function consumeDirectionPress(): boolean {
+  return (["left", "right", "up", "down"] as const).filter((a) => consumePress(a)).length > 0;
 }

@@ -7,14 +7,16 @@ import { PotentialField } from "./potential";
 import { drawVision } from "./vision";
 
 const WALL = 1;
-const PROP = 3;
+const PROPS = [3, 4];
 
 const colors = new Map<number, string>();
 for (const def of project.defs.layers) {
   for (const v of def.intGridValues) colors.set(v.value, v.color);
 }
 
-export const PROP_COLOR = colors.get(PROP)!;
+export function getTileColor(tile: number) {
+  return colors.get(tile)!;
+}
 
 export class Room {
   readonly view = new Container();
@@ -80,9 +82,12 @@ export class Room {
     return this.getTileAt(cx, cy) === WALL;
   }
 
+  isProp(cx: number, cy: number): boolean {
+    return PROPS.includes(this.getTileAt(cx, cy));
+  }
+
   isImpassable(cx: number, cy: number): boolean {
-    const tile = this.getTileAt(cx, cy);
-    return tile === WALL || tile === PROP;
+    return this.isWall(cx, cy) || this.isProp(cx, cy);
   }
 
   isSolid(x: number, y: number, w: number, h: number): boolean {

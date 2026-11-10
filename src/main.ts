@@ -1,4 +1,5 @@
 import { Application, Container } from "pixi.js";
+import { Hud } from "./hud";
 import { findLevelAt, project } from "./ldtk";
 import { Player, PLAYER_SIZE } from "./player";
 import { Room } from "./room";
@@ -16,6 +17,9 @@ const player = new Player(
 );
 let room = new Room(project.levels[0], player);
 screen.addChild(room.view, player.view);
+
+const hud = new Hud(player);
+screen.addChild(hud.view);
 
 function fit() {
   const { pxWid, pxHei } = room.level;
@@ -70,6 +74,7 @@ app.ticker.add((t) => {
   }
   player.render();
   room.render();
+  hud.render(room.level.pxHei);
 });
 
 function update() {
