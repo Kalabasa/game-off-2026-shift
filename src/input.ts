@@ -38,6 +38,8 @@ export function consumePress(action: Action): boolean {
   return KEYS[action].filter((c) => pressed.delete(c)).length > 0;
 }
 
-export function consumeDirectionPress(): boolean {
-  return (["left", "right", "up", "down"] as const).filter((a) => consumePress(a)).length > 0;
+export type Direction = "left" | "right" | "up" | "down";
+
+export function consumeDirectionPress(): Direction | undefined {
+  return (["left", "right", "up", "down"] as const).filter((a) => consumePress(a)).at(-1);
 }

@@ -7,13 +7,21 @@ export enum Tile {
   Shelf = 5,
 }
 
+export enum Facing {
+  East = 0,
+  South = 1,
+  West = 2,
+  North = 3,
+}
+
 export enum EntityName {
   Enemy = "Enemy",
   Player = "Player",
 }
 
-export enum LayerType {
-  IntGrid = "IntGrid",
+export enum LayerName {
+  Tiles = "Tiles",
+  Facing = "Facing",
 }
 
 export enum TileGroupName {

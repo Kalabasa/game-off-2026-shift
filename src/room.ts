@@ -1,6 +1,6 @@
 import PF from "pathfinding";
 import { Container, Graphics, type Texture } from "pixi.js";
-import { EnemyFieldName, EntityName, LayerType, Tile, TileGroupName } from "./constants";
+import { EnemyFieldName, EntityName, Facing, LayerName, Tile, TileGroupName } from "./constants";
 import { Enemy } from "./enemy";
 import { getTilesetTexture, project } from "./ldtk";
 import type { Level } from "./LdtkJson";
@@ -11,13 +11,12 @@ import { drawVision } from "./vision";
 const colors = new Map<Tile, string>();
 const textures = new Map<Tile, Texture>();
 const props = new Set<Tile>();
-for (const def of project.defs.layers) {
-  const propGroup = def.intGridValuesGroups.find((g) => g.identifier === TileGroupName.Prop);
-  for (const v of def.intGridValues) {
-    colors.set(v.value, v.color);
-    if (v.tile) textures.set(v.value, getTilesetTexture(v.tile));
-    if (v.groupUid === propGroup?.uid) props.add(v.value);
-  }
+const tilesDef = project.defs.layers.find((l) => l.identifier === LayerName.Tiles)!;
+const propGroup = tilesDef.intGridValuesGroups.find((g) => g.identifier === TileGroupName.Prop);
+for (const v of tilesDef.intGridValues) {
+  colors.set(v.value, v.color);
+  if (v.tile) textures.set(v.value, getTilesetTexture(v.tile));
+  if (v.groupUid === propGroup?.uid) props.add(v.value);
 }
 
 export function getTileColor(tile: Tile) {
@@ -26,6 +25,19 @@ export function getTileColor(tile: Tile) {
 
 export function getTileTexture(tile: Tile) {
   return textures.get(tile);
+}
+
+export function drawArrow(g: Graphics, x: number, y: number, facing: Facing) {
+  const angle = (facing * Math.PI) / 2;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const getPoint = (forward: number, side: number) => [
+    x + forward * cos - side * sin,
+    y + forward * sin + side * cos,
+  ];
+  g.poly([...getPoint(5, 0), ...getPoint(-2, -3), ...getPoint(-2, 3)])
+    .fill("#FFFFFF")
+    .stroke({ color: "#000000", width: 1 });
 }
 
 export class Room {
@@ -37,6 +49,7 @@ export class Room {
   readonly field: PotentialField;
   readonly pathfindingGrid: PF.Grid;
   private readonly tiles: Tile[];
+  private readonly facings: number[];
   private readonly vision = new Graphics();
 
   constructor(
@@ -44,11 +57,12 @@ export class Room {
     private readonly player: Player,
   ) {
     const layers = level.layerInstances ?? [];
-    const grid = layers.find((l) => l.__type === LayerType.IntGrid)!;
+    const grid = layers.find((l) => l.__identifier === LayerName.Tiles)!;
     this.gridSize = grid.__gridSize;
     this.cols = grid.__cWid;
     this.rows = grid.__cHei;
     this.tiles = grid.intGridCsv;
+    this.facings = layers.find((l) => l.__identifier === LayerName.Facing)!.intGridCsv;
     this.pathfindingGrid = this.createPathfindingGrid();
 
     for (const layer of layers) {
@@ -94,6 +108,11 @@ export class Room {
   getTileAt(cx: number, cy: number): Tile {
     if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return Tile.Empty;
     return this.tiles[cy * this.cols + cx];
+  }
+
+  getFacingAt(cx: number, cy: number): Facing {
+    const value = this.facings[cy * this.cols + cx];
+    return value === 0 ? Facing.East : value - 1;
   }
 
   getTileCenter(tx: number, ty: number) {
@@ -151,6 +170,9 @@ export class Room {
         g.texture(texture, "#FFFFFF", x, y, s, s);
       } else if (color) {
         g.rect(x, y, s, s).fill(color);
+      }
+      if (props.has(value)) {
+        drawArrow(g, x + s / 2, y + s / 2, this.getFacingAt(i % this.cols, Math.floor(i / this.cols)));
       }
     });
     return g;
