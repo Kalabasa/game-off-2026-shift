@@ -1,4 +1,5 @@
 import { Application, Container } from "pixi.js";
+import { debugOverlay } from "./debug";
 import { Hud } from "./hud";
 import { findLevelAt, project } from "./ldtk";
 import { Player, PLAYER_SIZE } from "./player";
@@ -19,7 +20,7 @@ let room = new Room(project.levels[0], player);
 screen.addChild(room.view, player.view);
 
 const hud = new Hud(player);
-screen.addChild(hud.view);
+screen.addChild(hud.view, debugOverlay.view);
 
 function fit() {
   const { pxWid, pxHei } = room.level;
@@ -67,6 +68,7 @@ const TICK = 1 / 60;
 let elapsed = 0;
 
 app.ticker.add((t) => {
+  debugOverlay.clear();
   elapsed += t.deltaMS / 1000;
   while (elapsed >= TICK) {
     elapsed -= TICK;

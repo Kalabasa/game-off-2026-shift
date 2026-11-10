@@ -1,8 +1,8 @@
 import { Mrpas } from "mrpas";
 import PF from "pathfinding";
 import { Graphics } from "pixi.js";
+import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
-import type { PotentialField } from "./potential";
 import type { Room } from "./room";
 
 const SPEED = 0.7;
@@ -17,11 +17,16 @@ const FAR_EXPOSURE = 1e-15;
 const finder = new PF.BiAStarFinder({
   diagonalMovement: PF.DiagonalMovement.OnlyWhenNoObstacles,
 });
-const grids = new WeakMap<Room, PF.Grid>();
 
 export class Enemy extends Entity {
   readonly view: Graphics;
-  fov: { x: number; y: number; exposure: number; p: number }[] = [];
+  private los: {
+    x: number;
+    y: number;
+    exposure: number;
+    p: number;
+    fov: boolean;
+  }[] = [];
   private path: number[][] = [];
   private pause = 0;
   private target = { p: 0, x: 0, y: 0 };
@@ -40,16 +45,9 @@ export class Enemy extends Entity {
       .fill("#D04040");
   }
 
-  update(room: Room, field: PotentialField) {
-    this.fov = [];
-    this.renderExposures(room, field.cellSize, (x, y, exposure) =>
-      this.fov.push({
-        x,
-        y,
-        exposure,
-        p: field.getProbabilityAt(x * field.cellSize, y * field.cellSize),
-      }),
-    );
+  update(room: Room) {
+    const field = room.field;
+    this.renderLineOfSights(room);
     if (this.target) {
       this.target.p = field.getProbabilityAt(this.target.x, this.target.y);
     }
@@ -59,25 +57,9 @@ export class Enemy extends Entity {
       return;
     }
 
-    const target = field.getSeenTarget();
-    if (target) {
-      this.facing +=
-        getAngleDelta(
-          this.facing,
-          Math.atan2(target.y - this.y, target.x - this.x),
-        ) * 0.071;
-      this.path.length = 0;
-      return;
-    }
-
     if (this.path.length) {
       if (this.target.p <= 1e-15) {
         this.path.length = 0;
-        return;
-      }
-      if (
-        this.fov.find(({ x, y }) => x === this.target.x && y === this.target.y)
-      ) {
         return;
       }
       const [nx, ny] = this.path[0];
@@ -88,6 +70,17 @@ export class Enemy extends Entity {
         Math.atan2(look.y - this.y, look.x - this.x),
       );
       this.facing += Math.sign(d) * Math.min(0.05, Math.abs(d) * 0.21);
+
+      const tx = Math.floor(this.target.x / field.cellSize);
+      const ty = Math.floor(this.target.y / field.cellSize);
+      if (
+        this.los.some(
+          ({ x, y, exposure }) => x === tx && y === ty && exposure >= 0.95,
+        )
+      ) {
+        return;
+      }
+
       this.followPath(room);
       return;
     }
@@ -111,24 +104,29 @@ export class Enemy extends Entity {
           Math.floor(this.y / s),
           Math.floor(this.target.x / s),
           Math.floor(this.target.y / s),
-          getGrid(room).clone(),
+          room.pathfindingGrid.clone(),
         )
         .slice(1);
     }
   }
 
-  render() {
-    this.view.position.set(Math.round(this.x), Math.round(this.y));
+  getFov(): { x: number; y: number; exposure: number }[] {
+    return this.los
+      .filter(({ fov }) => fov)
+      .map(({ x, y, exposure }) => ({ x, y, exposure }));
   }
 
-  renderExposures(
-    room: Room,
-    cellSize: number,
-    callback: (x: number, y: number, exposure: number) => void,
-  ) {
+  render() {
+    this.view.position.set(Math.round(this.x), Math.round(this.y));
+    debugOverlay.line(this.x, this.y, this.target.x, this.target.y);
+  }
+
+  private renderLineOfSights(room: Room) {
+    const field = room.field;
+    const cellSize = field.cellSize;
     const scale = room.gridSize / cellSize;
     const radius = VIEW_RADIUS * scale;
-    const fov = new Mrpas(
+    const mrpas = new Mrpas(
       room.cols * scale,
       room.rows * scale,
       (x, y) => !room.isWall(Math.floor(x / scale), Math.floor(y / scale)),
@@ -137,17 +135,24 @@ export class Enemy extends Entity {
     const oy = Math.floor(this.y / cellSize);
     const nx = Math.round(this.x / cellSize) - 1;
     const ny = Math.round(this.y / cellSize) - 1;
-    fov.compute(ox, oy, radius, (x, y) => {
-      const isNearest = x - nx >= 0 && x - nx <= 1 && y - ny >= 0 && y - ny <= 1;
-      if (isNearest || this.canSee(x - ox, y - oy, radius)) {
-        callback(x, y, getExposure(Math.hypot(x - ox, y - oy) / scale));
-      }
+    this.los = [];
+    mrpas.compute(ox, oy, radius, (x, y) => {
+      const isImmediate =
+        x - nx >= 0 && x - nx <= 1 && y - ny >= 0 && y - ny <= 1;
+      this.los.push({
+        x,
+        y,
+        exposure: getExposure(Math.hypot(x - ox, y - oy) / scale),
+        p: field.getProbabilityAt(x * cellSize, y * cellSize),
+        fov: isImmediate || this.inVision(x - ox, y - oy, radius),
+      });
     });
   }
 
-  private canSee(dx: number, dy: number, radius: number): boolean {
+  private inVision(dx: number, dy: number, radius: number): boolean {
     if (dx * dx + dy * dy >= radius * radius) return false;
-    if (dx * Math.cos(this.facing) + dy * Math.sin(this.facing) < 0) return false;
+    if (dx * Math.cos(this.facing) + dy * Math.sin(this.facing) < 0)
+      return false;
     const offset = 1 / Math.sin(VIEW_ANGLE / 2);
     const angle = Math.atan2(
       dy + Math.sin(this.facing) * offset,
@@ -177,7 +182,10 @@ export class Enemy extends Entity {
     const dy = targetY - this.y;
     const len = Math.hypot(dx, dy);
     if (len < 1) return;
-    const fovProbability = this.fov.reduce((sum, { p }) => sum + p, 0);
+    const fovProbability = this.los.reduce(
+      (sum, { p, fov }) => (fov ? sum + p : sum),
+      0,
+    );
     const t =
       Math.max(
         Math.min(this.target.p * 4, 0.8 - 1000 * fovProbability, 1),
@@ -190,19 +198,6 @@ export class Enemy extends Entity {
     const step = Math.min(speed, len);
     this.move(room, (dx / len) * step, (dy / len) * step);
   }
-}
-
-function getGrid(room: Room): PF.Grid {
-  let grid = grids.get(room);
-  if (!grid) {
-    grid = new PF.Grid(room.cols, room.rows);
-    for (let y = 0; y < room.rows; y++) {
-      for (let x = 0; x < room.cols; x++)
-        grid.setWalkableAt(x, y, !room.isImpassable(x, y));
-    }
-    grids.set(room, grid);
-  }
-  return grid;
 }
 
 function getExposure(distance: number): number {

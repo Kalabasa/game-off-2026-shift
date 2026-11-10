@@ -1,3 +1,4 @@
+import PF from "pathfinding";
 import { Container, Graphics } from "pixi.js";
 import { EnemyFieldName, EntityName, LayerType, Tile, TileGroupName } from "./constants";
 import { Enemy } from "./enemy";
@@ -28,6 +29,7 @@ export class Room {
   readonly rows: number;
   readonly enemies: Enemy[] = [];
   readonly field: PotentialField;
+  readonly pathfindingGrid: PF.Grid;
   private readonly tiles: Tile[];
   private readonly vision = new Graphics();
 
@@ -41,6 +43,7 @@ export class Room {
     this.cols = grid.__cWid;
     this.rows = grid.__cHei;
     this.tiles = grid.intGridCsv;
+    this.pathfindingGrid = this.createPathfindingGrid();
 
     for (const layer of layers) {
       for (const e of layer.entityInstances) {
@@ -72,7 +75,7 @@ export class Room {
   }
 
   update() {
-    for (const enemy of this.enemies) enemy.update(this, this.field);
+    for (const enemy of this.enemies) enemy.update(this);
     this.field.update(this.enemies, this.player);
   }
 
@@ -119,6 +122,15 @@ export class Room {
       }
     }
     return false;
+  }
+
+  private createPathfindingGrid(): PF.Grid {
+    const grid = new PF.Grid(this.cols, this.rows);
+    for (let y = 0; y < this.rows; y++) {
+      for (let x = 0; x < this.cols; x++)
+        grid.setWalkableAt(x, y, !this.isImpassable(x, y));
+    }
+    return grid;
   }
 
   private drawTiles() {

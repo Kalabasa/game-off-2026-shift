@@ -85,7 +85,7 @@ export class PotentialField {
     const ty = Math.floor(player.y / this.cellSize);
 
     for (const enemy of enemies) {
-      for (const { x, y, exposure } of enemy.fov) {
+      for (const { x, y, exposure } of enemy.getFov()) {
         const cell = this.cells[y][x];
         cell.exposure = Math.min(cell.exposure + exposure, 1);
         if (!player.isMimicking() && x === tx && y === ty) seen = { x, y };

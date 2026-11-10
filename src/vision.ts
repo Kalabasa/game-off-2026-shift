@@ -6,7 +6,7 @@ export function drawVision(g: Graphics, room: Room) {
   const size = room.field.cellSize;
   const seen = new Set<string>();
   for (const enemy of room.enemies) {
-    for (const { x, y } of enemy.fov) {
+    for (const { x, y } of enemy.getFov()) {
       const key = `${x},${y}`;
       if (seen.has(key)) continue;
       seen.add(key);
