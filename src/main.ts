@@ -1,7 +1,8 @@
 import { Application, Container } from "pixi.js";
+import { EntityName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Hud } from "./hud";
-import { findLevelAt, project } from "./ldtk";
+import { findEntity, findLevelAt, project } from "./ldtk";
 import { Player, PLAYER_SIZE } from "./player";
 import { Room } from "./room";
 
@@ -12,11 +13,12 @@ document.body.appendChild(app.canvas);
 const screen = new Container();
 app.stage.addChild(screen);
 
+const start = findEntity(EntityName.Player);
 const player = new Player(
-  9.5 * project.defaultGridSize,
-  5.5 * project.defaultGridSize,
+  (start.entity.__grid[0] + 0.5) * project.defaultGridSize,
+  (start.entity.__grid[1] + 0.5) * project.defaultGridSize,
 );
-let room = new Room(project.levels[0], player);
+let room = new Room(start.level, player);
 screen.addChild(room.view, player.view);
 
 const hud = new Hud(player);

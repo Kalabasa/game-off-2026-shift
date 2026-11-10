@@ -8,6 +8,7 @@ export enum Tile {
 
 export enum EntityName {
   Enemy = "Enemy",
+  Player = "Player",
 }
 
 export enum LayerType {
