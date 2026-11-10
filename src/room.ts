@@ -1,4 +1,5 @@
 import { Container, Graphics } from "pixi.js";
+import { EntityName, Tile } from "./constants";
 import { Enemy } from "./enemy";
 import { project } from "./ldtk";
 import type { Level } from "./LdtkJson";
@@ -6,15 +7,17 @@ import type { Player } from "./player";
 import { PotentialField } from "./potential";
 import { drawVision } from "./vision";
 
-const WALL = 1;
-const PROPS = [3, 4];
-
-const colors = new Map<number, string>();
+const colors = new Map<Tile, string>();
+const props = new Set<Tile>();
 for (const def of project.defs.layers) {
-  for (const v of def.intGridValues) colors.set(v.value, v.color);
+  const propGroup = def.intGridValuesGroups.find((g) => g.identifier === "prop");
+  for (const v of def.intGridValues) {
+    colors.set(v.value, v.color);
+    if (v.groupUid === propGroup?.uid) props.add(v.value);
+  }
 }
 
-export function getTileColor(tile: number) {
+export function getTileColor(tile: Tile) {
   return colors.get(tile)!;
 }
 
@@ -25,7 +28,7 @@ export class Room {
   readonly rows: number;
   readonly enemies: Enemy[] = [];
   readonly field: PotentialField;
-  private readonly tiles: number[];
+  private readonly tiles: Tile[];
   private readonly vision = new Graphics();
 
   constructor(
@@ -41,7 +44,7 @@ export class Room {
 
     for (const layer of layers) {
       for (const e of layer.entityInstances) {
-        if (e.__identifier !== "Enemy") continue;
+        if (e.__identifier !== EntityName.Enemy) continue;
         const center = this.getTileCenter(e.__grid[0], e.__grid[1]);
         this.enemies.push(
           new Enemy(center.x, center.y, e.width, e.height, this.enemies.length),
@@ -69,8 +72,8 @@ export class Room {
     drawVision(this.vision, this);
   }
 
-  getTileAt(cx: number, cy: number): number {
-    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return 0;
+  getTileAt(cx: number, cy: number): Tile {
+    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return Tile.Empty;
     return this.tiles[cy * this.cols + cx];
   }
 
@@ -79,11 +82,11 @@ export class Room {
   }
 
   isWall(cx: number, cy: number): boolean {
-    return this.getTileAt(cx, cy) === WALL;
+    return this.getTileAt(cx, cy) === Tile.Wall;
   }
 
   isProp(cx: number, cy: number): boolean {
-    return PROPS.includes(this.getTileAt(cx, cy));
+    return props.has(this.getTileAt(cx, cy));
   }
 
   isImpassable(cx: number, cy: number): boolean {

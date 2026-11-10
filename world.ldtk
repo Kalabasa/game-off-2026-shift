@@ -105,10 +105,12 @@
 			"intGridValues": [
 				{ "value": 1, "identifier": "wall", "color": "#5A6988", "tile": null, "groupUid": 0 },
 				{ "value": 2, "identifier": "floor", "color": "#C2A878", "tile": null, "groupUid": 0 },
-				{ "value": 3, "identifier": "prop", "color": "#8B5A2B", "tile": null, "groupUid": 0 },
-				{ "value": 4, "identifier": "prop2", "color": "#4F8A5B", "tile": null, "groupUid": 0 }
+				{ "value": 3, "identifier": "prop", "color": "#8B5A2B", "tile": null, "groupUid": 1 },
+				{ "value": 4, "identifier": "prop2", "color": "#4F8A5B", "tile": null, "groupUid": 1 }
 			],
-			"intGridValuesGroups": [],
+			"intGridValuesGroups": [
+				{ "uid": 1, "identifier": "prop", "color": null }
+			],
 			"autoRuleGroups": [],
 			"autoSourceLayerDefUid": null,
 			"tilesetDefUid": null,

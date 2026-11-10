@@ -1,4 +1,5 @@
 import { Graphics } from "pixi.js";
+import { Tile } from "./constants";
 import { Entity } from "./entity";
 import { consumeDirectionPress, consumePress, getDirection } from "./input";
 import { getTileColor, type Room } from "./room";
@@ -13,28 +14,28 @@ export class Player extends Entity {
     super(x, y, PLAYER_SIZE, PLAYER_SIZE);
   }
 
-  private rememberedProp: number | undefined;
-  private mimicking = false;
+  private rememberedProp: Tile | undefined;
+  private mimickedProp: Tile | undefined;
 
   update(room: Room) {
     const directionPressed = consumeDirectionPress();
     if (consumePress("mimic")) {
       this.pressMimic(room);
-    } else if (directionPressed && this.mimicking) {
+    } else if (directionPressed && this.isMimicking()) {
       this.stopMimic();
     }
-    if (this.mimicking) return;
+    if (this.isMimicking()) return;
     const d = getDirection();
     this.move(room, d.x * PLAYER_SPEED, d.y * PLAYER_SPEED);
   }
 
   render() {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
-    this.view.tint = this.mimicking ? getTileColor(this.rememberedProp!) : "#FFFFFF";
+    this.view.tint = this.mimickedProp !== undefined ? getTileColor(this.mimickedProp) : "#FFFFFF";
   }
 
   isMimicking() {
-    return this.mimicking;
+    return this.mimickedProp !== undefined;
   }
 
   getRememberedProp() {
@@ -42,10 +43,11 @@ export class Player extends Entity {
   }
 
   private pressMimic(room: Room) {
-    if (this.mimicking) {
+    if (this.isMimicking()) {
       this.stopMimic();
     } else if (this.rememberedProp !== undefined) {
-      this.mimicking = true;
+      this.mimickedProp = this.rememberedProp;
+      this.rememberedProp = undefined;
     } else {
       this.rememberNearestProp(room);
     }
@@ -70,7 +72,6 @@ export class Player extends Entity {
   }
 
   private stopMimic() {
-    this.mimicking = false;
-    this.rememberedProp = undefined;
+    this.mimickedProp = undefined;
   }
 }
