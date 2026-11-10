@@ -1,5 +1,5 @@
 import { Container, Graphics } from "pixi.js";
-import { EntityName, Tile } from "./constants";
+import { EnemyFieldName, EntityName, LayerType, Tile, TileGroupName } from "./constants";
 import { Enemy } from "./enemy";
 import { project } from "./ldtk";
 import type { Level } from "./LdtkJson";
@@ -10,7 +10,7 @@ import { drawVision } from "./vision";
 const colors = new Map<Tile, string>();
 const props = new Set<Tile>();
 for (const def of project.defs.layers) {
-  const propGroup = def.intGridValuesGroups.find((g) => g.identifier === "prop");
+  const propGroup = def.intGridValuesGroups.find((g) => g.identifier === TileGroupName.Prop);
   for (const v of def.intGridValues) {
     colors.set(v.value, v.color);
     if (v.groupUid === propGroup?.uid) props.add(v.value);
@@ -36,7 +36,7 @@ export class Room {
     private readonly player: Player,
   ) {
     const layers = level.layerInstances ?? [];
-    const grid = layers.find((l) => l.__type === "IntGrid")!;
+    const grid = layers.find((l) => l.__type === LayerType.IntGrid)!;
     this.gridSize = grid.__gridSize;
     this.cols = grid.__cWid;
     this.rows = grid.__cHei;
@@ -46,8 +46,18 @@ export class Room {
       for (const e of layer.entityInstances) {
         if (e.__identifier !== EntityName.Enemy) continue;
         const center = this.getTileCenter(e.__grid[0], e.__grid[1]);
+        const { cx, cy } = e.fieldInstances.find(
+          (f) => f.__identifier === EnemyFieldName.Facing,
+        )!.__value as { cx: number; cy: number };
         this.enemies.push(
-          new Enemy(center.x, center.y, e.width, e.height, this.enemies.length),
+          new Enemy(
+            center.x,
+            center.y,
+            e.width,
+            e.height,
+            this.enemies.length,
+            Math.atan2(cy - e.__grid[1], cx - e.__grid[0]),
+          ),
         );
       }
     }

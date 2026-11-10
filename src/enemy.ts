@@ -9,7 +9,7 @@ const SPEED = 0.7;
 const SEARCH_SPEED = 0.3;
 const CHASE_SPEED = 1.1;
 const VIEW_RADIUS = 10;
-const VIEW_ANGLE = Math.PI * 0.6;
+const VIEW_ANGLE = Math.PI * 0.4;
 const NEAR_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
@@ -21,12 +21,10 @@ const grids = new WeakMap<Room, PF.Grid>();
 
 export class Enemy extends Entity {
   readonly view: Graphics;
-  fov: { x: number; y: number; exposure: number }[] = [];
-  private facing = 0;
+  fov: { x: number; y: number; exposure: number; p: number }[] = [];
   private path: number[][] = [];
   private pause = 0;
   private target = { p: 0, x: 0, y: 0 };
-  private fovProbability = 0;
 
   constructor(
     x: number,
@@ -34,6 +32,7 @@ export class Enemy extends Entity {
     width: number,
     height: number,
     private readonly index: number,
+    private facing: number,
   ) {
     super(x, y, width, height);
     this.view = new Graphics()
@@ -44,17 +43,22 @@ export class Enemy extends Entity {
   update(room: Room, field: PotentialField) {
     this.fov = [];
     this.renderExposures(room, field.cellSize, (x, y, exposure) =>
-      this.fov.push({ x, y, exposure }),
+      this.fov.push({
+        x,
+        y,
+        exposure,
+        p: field.getProbabilityAt(x * field.cellSize, y * field.cellSize),
+      }),
     );
-    this.fovProbability = this.fov.reduce(
-      (sum, { x, y }) =>
-        sum + field.getProbabilityAt(x * field.cellSize, y * field.cellSize),
-      0,
-    );
+    if (this.target) {
+      this.target.p = field.getProbabilityAt(this.target.x, this.target.y);
+    }
+
     if (this.pause > 0) {
       this.pause--;
       return;
     }
+
     const target = field.getSeenTarget();
     if (target) {
       this.facing +=
@@ -67,8 +71,13 @@ export class Enemy extends Entity {
     }
 
     if (this.path.length) {
-      if (field.getProbabilityAt(this.target.x, this.target.y) <= 1e-15) {
+      if (this.target.p <= 1e-15) {
         this.path.length = 0;
+        return;
+      }
+      if (
+        this.fov.find(({ x, y }) => x === this.target.x && y === this.target.y)
+      ) {
         return;
       }
       const [nx, ny] = this.path[0];
@@ -150,7 +159,6 @@ export class Enemy extends Entity {
   }
 
   private followPath(room: Room) {
-    const walkAngle = Math.atan(0.2 * 2 * room.gridSize) + 0.001;
     while (this.path.length) {
       const n = room.getTileCenter(this.path[0][0], this.path[0][1]);
       if (Math.hypot(n.x - this.x, n.y - this.y) >= 1) break;
@@ -163,7 +171,7 @@ export class Enemy extends Entity {
       this.facing,
       Math.atan2(n.y - this.y, n.x - this.x),
     );
-    if (Math.abs(d) < walkAngle) this.moveToward(room, n.x, n.y);
+    if (Math.abs(d) < 0.5 * Math.PI) this.moveToward(room, n.x, n.y);
   }
 
   private moveToward(room: Room, targetX: number, targetY: number) {
@@ -171,9 +179,10 @@ export class Enemy extends Entity {
     const dy = targetY - this.y;
     const len = Math.hypot(dx, dy);
     if (len < 1) return;
+    const fovProbability = this.fov.reduce((sum, { p }) => sum + p, 0);
     const t =
       Math.max(
-        Math.min(this.target.p * 4, 0.8 - 1000 * this.fovProbability, 1),
+        Math.min(this.target.p * 4, 0.8 - 1000 * fovProbability, 1),
         0,
       ) ** 0.5;
     const speed =

@@ -9,3 +9,15 @@ export enum Tile {
 export enum EntityName {
   Enemy = "Enemy",
 }
+
+export enum LayerType {
+  IntGrid = "IntGrid",
+}
+
+export enum TileGroupName {
+  Prop = "prop",
+}
+
+export enum EnemyFieldName {
+  Facing = "facing",
+}

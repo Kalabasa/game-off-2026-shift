@@ -11,7 +11,7 @@
 	"iid": "7a7d8563-5123-4a6e-a3f3-0fd5b27aa861",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473703,
-	"nextUid": 7,
+	"nextUid": 8,
 	"identifierStyle": "Capitalize",
 	"toc": [],
 	"worldLayout": "Free",
@@ -108,9 +108,7 @@
 				{ "value": 3, "identifier": "prop", "color": "#8B5A2B", "tile": null, "groupUid": 1 },
 				{ "value": 4, "identifier": "prop2", "color": "#4F8A5B", "tile": null, "groupUid": 1 }
 			],
-			"intGridValuesGroups": [
-				{ "uid": 1, "identifier": "prop", "color": null }
-			],
+			"intGridValuesGroups": [{ "uid": 1, "identifier": "prop", "color": null }],
 			"autoRuleGroups": [],
 			"autoSourceLayerDefUid": null,
 			"tilesetDefUid": null,
@@ -152,7 +150,45 @@
 			"limitBehavior": "MoveLastOne",
 			"pivotX": 0,
 			"pivotY": 0,
-			"fieldDefs": []
+			"fieldDefs": [
+				{
+					"identifier": "facing",
+					"doc": null,
+					"__type": "Point",
+					"uid": 7,
+					"type": "F_Point",
+					"isArray": false,
+					"canBeNull": false,
+					"arrayMinLength": null,
+					"arrayMaxLength": null,
+					"editorDisplayMode": "PointStar",
+					"editorDisplayScale": 1,
+					"editorDisplayPos": "Above",
+					"editorLinkStyle": "StraightArrow",
+					"editorDisplayColor": null,
+					"editorAlwaysShow": false,
+					"editorShowInWorld": true,
+					"editorCutLongValues": true,
+					"editorTextSuffix": null,
+					"editorTextPrefix": null,
+					"useForSmartColor": false,
+					"exportToToc": false,
+					"searchable": false,
+					"min": null,
+					"max": null,
+					"regex": null,
+					"acceptFileTypes": null,
+					"defaultOverride": null,
+					"textLanguageMode": null,
+					"symmetricalRef": false,
+					"autoChainRef": true,
+					"allowOutOfLevelRef": true,
+					"allowedRefs": "OnlySame",
+					"allowedRefsEntityUid": null,
+					"allowedRefTags": [],
+					"tilesetUid": null
+				}
+			]
 		}
 	], "tilesets": [], "enums": [], "externalEnums": [], "levelFields": [] },
 	"levels": [
@@ -295,7 +331,10 @@
 							"height": 10,
 							"defUid": 5,
 							"px": [48,64],
-							"fieldInstances": [],
+							"fieldInstances": [{ "__identifier": "facing", "__type": "Point", "__value": { "cx": 10, "cy": 4 }, "__tile": null, "defUid": 7, "realEditorValues": [{
+								"id": "V_String",
+								"params": ["10,4"]
+							}] }],
 							"__worldX": 48,
 							"__worldY": 256
 						}
@@ -381,7 +420,27 @@
 					"seed": 6241530,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": []
+					"entityInstances": [
+						{
+							"__identifier": "Enemy",
+							"__grid": [17,4],
+							"__pivot": [0,0],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#D04040",
+							"iid": "89216580-bde0-11f1-b4db-657b11ceaf6c",
+							"width": 10,
+							"height": 10,
+							"defUid": 5,
+							"px": [272,64],
+							"fieldInstances": [{ "__identifier": "facing", "__type": "Point", "__value": { "cx": 10, "cy": 4 }, "__tile": null, "defUid": 7, "realEditorValues": [{
+								"id": "V_String",
+								"params": ["10,4"]
+							}] }],
+							"__worldX": 272,
+							"__worldY": 448
+						}
+					]
 				},
 				{
 					"__identifier": "Tiles",
@@ -402,13 +461,13 @@
 					"visible": true,
 					"optionalRules": [],
 					"intGridCsv": [
-						1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,
-						1,1,1,1,1,1,1,1,2,2,2,4,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,1,1,
-						1,1,1,1,1,1,1,1,1,1,1,1,1,3,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-						1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+						1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,3,2,2,1,1,1,
+						1,1,1,1,1,1,1,4,2,4,1,1,1,1,2,2,2,1,1,1,1,1,1,1,1,1,1,2,2,2,1,1,1,1,2,
+						2,2,1,1,1,2,2,2,1,1,1,1,2,2,2,1,1,1,1,2,2,2,2,2,2,2,2,2,1,1,1,1,2,2,2,
+						2,2,4,1,2,2,3,1,1,1,2,2,2,1,1,1,1,2,2,2,2,2,2,2,2,2,2,1,1,1,1,2,1,1,1,
+						1,1,2,2,2,2,2,4,1,2,2,2,1,1,1,1,2,1,1,1,1,1,2,2,2,1,1,1,1,1,1,1,1,1,1,
+						1,2,1,1,1,1,1,3,2,2,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,3,3,3,1,1,1,1,1,
+						1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1
 					],
 					"autoLayerTiles": [],
 					"seed": 9408170,
