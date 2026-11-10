@@ -1,6 +1,6 @@
 import { Graphics } from "pixi.js";
 import type { Enemy } from "./enemy";
-import { PLAYER_SPEED } from "./player";
+import { PLAYER_SPEED, type Player } from "./player";
 import type { Room } from "./room";
 
 const FIELD_SCALE = 2;
@@ -77,17 +77,17 @@ export class PotentialField {
     });
   }
 
-  update(enemies: Enemy[], targetX: number, targetY: number) {
+  update(enemies: Enemy[], player: Player) {
     this.forEachCell((cell) => (cell.exposure = 0));
     let seen = null as { x: number; y: number } | null;
-    const tx = Math.floor(targetX / this.cellSize);
-    const ty = Math.floor(targetY / this.cellSize);
+    const tx = Math.floor(player.x / this.cellSize);
+    const ty = Math.floor(player.y / this.cellSize);
 
     for (const enemy of enemies) {
       for (const { x, y, exposure } of enemy.fov) {
         const cell = this.cells[y][x];
         cell.exposure = Math.min(cell.exposure + exposure, 1);
-        if (x === tx && y === ty) seen = { x, y };
+        if (!player.disguised && x === tx && y === ty) seen = { x, y };
       }
     }
 

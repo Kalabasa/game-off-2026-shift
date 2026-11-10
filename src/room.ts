@@ -2,6 +2,7 @@ import { Container, Graphics } from "pixi.js";
 import { Enemy } from "./enemy";
 import { project } from "./ldtk";
 import type { Level } from "./LdtkJson";
+import type { Player } from "./player";
 import { PotentialField } from "./potential";
 import { drawVision } from "./vision";
 
@@ -13,6 +14,8 @@ for (const def of project.defs.layers) {
   for (const v of def.intGridValues) colors.set(v.value, v.color);
 }
 
+export const PROP_COLOR = colors.get(PROP)!;
+
 export class Room {
   readonly view = new Container();
   readonly gridSize: number;
@@ -23,7 +26,10 @@ export class Room {
   private readonly tiles: number[];
   private readonly vision = new Graphics();
 
-  constructor(readonly level: Level) {
+  constructor(
+    readonly level: Level,
+    private readonly player: Player,
+  ) {
     const layers = level.layerInstances ?? [];
     const grid = layers.find((l) => l.__type === "IntGrid")!;
     this.gridSize = grid.__gridSize;
@@ -42,9 +48,9 @@ export class Room {
     this.view.addChild(this.drawTiles(), this.field.overlay, this.vision, ...this.enemies.map((e) => e.view));
   }
 
-  update(targetX: number, targetY: number) {
+  update() {
     for (const enemy of this.enemies) enemy.update(this, this.field);
-    this.field.update(this.enemies, targetX, targetY);
+    this.field.update(this.enemies, this.player);
   }
 
   render() {

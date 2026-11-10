@@ -10,8 +10,11 @@ document.body.appendChild(app.canvas);
 const screen = new Container();
 app.stage.addChild(screen);
 
-let room = new Room(project.levels[0]);
-const player = new Player(9 * room.gridSize + PLAYER_SIZE / 2, 5 * room.gridSize + PLAYER_SIZE / 2);
+const player = new Player(
+  9 * project.defaultGridSize + PLAYER_SIZE / 2,
+  5 * project.defaultGridSize + PLAYER_SIZE / 2,
+);
+let room = new Room(project.levels[0], player);
 screen.addChild(room.view, player.view);
 
 function fit() {
@@ -38,7 +41,7 @@ function checkExit() {
   player.x += worldX - next.worldX;
   player.y += worldY - next.worldY;
   room.view.destroy({ children: true });
-  room = new Room(next);
+  room = new Room(next, player);
   screen.addChildAt(room.view, 0);
   fit();
 }
@@ -62,5 +65,5 @@ app.ticker.add((t) => {
 function update() {
   player.update(room);
   checkExit();
-  room.update(player.x, player.y);
+  room.update();
 }
