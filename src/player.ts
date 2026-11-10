@@ -1,7 +1,9 @@
 import { Container, Graphics, Sprite } from "pixi.js";
 import { Facing, Tile } from "./constants";
+import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
 import { consumeDirectionPress, consumePress, getDirection, type Direction } from "./input";
+import { isSuspicious } from "./prop_rules";
 import { drawArrow, getTileTexture, type Room } from "./room";
 
 export const PLAYER_SIZE = 10;
@@ -33,7 +35,7 @@ export class Player extends Entity {
     this.move(room, d.x * PLAYER_SPEED, d.y * PLAYER_SPEED);
   }
 
-  render() {
+  render(room: Room) {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
     this.body.visible = this.mimickedProp === undefined;
     this.mimicSprite.visible = this.mimickedProp !== undefined;
@@ -41,11 +43,29 @@ export class Player extends Entity {
     if (this.mimickedProp !== undefined) {
       this.mimicSprite.texture = getTileTexture(this.mimickedProp.tile)!;
       drawArrow(this.mimicArrow, 0, 0, this.mimickedProp.facing);
+      const suspicious = this.isSuspicious(room);
+      debugOverlay.point(this.x, this.y - room.gridSize / 2, {
+        label: suspicious ? "suspicious" : "ok",
+        color: suspicious ? "#FF4040" : "#40FF40",
+      });
     }
   }
 
   isMimicking() {
     return this.mimickedProp !== undefined;
+  }
+
+  isSuspicious(room: Room) {
+    return (
+      this.mimickedProp !== undefined &&
+      isSuspicious(
+        room,
+        Math.floor(this.x / room.gridSize),
+        Math.floor(this.y / room.gridSize),
+        this.mimickedProp.tile,
+        this.mimickedProp.facing,
+      )
+    );
   }
 
   getRememberedProp() {

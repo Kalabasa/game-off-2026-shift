@@ -96,7 +96,7 @@ export class Room {
 
   update() {
     for (const enemy of this.enemies) enemy.update(this);
-    this.field.update(this.enemies, this.player);
+    this.field.update(this.enemies, this.player, this);
   }
 
   render() {

@@ -78,17 +78,18 @@ export class PotentialField {
     });
   }
 
-  update(enemies: Enemy[], player: Player) {
+  update(enemies: Enemy[], player: Player, room: Room) {
     this.forEachCell((cell) => (cell.exposure = 0));
     let seen = null as { x: number; y: number } | null;
     const tx = Math.floor(player.x / this.cellSize);
     const ty = Math.floor(player.y / this.cellSize);
+    const visible = !player.isMimicking() || player.isSuspicious(room);
 
     for (const enemy of enemies) {
       for (const { x, y, exposure } of enemy.getFov()) {
         const cell = this.cells[y][x];
         cell.exposure = Math.min(cell.exposure + exposure, 1);
-        if (!player.isMimicking() && x === tx && y === ty) seen = { x, y };
+        if (visible && x === tx && y === ty) seen = { x, y };
       }
     }
 

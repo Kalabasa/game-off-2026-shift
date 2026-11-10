@@ -49,7 +49,11 @@ class DebugOverlay {
     text: string,
     color: string,
   ) {
-    const label = new Text({ text, style: { fill: color, fontSize: 8 } });
+    const label = new Text({
+      text,
+      style: { fill: color, fontSize: 8 },
+      resolution: this.labels.getGlobalTransform().a,
+    });
     label.anchor.set(0.5, 1);
     label.position.set(x, y);
     label.rotation = rotation;

@@ -76,7 +76,7 @@ app.ticker.add((t) => {
     elapsed -= TICK;
     update();
   }
-  player.render();
+  player.render(room);
   room.render();
   hud.render(room.level.pxHei);
 });
