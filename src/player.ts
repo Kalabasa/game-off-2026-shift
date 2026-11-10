@@ -1,17 +1,20 @@
-import { Graphics } from "pixi.js";
+import { Container, Graphics, Sprite } from "pixi.js";
 import { Tile } from "./constants";
 import { Entity } from "./entity";
 import { consumeDirectionPress, consumePress, getDirection } from "./input";
-import { getTileColor, type Room } from "./room";
+import { getTileTexture, type Room } from "./room";
 
 export const PLAYER_SIZE = 10;
 export const PLAYER_SPEED = 1.3;
 
 export class Player extends Entity {
-  readonly view = new Graphics().rect(-PLAYER_SIZE / 2, -PLAYER_SIZE / 2, PLAYER_SIZE, PLAYER_SIZE).fill("#FFFFFF");
+  readonly view = new Container();
+  private readonly body = new Graphics().rect(-PLAYER_SIZE / 2, -PLAYER_SIZE / 2, PLAYER_SIZE, PLAYER_SIZE).fill("#FFFFFF");
+  private readonly mimicSprite = new Sprite({ anchor: 0.5 });
 
   constructor(x: number, y: number) {
     super(x, y, PLAYER_SIZE, PLAYER_SIZE);
+    this.view.addChild(this.body, this.mimicSprite);
   }
 
   private rememberedProp: Tile | undefined;
@@ -31,7 +34,9 @@ export class Player extends Entity {
 
   render() {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
-    this.view.tint = this.mimickedProp !== undefined ? getTileColor(this.mimickedProp) : "#FFFFFF";
+    this.body.visible = this.mimickedProp === undefined;
+    this.mimicSprite.visible = this.mimickedProp !== undefined;
+    if (this.mimickedProp !== undefined) this.mimicSprite.texture = getTileTexture(this.mimickedProp)!;
   }
 
   isMimicking() {
@@ -48,6 +53,12 @@ export class Player extends Entity {
     } else if (this.rememberedProp !== undefined) {
       this.mimickedProp = this.rememberedProp;
       this.rememberedProp = undefined;
+      const center = room.getTileCenter(
+        Math.floor(this.x / room.gridSize),
+        Math.floor(this.y / room.gridSize),
+      );
+      this.x = center.x;
+      this.y = center.y;
     } else {
       this.rememberNearestProp(room);
     }

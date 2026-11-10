@@ -1,25 +1,31 @@
 import PF from "pathfinding";
-import { Container, Graphics } from "pixi.js";
+import { Container, Graphics, type Texture } from "pixi.js";
 import { EnemyFieldName, EntityName, LayerType, Tile, TileGroupName } from "./constants";
 import { Enemy } from "./enemy";
-import { project } from "./ldtk";
+import { getTilesetTexture, project } from "./ldtk";
 import type { Level } from "./LdtkJson";
 import type { Player } from "./player";
 import { PotentialField } from "./potential";
 import { drawVision } from "./vision";
 
 const colors = new Map<Tile, string>();
+const textures = new Map<Tile, Texture>();
 const props = new Set<Tile>();
 for (const def of project.defs.layers) {
   const propGroup = def.intGridValuesGroups.find((g) => g.identifier === TileGroupName.Prop);
   for (const v of def.intGridValues) {
     colors.set(v.value, v.color);
+    if (v.tile) textures.set(v.value, getTilesetTexture(v.tile));
     if (v.groupUid === propGroup?.uid) props.add(v.value);
   }
 }
 
 export function getTileColor(tile: Tile) {
   return colors.get(tile)!;
+}
+
+export function getTileTexture(tile: Tile) {
+  return textures.get(tile);
 }
 
 export class Room {
@@ -137,11 +143,15 @@ export class Room {
     const s = this.gridSize;
     const g = new Graphics();
     this.tiles.forEach((value, i) => {
+      const x = (i % this.cols) * s;
+      const y = Math.floor(i / this.cols) * s;
+      const texture = textures.get(value);
       const color = colors.get(value);
-      if (color)
-        g.rect((i % this.cols) * s, Math.floor(i / this.cols) * s, s, s).fill(
-          color,
-        );
+      if (texture) {
+        g.texture(texture, "#FFFFFF", x, y, s, s);
+      } else if (color) {
+        g.rect(x, y, s, s).fill(color);
+      }
     });
     return g;
   }

@@ -58,7 +58,7 @@ export class Enemy extends Entity {
     }
 
     if (this.path.length) {
-      if (this.target.p <= 1e-15) {
+      if (this.target.p <= 1e-6) {
         this.path.length = 0;
         return;
       }
@@ -96,7 +96,7 @@ export class Enemy extends Entity {
     });
     if (highScore === 0) return;
 
-    if (this.target.p >= 0.01) {
+    if (this.target.p >= 0.006) {
       const s = room.gridSize;
       this.path = finder
         .findPath(
