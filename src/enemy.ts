@@ -127,18 +127,26 @@ export class Enemy extends Entity {
     const ox = Math.floor(this.x / cellSize);
     const oy = Math.floor(this.y / cellSize);
     fov.compute(ox, oy, radius, (x, y) => {
-      if (this.canSee(x - ox, y - oy, radius)) {
+      if (this.canSee(x - ox, y - oy, radius, scale)) {
         callback(x, y, getExposure(Math.hypot(x - ox, y - oy) / scale));
       }
     });
   }
 
-  private canSee(dx: number, dy: number, radius: number): boolean {
+  private canSee(
+    dx: number,
+    dy: number,
+    radius: number,
+    scale: number,
+  ): boolean {
     if (!dx && !dy) return true;
     if (dx * dx + dy * dy >= radius * radius) return false;
-    return (
-      Math.abs(getAngleDelta(this.facing, Math.atan2(dy, dx))) <= VIEW_ANGLE / 2
+    const offset = 0.4999999 * scale;
+    const angle = Math.atan2(
+      dy + Math.sin(this.facing) * offset,
+      dx + Math.cos(this.facing) * offset,
     );
+    return Math.abs(getAngleDelta(this.facing, angle)) <= VIEW_ANGLE / 2;
   }
 
   private followPath(room: Room) {

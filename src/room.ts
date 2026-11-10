@@ -40,12 +40,20 @@ export class Room {
     for (const layer of layers) {
       for (const e of layer.entityInstances) {
         if (e.__identifier !== "Enemy") continue;
-        this.enemies.push(new Enemy(e.px[0] + (0.5 - e.__pivot[0]) * e.width, e.px[1] + (0.5 - e.__pivot[1]) * e.height, e.width, e.height, this.enemies.length));
+        const center = this.getTileCenter(e.__grid[0], e.__grid[1]);
+        this.enemies.push(
+          new Enemy(center.x, center.y, e.width, e.height, this.enemies.length),
+        );
       }
     }
     this.field = new PotentialField(this);
 
-    this.view.addChild(this.drawTiles(), this.field.overlay, this.vision, ...this.enemies.map((e) => e.view));
+    this.view.addChild(
+      this.drawTiles(),
+      this.field.overlay,
+      this.vision,
+      ...this.enemies.map((e) => e.view),
+    );
   }
 
   update() {
@@ -79,8 +87,16 @@ export class Room {
 
   isSolid(x: number, y: number, w: number, h: number): boolean {
     const s = this.gridSize;
-    for (let cy = Math.floor(y / s); cy <= Math.floor((y + h - 1e-6) / s); cy++) {
-      for (let cx = Math.floor(x / s); cx <= Math.floor((x + w - 1e-6) / s); cx++) {
+    for (
+      let cy = Math.floor(y / s);
+      cy <= Math.floor((y + h - 1e-6) / s);
+      cy++
+    ) {
+      for (
+        let cx = Math.floor(x / s);
+        cx <= Math.floor((x + w - 1e-6) / s);
+        cx++
+      ) {
         if (this.isImpassable(cx, cy)) return true;
       }
     }
@@ -92,7 +108,10 @@ export class Room {
     const g = new Graphics();
     this.tiles.forEach((value, i) => {
       const color = colors.get(value);
-      if (color) g.rect((i % this.cols) * s, Math.floor(i / this.cols) * s, s, s).fill(color);
+      if (color)
+        g.rect((i % this.cols) * s, Math.floor(i / this.cols) * s, s, s).fill(
+          color,
+        );
     });
     return g;
   }

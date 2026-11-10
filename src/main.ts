@@ -11,15 +11,18 @@ const screen = new Container();
 app.stage.addChild(screen);
 
 const player = new Player(
-  9 * project.defaultGridSize + PLAYER_SIZE / 2,
-  5 * project.defaultGridSize + PLAYER_SIZE / 2,
+  9.5 * project.defaultGridSize,
+  5.5 * project.defaultGridSize,
 );
 let room = new Room(project.levels[0], player);
 screen.addChild(room.view, player.view);
 
 function fit() {
   const { pxWid, pxHei } = room.level;
-  const scale = Math.max(1, Math.floor(Math.min(app.screen.width / pxWid, app.screen.height / pxHei)));
+  const scale = Math.max(
+    1,
+    Math.floor(Math.min(app.screen.width / pxWid, app.screen.height / pxHei)),
+  );
   screen.scale.set(scale);
   screen.position.set(
     Math.floor((app.screen.width - pxWid * scale) / 2),
@@ -29,12 +32,19 @@ function fit() {
 
 function checkExit() {
   const { worldX, worldY, pxWid, pxHei } = room.level;
-  if (player.x >= 0 && player.y >= 0 && player.x < pxWid && player.y < pxHei) return;
+  if (player.x >= 0 && player.y >= 0 && player.x < pxWid && player.y < pxHei)
+    return;
 
   const next = findLevelAt(worldX + player.x, worldY + player.y);
   if (!next) {
-    player.x = Math.min(Math.max(player.x, PLAYER_SIZE / 2), pxWid - PLAYER_SIZE / 2);
-    player.y = Math.min(Math.max(player.y, PLAYER_SIZE / 2), pxHei - PLAYER_SIZE / 2);
+    player.x = Math.min(
+      Math.max(player.x, PLAYER_SIZE / 2),
+      pxWid - PLAYER_SIZE / 2,
+    );
+    player.y = Math.min(
+      Math.max(player.y, PLAYER_SIZE / 2),
+      pxHei - PLAYER_SIZE / 2,
+    );
     return;
   }
 
