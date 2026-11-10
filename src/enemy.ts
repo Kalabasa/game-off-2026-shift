@@ -8,8 +8,8 @@ import type { Room } from "./room";
 const SPEED = 0.7;
 const SEARCH_SPEED = 0.3;
 const CHASE_SPEED = 1.1;
-const VIEW_RADIUS = 10;
-const VIEW_ANGLE = Math.PI * 0.4;
+const VIEW_RADIUS = 30;
+const VIEW_ANGLE = Math.PI * 0.2;
 const NEAR_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
@@ -135,22 +135,20 @@ export class Enemy extends Entity {
     );
     const ox = Math.floor(this.x / cellSize);
     const oy = Math.floor(this.y / cellSize);
+    const nx = Math.round(this.x / cellSize) - 1;
+    const ny = Math.round(this.y / cellSize) - 1;
     fov.compute(ox, oy, radius, (x, y) => {
-      if (this.canSee(x - ox, y - oy, radius, scale)) {
+      const isNearest = x - nx >= 0 && x - nx <= 1 && y - ny >= 0 && y - ny <= 1;
+      if (isNearest || this.canSee(x - ox, y - oy, radius)) {
         callback(x, y, getExposure(Math.hypot(x - ox, y - oy) / scale));
       }
     });
   }
 
-  private canSee(
-    dx: number,
-    dy: number,
-    radius: number,
-    scale: number,
-  ): boolean {
-    if (!dx && !dy) return true;
+  private canSee(dx: number, dy: number, radius: number): boolean {
     if (dx * dx + dy * dy >= radius * radius) return false;
-    const offset = 0.4999999 * scale;
+    if (dx * Math.cos(this.facing) + dy * Math.sin(this.facing) < 0) return false;
+    const offset = 1 / Math.sin(VIEW_ANGLE / 2);
     const angle = Math.atan2(
       dy + Math.sin(this.facing) * offset,
       dx + Math.cos(this.facing) * offset,
