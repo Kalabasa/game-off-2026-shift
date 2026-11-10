@@ -69,9 +69,9 @@ export class Room {
       for (const e of layer.entityInstances) {
         if (e.__identifier !== EntityName.Enemy) continue;
         const center = this.getTileCenter(e.__grid[0], e.__grid[1]);
-        const { cx, cy } = e.fieldInstances.find(
+        const { cx, cy } = (e.fieldInstances.find(
           (f) => f.__identifier === EnemyFieldName.Facing,
-        )!.__value as { cx: number; cy: number };
+        )!.__value ?? { cx: (this.cols - 1) / 2, cy: (this.rows - 1) / 2 }) as { cx: number; cy: number };
         this.enemies.push(
           new Enemy(
             center.x,
