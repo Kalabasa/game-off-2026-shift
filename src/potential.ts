@@ -83,9 +83,10 @@ export class PotentialField {
     let seen = null as { x: number; y: number } | null;
     const tx = Math.floor(player.x / this.cellSize);
     const ty = Math.floor(player.y / this.cellSize);
-    const visible = !player.isMimicking() || player.isSuspicious(room);
+    const detectionRadius = player.getDetectionRadius(room) * room.gridSize;
 
     for (const enemy of enemies) {
+      const visible = Math.hypot(enemy.x - player.x, enemy.y - player.y) <= detectionRadius;
       for (const { x, y, exposure } of enemy.getFov()) {
         const cell = this.cells[y][x];
         cell.exposure = Math.min(cell.exposure + exposure, 1);

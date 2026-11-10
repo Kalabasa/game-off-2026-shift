@@ -37,6 +37,16 @@ class DebugOverlay {
     if (label) this.drawLabel(x, y, 0, label, color);
   }
 
+  circle(
+    x: number,
+    y: number,
+    radius: number,
+    { label, color = "#FFFF00" }: { label?: string; color?: string } = {},
+  ) {
+    this.graphics.circle(x, y, radius).stroke({ color, width: 1 });
+    if (label) this.drawLabel(x, y - radius, 0, label, color);
+  }
+
   clear() {
     this.graphics.clear();
     for (const child of this.labels.removeChildren()) child.destroy();

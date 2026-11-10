@@ -3,7 +3,7 @@ import { Facing, Tile } from "./constants";
 import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
 import { consumeDirectionPress, consumePress, getDirection, type Direction } from "./input";
-import { isSuspicious } from "./prop_rules";
+import { calcDetectRadius } from "./prop_rules";
 import { drawArrow, getTileTexture, type Room } from "./room";
 
 export const PLAYER_SIZE = 10;
@@ -43,10 +43,10 @@ export class Player extends Entity {
     if (this.mimickedProp !== undefined) {
       this.mimicSprite.texture = getTileTexture(this.mimickedProp.tile)!;
       drawArrow(this.mimicArrow, 0, 0, this.mimickedProp.facing);
-      const suspicious = this.isSuspicious(room);
-      debugOverlay.point(this.x, this.y - room.gridSize / 2, {
-        label: suspicious ? "suspicious" : "ok",
-        color: suspicious ? "#FF4040" : "#40FF40",
+      const radius = this.getDetectionRadius(room);
+      debugOverlay.circle(this.x, this.y, radius * room.gridSize, {
+        label: `detection radius ${radius}`,
+        color: radius === 1 ? "#40FF40" : "#FF4040",
       });
     }
   }
@@ -55,16 +55,14 @@ export class Player extends Entity {
     return this.mimickedProp !== undefined;
   }
 
-  isSuspicious(room: Room) {
-    return (
-      this.mimickedProp !== undefined &&
-      isSuspicious(
-        room,
-        Math.floor(this.x / room.gridSize),
-        Math.floor(this.y / room.gridSize),
-        this.mimickedProp.tile,
-        this.mimickedProp.facing,
-      )
+  getDetectionRadius(room: Room) {
+    if (this.mimickedProp === undefined) return Infinity;
+    return calcDetectRadius(
+      room,
+      Math.floor(this.x / room.gridSize),
+      Math.floor(this.y / room.gridSize),
+      this.mimickedProp.tile,
+      this.mimickedProp.facing,
     );
   }
 
