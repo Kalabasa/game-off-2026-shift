@@ -167,6 +167,7 @@ export class Room {
   }
 
   isWalkable(cx: number, cy: number): boolean {
+    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return true;
     return this.hasTag(cx, cy, TileTagName.Walkable);
   }
 
