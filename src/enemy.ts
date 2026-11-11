@@ -48,6 +48,7 @@ export class Enemy extends Entity {
       .rect(-width / 2, -height / 2, width, height)
       .fill("#D04040");
   }
+
   update(room: Room) {
     const field = room.field;
     this.renderLineOfSights(room);
