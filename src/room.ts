@@ -6,6 +6,7 @@ import {
   Facing,
   LayerName,
   Tile,
+  TileTagName,
 } from "./constants";
 import { Enemy } from "./enemy";
 import { getTilesetTexture, project } from "./ldtk";
@@ -14,7 +15,6 @@ import type { Player } from "./player";
 import { PotentialField } from "./potential";
 import { drawVision } from "./vision";
 
-const props = new Set([Tile.Chair, Tile.Table, Tile.Shelf]);
 const tilesDef = project.defs.layers.find(
   (l) => l.identifier === LayerName.Tiles,
 )!;
@@ -22,8 +22,20 @@ const tileset = project.defs.tilesets.find(
   (t) => t.uid === tilesDef.tilesetDefUid,
 )!;
 const tilesByTileId = new Map<number, Tile>();
+const facingsByTileId = new Map<number, Facing>();
+const mimicTargetTileIds = new Set<number>();
 const textures = new Map<Tile, Texture>();
 for (const tag of tileset.enumTags) {
+  if (tag.enumValueId.startsWith(TileTagName.Facing)) {
+    const facing =
+      Facing[tag.enumValueId.slice(TileTagName.Facing.length) as keyof typeof Facing];
+    for (const tileId of tag.tileIds) facingsByTileId.set(tileId, facing);
+    continue;
+  }
+  if (tag.enumValueId === TileTagName.MimicTarget) {
+    for (const tileId of tag.tileIds) mimicTargetTileIds.add(tileId);
+    continue;
+  }
   const tile = Tile[tag.enumValueId as keyof typeof Tile];
   for (const tileId of tag.tileIds) tilesByTileId.set(tileId, tile);
   if (tag.tileIds.length > 0)
@@ -56,7 +68,8 @@ export class Room {
   readonly field: PotentialField;
   readonly pathfindingGrid: PF.Grid;
   private readonly tiles: Tile[];
-  private readonly facings: number[];
+  private readonly facings: Facing[];
+  private readonly mimicTargets: boolean[];
   private readonly vision = new Graphics();
 
   constructor(
@@ -69,11 +82,13 @@ export class Room {
     this.cols = grid.__cWid;
     this.rows = grid.__cHei;
     this.tiles = new Array(this.cols * this.rows).fill(Tile.Empty);
-    for (const t of grid.gridTiles)
+    this.facings = new Array(this.cols * this.rows).fill(Facing.East);
+    this.mimicTargets = new Array(this.cols * this.rows).fill(false);
+    for (const t of grid.gridTiles) {
       this.tiles[t.d[0]] = tilesByTileId.get(t.t) ?? Tile.Empty;
-    this.facings = layers.find(
-      (l) => l.__identifier === LayerName.Facing,
-    )!.intGridCsv;
+      this.facings[t.d[0]] = facingsByTileId.get(t.t) ?? Facing.East;
+      this.mimicTargets[t.d[0]] = mimicTargetTileIds.has(t.t);
+    }
     this.pathfindingGrid = this.createPathfindingGrid();
 
     for (const layer of layers) {
@@ -137,8 +152,7 @@ export class Room {
   }
 
   getFacingAt(cx: number, cy: number): Facing {
-    const value = this.facings[cy * this.cols + cx];
-    return value === 0 ? Facing.East : value - 1;
+    return this.facings[cy * this.cols + cx];
   }
 
   getTileCenter(tx: number, ty: number) {
@@ -150,7 +164,8 @@ export class Room {
   }
 
   isProp(cx: number, cy: number): boolean {
-    return props.has(this.getTileAt(cx, cy));
+    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return false;
+    return this.mimicTargets[cy * this.cols + cx];
   }
 
   isImpassable(cx: number, cy: number): boolean {
@@ -208,8 +223,8 @@ export class Room {
       view.addChild(sprite);
     }
     const arrows = new Graphics();
-    this.tiles.forEach((value, i) => {
-      if (!props.has(value)) return;
+    this.mimicTargets.forEach((isMimicTarget, i) => {
+      if (!isMimicTarget) return;
       const cx = i % this.cols;
       const cy = Math.floor(i / this.cols);
       drawArrow(

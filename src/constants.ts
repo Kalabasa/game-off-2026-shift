@@ -3,7 +3,7 @@ export enum Tile {
   Wall = 1,
   Floor = 2,
   Chair = 3,
-  Table = 4,
+  Desk = 4,
   Shelf = 5,
   Laser = 6,
 }
@@ -22,7 +22,11 @@ export enum EntityName {
 
 export enum LayerName {
   Tiles = "Tiles",
+}
+
+export enum TileTagName {
   Facing = "Facing",
+  MimicTarget = "MimicTarget",
 }
 
 export enum EnemyFieldName {
