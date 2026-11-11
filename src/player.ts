@@ -7,7 +7,7 @@ import { calcDetectRadius } from "./mimic_rules";
 import { getTileTexture, type Room } from "./room";
 
 export const PLAYER_SIZE = 10;
-export const PLAYER_SPEED = 1.3;
+export const PLAYER_SPEED = 1.1;
 
 export class Player extends Entity {
   readonly view = new Container();

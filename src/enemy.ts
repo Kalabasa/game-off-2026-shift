@@ -67,7 +67,7 @@ export class Enemy extends Entity {
       field.forEachProbability((p, x, y) => {
         if (p < MIN_TARGET_P) return;
         const dist = Math.hypot(x - fromX, y - fromY) / room.gridSize;
-        const score = (100 * p) / (10 + 40 * this.index + dist);
+        const score = Math.abs(100 * p - 50 * this.index) / (10 + dist);
         if (score >= highScore) {
           highScore = score;
           this.target = { p, x, y };
