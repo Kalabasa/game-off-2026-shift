@@ -30,6 +30,10 @@ export function calcDetectRadius(
   return 0.75 + (placementRules[tile]?.(room, cx, cy, facing) ?? 0);
 }
 
+export function canMove(tile: Tile): boolean {
+  return tile === Tile.Chair;
+}
+
 function getDistanceToNearestTile(
   room: Room,
   cx: number,

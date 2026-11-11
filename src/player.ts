@@ -3,7 +3,7 @@ import { Facing, Tile } from "./constants";
 import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
 import { consumeDirectionPress, consumePress, getDirection, type Direction } from "./input";
-import { calcDetectRadius } from "./mimic_rules";
+import { calcDetectRadius, canMove } from "./mimic_rules";
 import { getTileTexture, type Room } from "./room";
 
 export const PLAYER_SIZE = 10;
@@ -29,7 +29,7 @@ export class Player extends Entity {
     } else if (directionPressed && this.mimicTarget) {
       this.mimicTarget.facing = getFacing(directionPressed);
     }
-    if (this.isMimicking()) return;
+    if (this.mimicTarget && !canMove(this.mimicTarget.tile)) return;
     const d = getDirection();
     this.move(room, d.x * PLAYER_SPEED, d.y * PLAYER_SPEED);
   }
