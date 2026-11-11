@@ -1,6 +1,6 @@
 import { Mrpas } from "mrpas";
 import PF from "pathfinding";
-import { Graphics } from "pixi.js";
+import { Graphics, v8_21_0 } from "pixi.js";
 import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
 import type { Room } from "./room";
@@ -31,6 +31,7 @@ export class Enemy extends Entity {
   private path: number[][] = [];
   private pause = 0;
   private target: { p: number; x: number; y: number } | null = null;
+  private faceAngle: number;
 
   constructor(
     x: number,
@@ -38,15 +39,15 @@ export class Enemy extends Entity {
     width: number,
     height: number,
     private readonly index: number,
-    private facing: number,
+    private readonly facing: { x: number; y: number }[],
     private readonly patrol: { cx: number; cy: number }[],
   ) {
     super(x, y, width, height);
+    this.faceAngle = Math.atan2(facing[0].y - y, facing[0].x - x);
     this.view = new Graphics()
       .rect(-width / 2, -height / 2, width, height)
       .fill("#D04040");
   }
-
   update(room: Room) {
     const field = room.field;
     this.renderLineOfSights(room);
@@ -54,21 +55,14 @@ export class Enemy extends Entity {
       this.target.p = field.getProbabilityAt(this.target.x, this.target.y);
     }
 
-    if (this.pause > 0) {
-      this.pause--;
-      return;
-    }
-
     const lastTarget = this.target;
     if (this.target && this.target.p < MIN_TARGET_P) {
-      console.log("idle");
       this.target = null;
     }
 
     if (!this.target) {
       const fromX = lastTarget ? lastTarget.x : this.x;
       const fromY = lastTarget ? lastTarget.y : this.y;
-      console.log("find");
       let highScore = 0;
       field.forEachProbability((p, x, y) => {
         if (p < MIN_TARGET_P) return;
@@ -81,8 +75,13 @@ export class Enemy extends Entity {
       });
     }
 
+    if (this.pause > 0) {
+      this.pause--;
+      this.turnToward(this.facing[0].x, this.facing[0].y);
+      return;
+    }
+
     if (this.path.length) {
-      console.log("path");
       const [cx, cy] = this.path[0];
       const [nx, ny] = this.path[Math.min(2, this.path.length - 1)];
       const [fx, fy] = this.path.at(-1)!;
@@ -98,11 +97,7 @@ export class Enemy extends Entity {
       }
 
       const look = room.getTileCenter(nx * 0.2 + cx * 0.8, ny * 0.2 + cy * 0.8);
-      const d = getAngleDelta(
-        this.facing,
-        Math.atan2(look.y - this.y, look.x - this.x),
-      );
-      this.facing += Math.sign(d) * Math.min(0.05, Math.abs(d) * 0.21);
+      this.turnToward(look.x, look.y);
 
       if (this.target) {
         const tcx = Math.floor(this.target.x / field.cellSize);
@@ -121,7 +116,6 @@ export class Enemy extends Entity {
     }
 
     if (this.target && this.target.p >= MIN_TARGET_P) {
-      console.log("hunt");
       const s = room.gridSize;
       this.path = finder
         .findPath(
@@ -136,19 +130,16 @@ export class Enemy extends Entity {
     }
 
     if (this.patrol.length) {
-      console.log("patrol");
       const s = room.gridSize;
       const { cx, cy } = this.patrol[0];
       this.patrol.push(this.patrol.shift()!);
+      this.facing.push(this.facing.shift()!);
       this.pause = 150;
+      const x = Math.floor(this.x / s);
+      const y = Math.floor(this.y / s);
+      if (x === cx && y === cy) return;
       this.path = finder
-        .findPath(
-          Math.floor(this.x / s),
-          Math.floor(this.y / s),
-          cx,
-          cy,
-          room.pathfindingGrid.clone(),
-        )
+        .findPath(x, y, cx, cy, room.pathfindingGrid.clone())
         .slice(1);
     }
   }
@@ -166,6 +157,11 @@ export class Enemy extends Entity {
     }
   }
 
+  private turnToward(x: number, y: number) {
+    const d = getAngleDelta(this.faceAngle, Math.atan2(y - this.y, x - this.x));
+    this.faceAngle += Math.sign(d) * Math.min(0.05, Math.abs(d) * 0.21);
+  }
+
   private renderLineOfSights(room: Room) {
     const field = room.field;
     const cellSize = field.cellSize;
@@ -176,14 +172,11 @@ export class Enemy extends Entity {
       room.rows * scale,
       (x, y) => !room.isWall(Math.floor(x / scale), Math.floor(y / scale)),
     );
-    const ox = Math.floor(this.x / cellSize);
-    const oy = Math.floor(this.y / cellSize);
-    const nx = Math.round(this.x / cellSize) - 1;
-    const ny = Math.round(this.y / cellSize) - 1;
+    const ox = this.x / cellSize - 0.5;
+    const oy = this.y / cellSize - 0.5;
     this.los = [];
-    mrpas.compute(ox, oy, radius, (x, y) => {
-      const isImmediate =
-        x - nx >= 0 && x - nx <= 1 && y - ny >= 0 && y - ny <= 1;
+    mrpas.compute(Math.floor(ox), Math.floor(oy), radius, (x, y) => {
+      const isImmediate = Math.hypot(x - ox, y - oy) <= 2;
       this.los.push({
         x,
         y,
@@ -196,14 +189,15 @@ export class Enemy extends Entity {
 
   private inVision(dx: number, dy: number, radius: number): boolean {
     if (dx * dx + dy * dy >= radius * radius) return false;
-    if (dx * Math.cos(this.facing) + dy * Math.sin(this.facing) < 0)
+    if (dx * Math.cos(this.faceAngle) + dy * Math.sin(this.faceAngle) < 0) {
       return false;
-    const offset = 1 / Math.sin(VIEW_ANGLE / 2);
+    }
+    const offset = 1.5 / Math.sin(VIEW_ANGLE / 2);
     const angle = Math.atan2(
-      dy + Math.sin(this.facing) * offset,
-      dx + Math.cos(this.facing) * offset,
+      dy + Math.sin(this.faceAngle) * offset,
+      dx + Math.cos(this.faceAngle) * offset,
     );
-    return Math.abs(getAngleDelta(this.facing, angle)) <= VIEW_ANGLE / 2;
+    return Math.abs(getAngleDelta(this.faceAngle, angle)) <= VIEW_ANGLE / 2;
   }
 
   private followPath(room: Room) {
@@ -216,7 +210,7 @@ export class Enemy extends Entity {
 
     const n = room.getTileCenter(this.path[0][0], this.path[0][1]);
     const d = getAngleDelta(
-      this.facing,
+      this.faceAngle,
       Math.atan2(n.y - this.y, n.x - this.x),
     );
     if (Math.abs(d) < 0.5 * Math.PI) this.moveToward(room, n.x, n.y);

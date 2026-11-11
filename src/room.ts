@@ -1,6 +1,12 @@
 import PF from "pathfinding";
 import { Container, Graphics, Sprite, type Texture } from "pixi.js";
-import { EnemyFieldName, EntityName, Facing, LayerName, Tile } from "./constants";
+import {
+  EnemyFieldName,
+  EntityName,
+  Facing,
+  LayerName,
+  Tile,
+} from "./constants";
 import { Enemy } from "./enemy";
 import { getTilesetTexture, project } from "./ldtk";
 import type { LayerInstance, Level, TilesetDefinition } from "./LdtkJson";
@@ -9,14 +15,19 @@ import { PotentialField } from "./potential";
 import { drawVision } from "./vision";
 
 const props = new Set([Tile.Chair, Tile.Table, Tile.Shelf]);
-const tilesDef = project.defs.layers.find((l) => l.identifier === LayerName.Tiles)!;
-const tileset = project.defs.tilesets.find((t) => t.uid === tilesDef.tilesetDefUid)!;
+const tilesDef = project.defs.layers.find(
+  (l) => l.identifier === LayerName.Tiles,
+)!;
+const tileset = project.defs.tilesets.find(
+  (t) => t.uid === tilesDef.tilesetDefUid,
+)!;
 const tilesByTileId = new Map<number, Tile>();
 const textures = new Map<Tile, Texture>();
 for (const tag of tileset.enumTags) {
   const tile = Tile[tag.enumValueId as keyof typeof Tile];
   for (const tileId of tag.tileIds) tilesByTileId.set(tileId, tile);
-  if (tag.tileIds.length > 0) textures.set(tile, getTilesetTexture(getTileRect(tileset, tag.tileIds[0])));
+  if (tag.tileIds.length > 0)
+    textures.set(tile, getTilesetTexture(getTileRect(tileset, tag.tileIds[0])));
 }
 
 export function getTileTexture(tile: Tile) {
@@ -58,17 +69,33 @@ export class Room {
     this.cols = grid.__cWid;
     this.rows = grid.__cHei;
     this.tiles = new Array(this.cols * this.rows).fill(Tile.Empty);
-    for (const t of grid.gridTiles) this.tiles[t.d[0]] = tilesByTileId.get(t.t) ?? Tile.Empty;
-    this.facings = layers.find((l) => l.__identifier === LayerName.Facing)!.intGridCsv;
+    for (const t of grid.gridTiles)
+      this.tiles[t.d[0]] = tilesByTileId.get(t.t) ?? Tile.Empty;
+    this.facings = layers.find(
+      (l) => l.__identifier === LayerName.Facing,
+    )!.intGridCsv;
     this.pathfindingGrid = this.createPathfindingGrid();
 
     for (const layer of layers) {
       for (const e of layer.entityInstances) {
         if (e.__identifier !== EntityName.Enemy) continue;
         const center = this.getTileCenter(e.__grid[0], e.__grid[1]);
-        const { cx, cy } = (e.fieldInstances.find(
+        const patrolField = e.fieldInstances.find(
+          (f) => f.__identifier === EnemyFieldName.Patrol,
+        )!;
+        const patrol = patrolField.__value as { cx: number; cy: number }[];
+        const facingField = e.fieldInstances.find(
           (f) => f.__identifier === EnemyFieldName.Facing,
-        )!.__value ?? { cx: (this.cols - 1) / 2, cy: (this.rows - 1) / 2 }) as { cx: number; cy: number };
+        )!;
+        const facingPoints = facingField.__value as { cx: number; cy: number }[];
+        if (!facingPoints.length) {
+          facingPoints.push(
+            patrol[0] ?? { cx: (this.cols - 1) / 2, cy: (this.rows - 1) / 2 },
+          );
+        }
+        const facing = facingPoints.map(({ cx, cy }) =>
+          this.getTileCenter(cx, cy),
+        );
         this.enemies.push(
           new Enemy(
             center.x,
@@ -76,8 +103,8 @@ export class Room {
             e.width,
             e.height,
             this.enemies.length,
-            Math.atan2(cy - e.__grid[1], cx - e.__grid[0]),
-            e.fieldInstances.find((f) => f.__identifier === EnemyFieldName.Patrol)!.__value as { cx: number; cy: number }[],
+            facing,
+            [...patrol, { cx: e.__grid[0], cy: e.__grid[1] }],
           ),
         );
       }
@@ -104,7 +131,8 @@ export class Room {
   }
 
   getTileAt(cx: number, cy: number): Tile {
-    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return Tile.Empty;
+    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows)
+      return Tile.Empty;
     return this.tiles[cy * this.cols + cx];
   }
 
@@ -161,12 +189,21 @@ export class Room {
     const view = new Container();
     for (const t of layer.gridTiles) {
       const sprite = new Sprite(
-        getTilesetTexture({ tilesetUid: tileset.uid, x: t.src[0], y: t.src[1], w: tileset.tileGridSize, h: tileset.tileGridSize }),
+        getTilesetTexture({
+          tilesetUid: tileset.uid,
+          x: t.src[0],
+          y: t.src[1],
+          w: tileset.tileGridSize,
+          h: tileset.tileGridSize,
+        }),
       );
       sprite.anchor.set(0.5);
       sprite.position.set(t.px[0] + s / 2, t.px[1] + s / 2);
       sprite.setSize(s, s);
-      sprite.scale.set(t.f & 1 ? -sprite.scale.x : sprite.scale.x, t.f & 2 ? -sprite.scale.y : sprite.scale.y);
+      sprite.scale.set(
+        t.f & 1 ? -sprite.scale.x : sprite.scale.x,
+        t.f & 2 ? -sprite.scale.y : sprite.scale.y,
+      );
       sprite.alpha = t.a;
       view.addChild(sprite);
     }
@@ -175,7 +212,12 @@ export class Room {
       if (!props.has(value)) return;
       const cx = i % this.cols;
       const cy = Math.floor(i / this.cols);
-      drawArrow(arrows, (cx + 0.5) * s, (cy + 0.5) * s, this.getFacingAt(cx, cy));
+      drawArrow(
+        arrows,
+        (cx + 0.5) * s,
+        (cy + 0.5) * s,
+        this.getFacingAt(cx, cy),
+      );
     });
     view.addChild(arrows);
     return view;
@@ -187,7 +229,9 @@ function getTileRect(tileset: TilesetDefinition, tileId: number) {
   return {
     tilesetUid: tileset.uid,
     x: tileset.padding + (tileId % tileset.__cWid) * (size + tileset.spacing),
-    y: tileset.padding + Math.floor(tileId / tileset.__cWid) * (size + tileset.spacing),
+    y:
+      tileset.padding +
+      Math.floor(tileId / tileset.__cWid) * (size + tileset.spacing),
     w: size,
     h: size,
   };
