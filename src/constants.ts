@@ -27,6 +27,8 @@ export enum LayerName {
 export enum TileTagName {
   Facing = "Facing",
   MimicTarget = "MimicTarget",
+  Walkable = "Walkable",
+  Opaque = "Opaque",
 }
 
 export enum EnemyFieldName {

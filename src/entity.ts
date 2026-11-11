@@ -15,7 +15,7 @@ export class Entity {
     let top = this.y - h / 2;
 
     const nx = left + dx;
-    if (!room.isSolid(nx, top, w, h)) {
+    if (room.isRectWalkable(nx, top, w, h)) {
       left = nx;
     } else if (dx > 0) {
       left = Math.floor((nx + w) / s) * s - w;
@@ -24,7 +24,7 @@ export class Entity {
     }
 
     const ny = top + dy;
-    if (!room.isSolid(left, ny, w, h)) {
+    if (room.isRectWalkable(left, ny, w, h)) {
       top = ny;
     } else if (dy > 0) {
       top = Math.floor((ny + h) / s) * s - h;

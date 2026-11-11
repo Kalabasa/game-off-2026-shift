@@ -18,7 +18,7 @@ const MOVES = [
 ];
 
 interface Cell {
-  floor: boolean;
+  walkable: boolean;
   exposure: number;
   value: number;
   scheduled: { time: number; delta: number }[];
@@ -30,7 +30,7 @@ export class PotentialField {
   private readonly cells: Cell[][];
   // fake cell to represent out of room bounds probabilities
   private readonly outside: Cell = {
-    floor: true,
+    walkable: true,
     exposure: 0,
     value: 0,
     scheduled: [],
@@ -44,7 +44,7 @@ export class PotentialField {
     this.cellSize = room.gridSize / FIELD_SCALE;
     this.cells = Array.from({ length: room.rows * FIELD_SCALE }, (_, y) =>
       Array.from({ length: room.cols * FIELD_SCALE }, (_, x) => ({
-        floor: !room.isImpassable(
+        walkable: room.isWalkable(
           Math.floor(x / FIELD_SCALE),
           Math.floor(y / FIELD_SCALE),
         ),
@@ -175,9 +175,9 @@ export class PotentialField {
   private canMove(x: number, y: number, dx: number, dy: number): boolean {
     const next = this.cells[y + dy]?.[x + dx];
     if (!next) return !(dx && dy);
-    if (!next.floor || next.exposure !== 0) return false;
+    if (!next.walkable || next.exposure !== 0) return false;
     if (!dx || !dy) return true;
-    return this.cells[y][x + dx].floor && this.cells[y + dy][x].floor;
+    return this.cells[y][x + dx].walkable && this.cells[y + dy][x].walkable;
   }
 
   private applyExposure() {

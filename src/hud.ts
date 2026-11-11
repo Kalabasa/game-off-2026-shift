@@ -8,10 +8,10 @@ export class Hud {
   constructor(private readonly player: Player) {}
 
   render(viewHeight: number) {
-    const prop = this.player.getRememberedProp();
-    this.view.visible = prop !== undefined;
-    if (prop !== undefined) {
-      this.view.texture = getTileTexture(prop.tile)!;
+    const mimicTarget = this.player.getRememberedMimicTarget();
+    this.view.visible = mimicTarget !== undefined;
+    if (mimicTarget !== undefined) {
+      this.view.texture = getTileTexture(mimicTarget.tile)!;
       this.view.setSize(32, 32);
     }
     this.view.position.set(0, viewHeight - 32);

@@ -321,7 +321,9 @@
 				{ "enumValueId": "FacingSouth", "tileIds": [27] },
 				{ "enumValueId": "FacingEast", "tileIds": [29] },
 				{ "enumValueId": "FacingWest", "tileIds": [28] },
-				{ "enumValueId": "MimicTarget", "tileIds": [26,27,28,29] }
+				{ "enumValueId": "MimicTarget", "tileIds": [26,27,28,29] },
+				{ "enumValueId": "Walkable", "tileIds": [0,8,16] },
+				{ "enumValueId": "Opaque", "tileIds": [1,2,3,4,5,6,9,10,11,12,13,14,17,18,19,20,21,22] }
 			],
 			"customData": [],
 			"savedSelections": [],
@@ -339,7 +341,9 @@
 		{ "id": "FacingSouth", "tileRect": null, "color": 15389866 },
 		{ "id": "FacingEast", "tileRect": null, "color": 7552569 },
 		{ "id": "FacingWest", "tileRect": null, "color": 4073265 },
-		{ "id": "MimicTarget", "tileRect": null, "color": 16690740 }
+		{ "id": "MimicTarget", "tileRect": null, "color": 16690740 },
+		{ "id": "Walkable", "tileRect": null, "color": 16705377 },
+		{ "id": "Opaque", "tileRect": null, "color": 6539085 }
 	], "iconTilesetUid": 9, "externalRelPath": null, "externalFileChecksum": null, "tags": [] }], "externalEnums": [], "levelFields": [] },
 	"levels": [
 		{

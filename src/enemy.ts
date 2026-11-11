@@ -170,7 +170,7 @@ export class Enemy extends Entity {
     const mrpas = new Mrpas(
       room.cols * scale,
       room.rows * scale,
-      (x, y) => !room.isWall(Math.floor(x / scale), Math.floor(y / scale)),
+      (x, y) => !room.isOpaque(Math.floor(x / scale), Math.floor(y / scale)),
     );
     const ox = this.x / cellSize - 0.5;
     const oy = this.y / cellSize - 0.5;

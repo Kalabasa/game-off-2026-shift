@@ -23,7 +23,9 @@ const tileset = project.defs.tilesets.find(
 )!;
 const tilesByTileId = new Map<number, Tile>();
 const facingsByTileId = new Map<number, Facing>();
-const mimicTargetTileIds = new Set<number>();
+const tileIdsByTagName = new Map(
+  tileset.enumTags.map((tag) => [tag.enumValueId, new Set(tag.tileIds)]),
+);
 const textures = new Map<Tile, Texture>();
 for (const tag of tileset.enumTags) {
   if (tag.enumValueId.startsWith(TileTagName.Facing)) {
@@ -32,10 +34,7 @@ for (const tag of tileset.enumTags) {
     for (const tileId of tag.tileIds) facingsByTileId.set(tileId, facing);
     continue;
   }
-  if (tag.enumValueId === TileTagName.MimicTarget) {
-    for (const tileId of tag.tileIds) mimicTargetTileIds.add(tileId);
-    continue;
-  }
+  if (!(tag.enumValueId in Tile)) continue;
   const tile = Tile[tag.enumValueId as keyof typeof Tile];
   for (const tileId of tag.tileIds) tilesByTileId.set(tileId, tile);
   if (tag.tileIds.length > 0)
@@ -69,7 +68,7 @@ export class Room {
   readonly pathfindingGrid: PF.Grid;
   private readonly tiles: Tile[];
   private readonly facings: Facing[];
-  private readonly mimicTargets: boolean[];
+  private readonly tileIds: number[];
   private readonly vision = new Graphics();
 
   constructor(
@@ -83,11 +82,11 @@ export class Room {
     this.rows = grid.__cHei;
     this.tiles = new Array(this.cols * this.rows).fill(Tile.Empty);
     this.facings = new Array(this.cols * this.rows).fill(Facing.East);
-    this.mimicTargets = new Array(this.cols * this.rows).fill(false);
+    this.tileIds = new Array(this.cols * this.rows).fill(-1);
     for (const t of grid.gridTiles) {
       this.tiles[t.d[0]] = tilesByTileId.get(t.t) ?? Tile.Empty;
       this.facings[t.d[0]] = facingsByTileId.get(t.t) ?? Facing.East;
-      this.mimicTargets[t.d[0]] = mimicTargetTileIds.has(t.t);
+      this.tileIds[t.d[0]] = t.t;
     }
     this.pathfindingGrid = this.createPathfindingGrid();
 
@@ -159,20 +158,19 @@ export class Room {
     return { x: (tx + 0.5) * this.gridSize, y: (ty + 0.5) * this.gridSize };
   }
 
-  isWall(cx: number, cy: number): boolean {
-    return this.getTileAt(cx, cy) === Tile.Wall;
+  isOpaque(cx: number, cy: number): boolean {
+    return this.hasTag(cx, cy, TileTagName.Opaque);
   }
 
-  isProp(cx: number, cy: number): boolean {
-    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return false;
-    return this.mimicTargets[cy * this.cols + cx];
+  isMimicTarget(cx: number, cy: number): boolean {
+    return this.hasTag(cx, cy, TileTagName.MimicTarget);
   }
 
-  isImpassable(cx: number, cy: number): boolean {
-    return this.isWall(cx, cy) || this.isProp(cx, cy);
+  isWalkable(cx: number, cy: number): boolean {
+    return this.hasTag(cx, cy, TileTagName.Walkable);
   }
 
-  isSolid(x: number, y: number, w: number, h: number): boolean {
+  isRectWalkable(x: number, y: number, w: number, h: number): boolean {
     const s = this.gridSize;
     for (
       let cy = Math.floor(y / s);
@@ -184,19 +182,25 @@ export class Room {
         cx <= Math.floor((x + w - 1e-6) / s);
         cx++
       ) {
-        if (this.isImpassable(cx, cy)) return true;
+        if (!this.isWalkable(cx, cy)) return false;
       }
     }
-    return false;
+    return true;
   }
 
   private createPathfindingGrid(): PF.Grid {
     const grid = new PF.Grid(this.cols, this.rows);
     for (let y = 0; y < this.rows; y++) {
       for (let x = 0; x < this.cols; x++)
-        grid.setWalkableAt(x, y, !this.isImpassable(x, y));
+        grid.setWalkableAt(x, y, this.isWalkable(x, y));
     }
     return grid;
+  }
+
+  private hasTag(cx: number, cy: number, tagName: TileTagName): boolean {
+    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return false;
+    const tileId = this.tileIds[cy * this.cols + cx];
+    return tileIdsByTagName.get(tagName)?.has(tileId) ?? false;
   }
 
   private drawTiles(layer: LayerInstance) {
@@ -223,10 +227,10 @@ export class Room {
       view.addChild(sprite);
     }
     const arrows = new Graphics();
-    this.mimicTargets.forEach((isMimicTarget, i) => {
-      if (!isMimicTarget) return;
+    this.tileIds.forEach((_, i) => {
       const cx = i % this.cols;
       const cy = Math.floor(i / this.cols);
+      if (!this.isMimicTarget(cx, cy)) return;
       drawArrow(
         arrows,
         (cx + 0.5) * s,

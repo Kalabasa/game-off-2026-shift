@@ -3,7 +3,7 @@ import { Facing, Tile } from "./constants";
 import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
 import { consumeDirectionPress, consumePress, getDirection, type Direction } from "./input";
-import { calcDetectRadius } from "./prop_rules";
+import { calcDetectRadius } from "./mimic_rules";
 import { drawArrow, getTileTexture, type Room } from "./room";
 
 export const PLAYER_SIZE = 10;
@@ -20,15 +20,15 @@ export class Player extends Entity {
     this.view.addChild(this.body, this.mimicSprite, this.mimicArrow);
   }
 
-  private rememberedProp: { tile: Tile; facing: Facing } | undefined;
-  private mimickedProp: { tile: Tile; facing: Facing } | undefined;
+  private rememberedMimicTarget: { tile: Tile; facing: Facing } | undefined;
+  private mimicTarget: { tile: Tile; facing: Facing } | undefined;
 
   update(room: Room) {
     const directionPressed = consumeDirectionPress();
     if (consumePress("mimic")) {
       this.pressMimic(room);
-    } else if (directionPressed && this.mimickedProp) {
-      this.mimickedProp.facing = getFacing(directionPressed);
+    } else if (directionPressed && this.mimicTarget) {
+      this.mimicTarget.facing = getFacing(directionPressed);
     }
     if (this.isMimicking()) return;
     const d = getDirection();
@@ -37,12 +37,12 @@ export class Player extends Entity {
 
   render(room: Room) {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
-    this.body.visible = this.mimickedProp === undefined;
-    this.mimicSprite.visible = this.mimickedProp !== undefined;
+    this.body.visible = this.mimicTarget === undefined;
+    this.mimicSprite.visible = this.mimicTarget !== undefined;
     this.mimicArrow.clear();
-    if (this.mimickedProp !== undefined) {
-      this.mimicSprite.texture = getTileTexture(this.mimickedProp.tile)!;
-      drawArrow(this.mimicArrow, 0, 0, this.mimickedProp.facing);
+    if (this.mimicTarget !== undefined) {
+      this.mimicSprite.texture = getTileTexture(this.mimicTarget.tile)!;
+      drawArrow(this.mimicArrow, 0, 0, this.mimicTarget.facing);
       const radius = this.getDetectionRadius(room);
       debugOverlay.circle(this.x, this.y, radius * room.gridSize, {
         label: `detection radius ${radius}`,
@@ -52,30 +52,30 @@ export class Player extends Entity {
   }
 
   isMimicking() {
-    return this.mimickedProp !== undefined;
+    return this.mimicTarget !== undefined;
   }
 
   getDetectionRadius(room: Room) {
-    if (this.mimickedProp === undefined) return Infinity;
+    if (this.mimicTarget === undefined) return Infinity;
     return calcDetectRadius(
       room,
       Math.floor(this.x / room.gridSize),
       Math.floor(this.y / room.gridSize),
-      this.mimickedProp.tile,
-      this.mimickedProp.facing,
+      this.mimicTarget.tile,
+      this.mimicTarget.facing,
     );
   }
 
-  getRememberedProp() {
-    return this.rememberedProp;
+  getRememberedMimicTarget() {
+    return this.rememberedMimicTarget;
   }
 
   private pressMimic(room: Room) {
     if (this.isMimicking()) {
       this.stopMimic();
-    } else if (this.rememberedProp !== undefined) {
-      this.mimickedProp = this.rememberedProp;
-      this.rememberedProp = undefined;
+    } else if (this.rememberedMimicTarget !== undefined) {
+      this.mimicTarget = this.rememberedMimicTarget;
+      this.rememberedMimicTarget = undefined;
       const center = room.getTileCenter(
         Math.floor(this.x / room.gridSize),
         Math.floor(this.y / room.gridSize),
@@ -83,22 +83,22 @@ export class Player extends Entity {
       this.x = center.x;
       this.y = center.y;
     } else {
-      this.rememberNearestProp(room);
+      this.rememberNearestMimicTarget(room);
     }
   }
 
-  private rememberNearestProp(room: Room) {
+  private rememberNearestMimicTarget(room: Room) {
     const s = room.gridSize;
     const tx = Math.floor(this.x / s);
     const ty = Math.floor(this.y / s);
     let nearestDistance = Infinity;
     for (let cy = ty - 1; cy <= ty + 1; cy++) {
       for (let cx = tx - 1; cx <= tx + 1; cx++) {
-        if (!room.isProp(cx, cy)) continue;
+        if (!room.isMimicTarget(cx, cy)) continue;
         const center = room.getTileCenter(cx, cy);
         const distance = Math.hypot(center.x - this.x, center.y - this.y);
         if (distance <= s && distance < nearestDistance) {
-          this.rememberedProp = { tile: room.getTileAt(cx, cy), facing: room.getFacingAt(cx, cy) };
+          this.rememberedMimicTarget = { tile: room.getTileAt(cx, cy), facing: room.getFacingAt(cx, cy) };
           nearestDistance = distance;
         }
       }
@@ -106,7 +106,7 @@ export class Player extends Entity {
   }
 
   private stopMimic() {
-    this.mimickedProp = undefined;
+    this.mimicTarget = undefined;
   }
 }
 
