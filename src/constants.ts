@@ -29,6 +29,7 @@ export enum TileTagName {
   MimicTarget = "MimicTarget",
   Walkable = "Walkable",
   Opaque = "Opaque",
+  Tripwire = "Tripwire",
 }
 
 export enum EnemyFieldName {

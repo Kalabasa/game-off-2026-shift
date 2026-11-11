@@ -157,6 +157,10 @@ export class Room {
     return this.hasTag(cx, cy, TileTagName.MimicTarget);
   }
 
+  isTripwire(cx: number, cy: number): boolean {
+    return this.hasTag(cx, cy, TileTagName.Tripwire);
+  }
+
   isWalkable(cx: number, cy: number): boolean {
     if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return true;
     return this.hasTag(cx, cy, TileTagName.Walkable);

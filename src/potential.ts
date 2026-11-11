@@ -39,6 +39,7 @@ export class PotentialField {
   private seenTarget: { x: number; y: number } | null = null;
   private time = 0;
   private lastSeenTime = 0;
+  private tripwireActive = false;
 
   constructor(room: Room) {
     this.cellSize = room.gridSize / FIELD_SCALE;
@@ -99,8 +100,15 @@ export class PotentialField {
     this.seenTarget = seen;
     this.time++;
 
-    if (seen) {
-      this.collapse(seen.x, seen.y);
+    const tripwireActive = room.isTripwire(
+      Math.floor(player.x / room.gridSize),
+      Math.floor(player.y / room.gridSize),
+    );
+    const activatedTripwire = tripwireActive && !this.tripwireActive;
+    this.tripwireActive = tripwireActive;
+
+    if (seen || activatedTripwire) {
+      this.collapse(tx, ty);
       this.lastSeenTime = this.time;
       return;
     }
