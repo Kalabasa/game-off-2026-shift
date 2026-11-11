@@ -26,7 +26,7 @@ const facingsByTileId = new Map<number, Facing>();
 const tileIdsByTagName = new Map(
   tileset.enumTags.map((tag) => [tag.enumValueId, new Set(tag.tileIds)]),
 );
-const textures = new Map<Tile, Texture>();
+const texturesByTileId = new Map<number, Texture>();
 for (const tag of tileset.enumTags) {
   if (tag.enumValueId.startsWith(TileTagName.Facing)) {
     const facing =
@@ -36,26 +36,17 @@ for (const tag of tileset.enumTags) {
   }
   if (!(tag.enumValueId in Tile)) continue;
   const tile = Tile[tag.enumValueId as keyof typeof Tile];
-  for (const tileId of tag.tileIds) tilesByTileId.set(tileId, tile);
-  if (tag.tileIds.length > 0)
-    textures.set(tile, getTilesetTexture(getTileRect(tileset, tag.tileIds[0])));
+  for (const tileId of tag.tileIds) {
+    tilesByTileId.set(tileId, tile);
+    texturesByTileId.set(tileId, getTilesetTexture(getTileRect(tileset, tileId)));
+  }
 }
 
-export function getTileTexture(tile: Tile) {
-  return textures.get(tile);
-}
-
-export function drawArrow(g: Graphics, x: number, y: number, facing: Facing) {
-  const angle = (facing * Math.PI) / 2;
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const getPoint = (forward: number, side: number) => [
-    x + forward * cos - side * sin,
-    y + forward * sin + side * cos,
-  ];
-  g.poly([...getPoint(5, 0), ...getPoint(-2, -3), ...getPoint(-2, 3)])
-    .fill("#FFFFFF")
-    .stroke({ color: "#000000", width: 1 });
+export function getTileTexture(tile: Tile, facing?: Facing) {
+  const tileIds = [...(tileIdsByTagName.get(Tile[tile]) ?? [])];
+  const tileId =
+    tileIds.find((id) => facingsByTileId.get(id) === facing) ?? tileIds[0];
+  return texturesByTileId.get(tileId);
 }
 
 export class Room {
@@ -85,7 +76,7 @@ export class Room {
     this.tileIds = new Array(this.cols * this.rows).fill(-1);
     for (const t of grid.gridTiles) {
       this.tiles[t.d[0]] = tilesByTileId.get(t.t) ?? Tile.Empty;
-      this.facings[t.d[0]] = facingsByTileId.get(t.t) ?? Facing.East;
+      this.facings[t.d[0]] = flipFacing(facingsByTileId.get(t.t) ?? Facing.East, t.f);
       this.tileIds[t.d[0]] = t.t;
     }
     this.pathfindingGrid = this.createPathfindingGrid();
@@ -227,19 +218,6 @@ export class Room {
       sprite.alpha = t.a;
       view.addChild(sprite);
     }
-    const arrows = new Graphics();
-    this.tileIds.forEach((_, i) => {
-      const cx = i % this.cols;
-      const cy = Math.floor(i / this.cols);
-      if (!this.isMimicTarget(cx, cy)) return;
-      drawArrow(
-        arrows,
-        (cx + 0.5) * s,
-        (cy + 0.5) * s,
-        this.getFacingAt(cx, cy),
-      );
-    });
-    view.addChild(arrows);
     return view;
   }
 }
@@ -255,4 +233,12 @@ function getTileRect(tileset: TilesetDefinition, tileId: number) {
     w: size,
     h: size,
   };
+}
+
+function flipFacing(facing: Facing, flip: number): Facing {
+  const isHorizontal = facing === Facing.East || facing === Facing.West;
+  if ((isHorizontal && flip & 1) || (!isHorizontal && flip & 2)) {
+    return (facing + 2) % 4;
+  }
+  return facing;
 }

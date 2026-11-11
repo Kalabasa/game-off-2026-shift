@@ -10,9 +10,13 @@ type PlacementRule = (
 
 const placementRules: Partial<Record<Tile, PlacementRule>> = {
   [Tile.Chair]: (room, cx, cy, facing) => {
-    if (isTileInFront(room, cx, cy, facing, Tile.Desk)) return 1;
-    if (getDistanceToNearestTile(room, cx, cy, Tile.Desk, 1) <= 1) return 2;
-    return 5;
+    const front = getCellInFront(cx, cy, facing);
+    const hasDeskPair =
+      room.getTileAt(front.cx, front.cy) === Tile.Desk &&
+      room.getFacingAt(front.cx, front.cy) === (facing + 2) % 4;
+    const isDeskNearby =
+      getDistanceToNearestTile(room, cx, cy, Tile.Desk, 1) <= 1;
+    return (hasDeskPair ? 0 : 1) + (isDeskNearby ? 0 : 3);
   },
 };
 
@@ -23,18 +27,7 @@ export function calcDetectRadius(
   tile: Tile,
   facing: Facing,
 ): number {
-  return placementRules[tile]?.(room, cx, cy, facing) ?? 1;
-}
-
-function isTileInFront(
-  room: Room,
-  cx: number,
-  cy: number,
-  facing: Facing,
-  tile: Tile,
-) {
-  const front = getCellInFront(cx, cy, facing);
-  return room.getTileAt(front.cx, front.cy) === tile;
+  return 0.85 + (placementRules[tile]?.(room, cx, cy, facing) ?? 0);
 }
 
 function getDistanceToNearestTile(
