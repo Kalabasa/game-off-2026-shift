@@ -5,7 +5,8 @@ import type { Room } from "./room";
 
 const FIELD_SCALE = 2;
 // [dx, dy, distance]
-const NEIGHBOURS = [
+const MOVES = [
+  [0, 0, 0],
   [0, -1, 1],
   [0, 1, 1],
   [-1, 0, 1],
@@ -86,7 +87,8 @@ export class PotentialField {
     const detectionRadius = player.getDetectionRadius(room) * room.gridSize;
 
     for (const enemy of enemies) {
-      const visible = Math.hypot(enemy.x - player.x, enemy.y - player.y) <= detectionRadius;
+      const visible =
+        Math.hypot(enemy.x - player.x, enemy.y - player.y) <= detectionRadius;
       for (const { x, y, exposure } of enemy.getFov()) {
         const cell = this.cells[y][x];
         cell.exposure = Math.min(cell.exposure + exposure, 1);
@@ -105,7 +107,7 @@ export class PotentialField {
 
     this.applyScheduledDeltas();
     if ((this.time - this.lastSeenTime - 1) % this.propgtInterval === 0) {
-      this.propagate();
+      this.propagate(enemies);
     }
     this.applyExposure();
   }
@@ -142,15 +144,24 @@ export class PotentialField {
     }
   }
 
-  private propagate() {
+  private propagate(enemies: Enemy[]) {
     this.forEachCell((cell, x, y) => {
       const remaining =
         cell.value +
         cell.scheduled.reduce((sum, s) => sum + Math.min(s.delta, 0), 0);
       if (remaining <= 0) return;
-      const moves = NEIGHBOURS.filter(([dx, dy]) => this.canMove(x, y, dx, dy));
-      const share = remaining / (moves.length + 1);
-      for (const [dx, dy, cost] of moves) {
+      const center = this.getCellCenter(x, y);
+      const moves = MOVES.filter(([dx, dy]) => this.canMove(x, y, dx, dy)).map(
+        ([dx, dy, cost]) => ({
+          dx,
+          dy,
+          cost,
+          weight: getMoveWeight(dx, dy, center, enemies),
+        }),
+      );
+      const totalWeight = moves.reduce((sum, m) => sum + m.weight, 1);
+      for (const { dx, dy, cost, weight } of moves) {
+        const share = (remaining * weight) / totalWeight;
         const time = this.time + Math.round(cost * this.propgtInterval);
         cell.scheduled.push({ time, delta: -share });
         (this.cells[y + dy]?.[x + dx] ?? this.outside).scheduled.push({
@@ -197,4 +208,23 @@ export class PotentialField {
       row.forEach((cell, x) => callback(cell, x, y)),
     );
   }
+}
+
+function getMoveWeight(
+  dx: number,
+  dy: number,
+  c: { x: number; y: number },
+  enemies: Enemy[],
+): number {
+  if (!dx && !dy) return 1;
+  let weight = 1;
+  for (const enemy of enemies) {
+    const ex = enemy.x - c.x;
+    const ey = enemy.y - c.y;
+    const dist = Math.hypot(ex, ey) ** 2;
+    if (!dist) continue;
+    const toward = (dx * ex + dy * ey) / (Math.hypot(dx, dy) * dist);
+    weight *= 1 - 0.98 * Math.max(toward, 0);
+  }
+  return weight;
 }

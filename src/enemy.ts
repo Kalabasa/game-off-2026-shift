@@ -5,14 +5,15 @@ import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
 import type { Room } from "./room";
 
-const SPEED = 0.7;
-const SEARCH_SPEED = 0.3;
-const CHASE_SPEED = 1.1;
+const SPEED = 0.3;
+const SEARCH_SPEED = 0.2;
+const CHASE_SPEED = 0.9;
 const VIEW_RADIUS = 30;
 const VIEW_ANGLE = Math.PI * 0.2;
 const NEAR_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
+const MIN_TARGET_P = 1e-4;
 
 const finder = new PF.BiAStarFinder({
   diagonalMovement: PF.DiagonalMovement.OnlyWhenNoObstacles,
@@ -29,7 +30,7 @@ export class Enemy extends Entity {
   }[] = [];
   private path: number[][] = [];
   private pause = 0;
-  private target = { p: 0, x: 0, y: 0 };
+  private target: { p: number; x: number; y: number } | null = null;
 
   constructor(
     x: number,
@@ -38,6 +39,7 @@ export class Enemy extends Entity {
     height: number,
     private readonly index: number,
     private facing: number,
+    private readonly patrol: { cx: number; cy: number }[],
   ) {
     super(x, y, width, height);
     this.view = new Graphics()
@@ -57,46 +59,69 @@ export class Enemy extends Entity {
       return;
     }
 
+    const lastTarget = this.target;
+    if (this.target && this.target.p < MIN_TARGET_P) {
+      console.log("idle");
+      this.target = null;
+    }
+
+    if (!this.target) {
+      const fromX = lastTarget ? lastTarget.x : this.x;
+      const fromY = lastTarget ? lastTarget.y : this.y;
+      console.log("find");
+      let highScore = 0;
+      field.forEachProbability((p, x, y) => {
+        if (p < MIN_TARGET_P) return;
+        const dist = Math.hypot(x - fromX, y - fromY) / room.gridSize;
+        const score = (100 * p) / (10 + 40 * this.index + dist);
+        if (score >= highScore) {
+          highScore = score;
+          this.target = { p, x, y };
+        }
+      });
+    }
+
     if (this.path.length) {
-      if (this.target.p <= 1e-6) {
-        this.path.length = 0;
-        return;
+      console.log("path");
+      const [cx, cy] = this.path[0];
+      const [nx, ny] = this.path[Math.min(2, this.path.length - 1)];
+      const [fx, fy] = this.path.at(-1)!;
+
+      if (this.target) {
+        const tgx = this.target ? Math.floor(this.target.x / room.gridSize) : 0;
+        const tgy = this.target ? Math.floor(this.target.y / room.gridSize) : 0;
+        if (this.target.p < MIN_TARGET_P || tgx !== fx || tgy !== fy) {
+          this.target = null;
+          this.path.length = 0;
+          return;
+        }
       }
-      const [nx, ny] = this.path[0];
-      const [fx, fy] = this.path[Math.min(2, this.path.length - 1)];
-      const look = room.getTileCenter(fx * 0.2 + nx * 0.8, fy * 0.2 + ny * 0.8);
+
+      const look = room.getTileCenter(nx * 0.2 + cx * 0.8, ny * 0.2 + cy * 0.8);
       const d = getAngleDelta(
         this.facing,
         Math.atan2(look.y - this.y, look.x - this.x),
       );
       this.facing += Math.sign(d) * Math.min(0.05, Math.abs(d) * 0.21);
 
-      const tx = Math.floor(this.target.x / field.cellSize);
-      const ty = Math.floor(this.target.y / field.cellSize);
-      if (
-        this.los.some(
-          ({ x, y, exposure }) => x === tx && y === ty && exposure >= 0.95,
-        )
-      ) {
-        return;
+      if (this.target) {
+        const tcx = Math.floor(this.target.x / field.cellSize);
+        const tcy = Math.floor(this.target.y / field.cellSize);
+        if (
+          this.los.some(
+            ({ x, y, exposure }) => x === tcx && y === tcy && exposure >= 0.95,
+          )
+        ) {
+          return;
+        }
       }
 
       this.followPath(room);
       return;
     }
 
-    let highScore = 0;
-    field.forEachProbability((p, x, y) => {
-      const dist = Math.hypot(x - this.x, y - this.y) / room.gridSize;
-      const score = (200 * p) / (10 + 40 * this.index + dist);
-      if (score > highScore) {
-        highScore = score;
-        this.target = { p, x, y };
-      }
-    });
-    if (highScore === 0) return;
-
-    if (this.target.p >= 0.006) {
+    if (this.target && this.target.p >= MIN_TARGET_P) {
+      console.log("hunt");
       const s = room.gridSize;
       this.path = finder
         .findPath(
@@ -104,6 +129,24 @@ export class Enemy extends Entity {
           Math.floor(this.y / s),
           Math.floor(this.target.x / s),
           Math.floor(this.target.y / s),
+          room.pathfindingGrid.clone(),
+        )
+        .slice(1);
+      return;
+    }
+
+    if (this.patrol.length) {
+      console.log("patrol");
+      const s = room.gridSize;
+      const { cx, cy } = this.patrol[0];
+      this.patrol.push(this.patrol.shift()!);
+      this.pause = 150;
+      this.path = finder
+        .findPath(
+          Math.floor(this.x / s),
+          Math.floor(this.y / s),
+          cx,
+          cy,
           room.pathfindingGrid.clone(),
         )
         .slice(1);
@@ -118,7 +161,9 @@ export class Enemy extends Entity {
 
   render() {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
-    debugOverlay.line(this.x, this.y, this.target.x, this.target.y);
+    if (this.target) {
+      debugOverlay.line(this.x, this.y, this.target.x, this.target.y);
+    }
   }
 
   private renderLineOfSights(room: Room) {
@@ -187,12 +232,15 @@ export class Enemy extends Entity {
       0,
     );
     const t =
-      Math.max(
-        Math.min(this.target.p * 4, 0.8 - 1000 * fovProbability, 1),
-        0,
-      ) ** 0.5;
+      Math.min(
+        Math.max(
+          (this.target ? this.target.p * 3 : Infinity) - 100 * fovProbability,
+          0,
+        ),
+        1,
+      ) ** 0.25;
     const speed =
-      this.target.p === 0
+      !this.target || this.target.p === 0
         ? SPEED
         : SEARCH_SPEED + (CHASE_SPEED - SEARCH_SPEED) * t;
     const step = Math.min(speed, len);

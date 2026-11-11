@@ -77,6 +77,7 @@ export class Room {
             e.height,
             this.enemies.length,
             Math.atan2(cy - e.__grid[1], cx - e.__grid[0]),
+            e.fieldInstances.find((f) => f.__identifier === EnemyFieldName.Patrol)!.__value as { cx: number; cy: number }[],
           ),
         );
       }

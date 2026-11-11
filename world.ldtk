@@ -383,7 +383,7 @@
 					"entityInstances": [
 						{
 							"__identifier": "Player",
-							"__grid": [9,4],
+							"__grid": [14,12],
 							"__pivot": [0,0],
 							"__tags": [],
 							"__tile": null,
@@ -392,10 +392,10 @@
 							"width": 10,
 							"height": 10,
 							"defUid": 8,
-							"px": [144,64],
+							"px": [224,192],
 							"fieldInstances": [],
-							"__worldX": 144,
-							"__worldY": -320
+							"__worldX": 224,
+							"__worldY": -192
 						}
 					]
 				},

@@ -27,4 +27,5 @@ export enum LayerName {
 
 export enum EnemyFieldName {
   Facing = "facing",
+  Patrol = "patrol",
 }
