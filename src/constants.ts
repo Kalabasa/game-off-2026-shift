@@ -5,6 +5,7 @@ export enum Tile {
   Chair = 3,
   Table = 4,
   Shelf = 5,
+  Laser = 6,
 }
 
 export enum Facing {
@@ -22,10 +23,6 @@ export enum EntityName {
 export enum LayerName {
   Tiles = "Tiles",
   Facing = "Facing",
-}
-
-export enum TileGroupName {
-  Prop = "prop",
 }
 
 export enum EnemyFieldName {

@@ -1,26 +1,22 @@
 import PF from "pathfinding";
-import { Container, Graphics, type Texture } from "pixi.js";
-import { EnemyFieldName, EntityName, Facing, LayerName, Tile, TileGroupName } from "./constants";
+import { Container, Graphics, Sprite, type Texture } from "pixi.js";
+import { EnemyFieldName, EntityName, Facing, LayerName, Tile } from "./constants";
 import { Enemy } from "./enemy";
 import { getTilesetTexture, project } from "./ldtk";
-import type { Level } from "./LdtkJson";
+import type { LayerInstance, Level, TilesetDefinition } from "./LdtkJson";
 import type { Player } from "./player";
 import { PotentialField } from "./potential";
 import { drawVision } from "./vision";
 
-const colors = new Map<Tile, string>();
-const textures = new Map<Tile, Texture>();
-const props = new Set<Tile>();
+const props = new Set([Tile.Chair, Tile.Table, Tile.Shelf]);
 const tilesDef = project.defs.layers.find((l) => l.identifier === LayerName.Tiles)!;
-const propGroup = tilesDef.intGridValuesGroups.find((g) => g.identifier === TileGroupName.Prop);
-for (const v of tilesDef.intGridValues) {
-  colors.set(v.value, v.color);
-  if (v.tile) textures.set(v.value, getTilesetTexture(v.tile));
-  if (v.groupUid === propGroup?.uid) props.add(v.value);
-}
-
-export function getTileColor(tile: Tile) {
-  return colors.get(tile)!;
+const tileset = project.defs.tilesets.find((t) => t.uid === tilesDef.tilesetDefUid)!;
+const tilesByTileId = new Map<number, Tile>();
+const textures = new Map<Tile, Texture>();
+for (const tag of tileset.enumTags) {
+  const tile = Tile[tag.enumValueId as keyof typeof Tile];
+  for (const tileId of tag.tileIds) tilesByTileId.set(tileId, tile);
+  if (tag.tileIds.length > 0) textures.set(tile, getTilesetTexture(getTileRect(tileset, tag.tileIds[0])));
 }
 
 export function getTileTexture(tile: Tile) {
@@ -61,7 +57,8 @@ export class Room {
     this.gridSize = grid.__gridSize;
     this.cols = grid.__cWid;
     this.rows = grid.__cHei;
-    this.tiles = grid.intGridCsv;
+    this.tiles = new Array(this.cols * this.rows).fill(Tile.Empty);
+    for (const t of grid.gridTiles) this.tiles[t.d[0]] = tilesByTileId.get(t.t) ?? Tile.Empty;
     this.facings = layers.find((l) => l.__identifier === LayerName.Facing)!.intGridCsv;
     this.pathfindingGrid = this.createPathfindingGrid();
 
@@ -87,7 +84,7 @@ export class Room {
     this.field = new PotentialField(this);
 
     this.view.addChild(
-      this.drawTiles(),
+      this.drawTiles(grid),
       this.field.overlay,
       this.vision,
       ...this.enemies.map((e) => e.view),
@@ -158,23 +155,39 @@ export class Room {
     return grid;
   }
 
-  private drawTiles() {
+  private drawTiles(layer: LayerInstance) {
     const s = this.gridSize;
-    const g = new Graphics();
+    const view = new Container();
+    for (const t of layer.gridTiles) {
+      const sprite = new Sprite(
+        getTilesetTexture({ tilesetUid: tileset.uid, x: t.src[0], y: t.src[1], w: tileset.tileGridSize, h: tileset.tileGridSize }),
+      );
+      sprite.anchor.set(0.5);
+      sprite.position.set(t.px[0] + s / 2, t.px[1] + s / 2);
+      sprite.setSize(s, s);
+      sprite.scale.set(t.f & 1 ? -sprite.scale.x : sprite.scale.x, t.f & 2 ? -sprite.scale.y : sprite.scale.y);
+      sprite.alpha = t.a;
+      view.addChild(sprite);
+    }
+    const arrows = new Graphics();
     this.tiles.forEach((value, i) => {
-      const x = (i % this.cols) * s;
-      const y = Math.floor(i / this.cols) * s;
-      const texture = textures.get(value);
-      const color = colors.get(value);
-      if (texture) {
-        g.texture(texture, "#FFFFFF", x, y, s, s);
-      } else if (color) {
-        g.rect(x, y, s, s).fill(color);
-      }
-      if (props.has(value)) {
-        drawArrow(g, x + s / 2, y + s / 2, this.getFacingAt(i % this.cols, Math.floor(i / this.cols)));
-      }
+      if (!props.has(value)) return;
+      const cx = i % this.cols;
+      const cy = Math.floor(i / this.cols);
+      drawArrow(arrows, (cx + 0.5) * s, (cy + 0.5) * s, this.getFacingAt(cx, cy));
     });
-    return g;
+    view.addChild(arrows);
+    return view;
   }
+}
+
+function getTileRect(tileset: TilesetDefinition, tileId: number) {
+  const size = tileset.tileGridSize;
+  return {
+    tilesetUid: tileset.uid,
+    x: tileset.padding + (tileId % tileset.__cWid) * (size + tileset.spacing),
+    y: tileset.padding + Math.floor(tileId / tileset.__cWid) * (size + tileset.spacing),
+    w: size,
+    h: size,
+  };
 }
