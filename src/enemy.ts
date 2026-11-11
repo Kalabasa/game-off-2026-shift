@@ -68,7 +68,7 @@ export class Enemy extends Entity {
       field.forEachProbability((p, x, y) => {
         if (p < MIN_TARGET_P) return;
         const dist = Math.hypot(x - fromX, y - fromY) / room.gridSize;
-        const score = Math.abs(100 * p - 50 * this.index) / (10 + dist);
+        const score = Math.abs(10 * p - 7 * this.index) / (10 + dist);
         if (score >= highScore) {
           highScore = score;
           this.target = { p, x, y };
@@ -222,18 +222,9 @@ export class Enemy extends Entity {
     const dy = targetY - this.y;
     const len = Math.hypot(dx, dy);
     if (len < 1) return;
-    const fovProbability = this.los.reduce(
-      (sum, { p, fov }) => (fov ? sum + p : sum),
-      0,
-    );
     const t =
-      Math.min(
-        Math.max(
-          (this.target ? this.target.p * 3 : Infinity) - 100 * fovProbability,
-          0,
-        ),
-        1,
-      ) ** 0.25;
+      Math.min(Math.max(this.target ? this.target.p * 3 : Infinity, 0), 1) **
+      0.25;
     const speed =
       !this.target || this.target.p === 0
         ? SPEED
@@ -246,8 +237,7 @@ export class Enemy extends Entity {
 function getExposure(distance: number): number {
   if (distance <= NEAR_RADIUS) return NEAR_EXPOSURE;
   const t =
-    (1 / distance ** 2 - 1 / VIEW_RADIUS ** 2) /
-    (1 / NEAR_RADIUS ** 2 - 1 / VIEW_RADIUS ** 2);
+    (1 / distance - 1 / VIEW_RADIUS) / (1 / NEAR_RADIUS - 1 / VIEW_RADIUS);
   return FAR_EXPOSURE + (NEAR_EXPOSURE - FAR_EXPOSURE) * t;
 }
 

@@ -27,7 +27,7 @@ export function calcDetectRadius(
   tile: Tile,
   facing: Facing,
 ): number {
-  return 0.85 + (placementRules[tile]?.(room, cx, cy, facing) ?? 0);
+  return 0.75 + (placementRules[tile]?.(room, cx, cy, facing) ?? 0);
 }
 
 function getDistanceToNearestTile(
