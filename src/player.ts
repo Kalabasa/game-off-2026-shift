@@ -1,11 +1,11 @@
 import { Container, Graphics, Sprite } from "pixi.js";
-import { Facing, Tile } from "./constants";
+import { Facing, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
 import { consumeDirectionPress, consumePress, getDirection, type Direction } from "./input";
 import { calcDetectRadius, canMove } from "./mimic_rules";
 import { Projectile } from "./projectile";
-import { getTileTexture, type Room } from "./room";
+import { findTileIdWithFacing, getTileTexture, hasTileTag, type Room } from "./room";
 
 export const PLAYER_SIZE = 10;
 export const PLAYER_SPEED = 1.1;
@@ -20,23 +20,25 @@ export class Player extends Entity {
     this.view.addChild(this.body, this.mimicSprite);
   }
 
-  private rememberedMimicTarget: { tile: Tile; facing: Facing } | undefined;
-  private mimicTarget: { tile: Tile; facing: Facing } | undefined;
+  private rememberedMimicTarget: number | undefined;
+  private mimicTarget: number | undefined;
   private cooldown = 0;
+  private lastMovedFacing = Facing.East;
 
   update(room: Room) {
     if (this.cooldown > 0) this.cooldown--;
     const directionPressed = consumeDirectionPress();
+    if (directionPressed) this.lastMovedFacing = getFacing(directionPressed);
     if (consumePress("mimic")) {
       this.pressMimic(room);
-    } else if (directionPressed && this.mimicTarget) {
-      this.mimicTarget.facing = getFacing(directionPressed);
-      if (this.mimicTarget.tile === Tile.Launcher && this.cooldown === 0) {
-        room.projectiles.push(new Projectile(this.x, this.y, this.mimicTarget.facing));
+    } else if (directionPressed && this.mimicTarget !== undefined) {
+      this.mimicTarget = findTileIdWithFacing(this.mimicTarget, this.lastMovedFacing);
+      if (hasTileTag(this.mimicTarget, TileTagName.Launcher) && this.cooldown === 0) {
+        room.projectiles.push(new Projectile(this.x, this.y, this.lastMovedFacing));
         this.cooldown = 120;
       }
     }
-    if (this.mimicTarget && !canMove(this.mimicTarget.tile)) return;
+    if (this.mimicTarget !== undefined && !canMove(this.mimicTarget)) return;
     const d = getDirection();
     this.move(room, d.x * PLAYER_SPEED, d.y * PLAYER_SPEED);
   }
@@ -46,7 +48,7 @@ export class Player extends Entity {
     this.body.visible = this.mimicTarget === undefined;
     this.mimicSprite.visible = this.mimicTarget !== undefined;
     if (this.mimicTarget !== undefined) {
-      this.mimicSprite.texture = getTileTexture(this.mimicTarget.tile, this.mimicTarget.facing)!;
+      this.mimicSprite.texture = getTileTexture(this.mimicTarget);
       const radius = this.getDetectionRadius(room);
       debugOverlay.circle(this.x, this.y, radius * room.gridSize, {
         label: `detection radius ${radius}`,
@@ -69,8 +71,7 @@ export class Player extends Entity {
       room,
       Math.floor(this.x / room.gridSize),
       Math.floor(this.y / room.gridSize),
-      this.mimicTarget.tile,
-      this.mimicTarget.facing,
+      this.mimicTarget,
     );
   }
 
@@ -79,12 +80,13 @@ export class Player extends Entity {
   }
 
   protected override canWalk(room: Room, cx: number, cy: number): boolean {
-    if (this.mimicTarget?.tile !== Tile.Rat) return super.canWalk(room, cx, cy);
-    const tile = room.getTileAt(cx, cy);
-    if (tile === Tile.RatTunnel) return true;
-    if (tile === Tile.RatTunnelExit) {
+    if (this.mimicTarget === undefined || !hasTileTag(this.mimicTarget, TileTagName.Rat)) {
+      return super.canWalk(room, cx, cy);
+    }
+    if (room.hasTag(cx, cy, TileTagName.RatTunnel)) return true;
+    if (room.hasTag(cx, cy, TileTagName.RatTunnelExit)) {
       return this.getCellsAt(room, this.x - this.width / 2, this.y - this.height / 2).some(
-        (c) => (c.cx === cx && c.cy === cy) || room.getTileAt(c.cx, c.cy) === Tile.RatTunnel,
+        (c) => (c.cx === cx && c.cy === cy) || room.hasTag(c.cx, c.cy, TileTagName.RatTunnel),
       );
     }
     return super.canWalk(room, cx, cy);
@@ -94,7 +96,7 @@ export class Player extends Entity {
     if (this.isMimicking()) {
       this.stopMimic();
     } else if (this.rememberedMimicTarget !== undefined) {
-      this.mimicTarget = this.rememberedMimicTarget;
+      this.mimicTarget = findTileIdWithFacing(this.rememberedMimicTarget, this.lastMovedFacing);
       const center = room.getTileCenter(
         Math.floor(this.x / room.gridSize),
         Math.floor(this.y / room.gridSize),
@@ -117,7 +119,7 @@ export class Player extends Entity {
         const center = room.getTileCenter(cx, cy);
         const distance = Math.hypot(center.x - this.x, center.y - this.y);
         if (distance <= s && distance < nearestDistance) {
-          this.rememberedMimicTarget = { tile: room.getTileAt(cx, cy), facing: room.getFacingAt(cx, cy) };
+          this.rememberedMimicTarget = findTileIdWithFacing(room.getTileIdAt(cx, cy), room.getFacingAt(cx, cy));
           nearestDistance = distance;
         }
       }

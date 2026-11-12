@@ -1,7 +1,7 @@
 import { Container, Sprite } from "pixi.js";
-import { Tile } from "./constants";
+import { TileTagName } from "./constants";
 import type { Player } from "./player";
-import { getTileTexture, type Room } from "./room";
+import { findTileIdWithTag, getTileTexture, hasTileTag, type Room } from "./room";
 
 export class Tripwires {
   readonly view = new Container();
@@ -13,7 +13,7 @@ export class Tripwires {
     for (let cy = 0; cy < room.rows; cy++) {
       for (let cx = 0; cx < room.cols; cx++) {
         if (!room.isTripwire(cx, cy)) continue;
-        const floor = new Sprite({ texture: getTileTexture(Tile.Floor), anchor: 0.5 });
+        const floor = new Sprite({ texture: getTileTexture(findTileIdWithTag(TileTagName.Floor)), anchor: 0.5 });
         const center = room.getTileCenter(cx, cy);
         floor.position.set(center.x, center.y);
         floor.setSize(room.gridSize, room.gridSize);
@@ -42,7 +42,8 @@ export class Tripwires {
 
 function findDisabledTripwires(room: Room, player: Player) {
   const disabled = new Set<number>();
-  if (player.getMimicTarget()?.tile !== Tile.Suit) return disabled;
+  const mimicTarget = player.getMimicTarget();
+  if (mimicTarget === undefined || !hasTileTag(mimicTarget, TileTagName.Suit)) return disabled;
   const s = room.gridSize;
   const tx = Math.floor(player.x / s);
   const ty = Math.floor(player.y / s);

@@ -5,7 +5,6 @@ import {
   EntityName,
   Facing,
   LayerName,
-  Tile,
   TileTagName,
 } from "./constants";
 import { Enemy } from "./enemy";
@@ -23,7 +22,6 @@ const tilesDef = project.defs.layers.find(
 const tileset = project.defs.tilesets.find(
   (t) => t.uid === tilesDef.tilesetDefUid,
 )!;
-const tilesByTileId = new Map<number, Tile>();
 const facingsByTileId = new Map<number, Facing>();
 const tileIdsByTagName = new Map(
   tileset.enumTags.map((tag) => [tag.enumValueId, new Set(tag.tileIds)]),
@@ -38,10 +36,7 @@ for (const tag of tileset.enumTags) {
     for (const tileId of tag.tileIds) facingsByTileId.set(tileId, facing);
     continue;
   }
-  if (!(tag.enumValueId in Tile)) continue;
-  const tile = Tile[tag.enumValueId as keyof typeof Tile];
   for (const tileId of tag.tileIds) {
-    tilesByTileId.set(tileId, tile);
     texturesByTileId.set(
       tileId,
       getTilesetTexture(getTileRect(tileset, tileId)),
@@ -49,11 +44,37 @@ for (const tag of tileset.enumTags) {
   }
 }
 
-export function getTileTexture(tile: Tile, facing?: Facing) {
-  const tileIds = [...(tileIdsByTagName.get(Tile[tile]) ?? [])];
-  const tileId =
-    tileIds.find((id) => facingsByTileId.get(id) === facing) ?? tileIds[0];
-  return texturesByTileId.get(tileId);
+export function getTileTexture(tileId: number) {
+  return texturesByTileId.get(tileId)!;
+}
+
+export function hasTileTag(tileId: number, tagName: string): boolean {
+  return tileIdsByTagName.get(tagName)?.has(tileId) ?? false;
+}
+
+export function getTileFacing(tileId: number): Facing {
+  return facingsByTileId.get(tileId) ?? Facing.East;
+}
+
+export function findTileIdWithTag(tagName: TileTagName): number {
+  return [...tileIdsByTagName.get(tagName)!][0];
+}
+
+export function findTileIdWithFacing(tileId: number, facing: Facing): number {
+  const tagNames = tileset.enumTags
+    .filter(
+      (tag) =>
+        !tag.enumValueId.startsWith(TileTagName.Facing) &&
+        tag.tileIds.includes(tileId),
+    )
+    .map((tag) => tag.enumValueId);
+  const facingTileIds =
+    tileIdsByTagName.get(TileTagName.Facing + Facing[facing]) ?? [];
+  return (
+    [...facingTileIds].find((id) =>
+      tagNames.every((tagName) => hasTileTag(id, tagName)),
+    ) ?? tileId
+  );
 }
 
 export class Room {
@@ -66,7 +87,6 @@ export class Room {
   readonly field: PotentialField;
   readonly tripwires: Tripwires;
   readonly pathfindingGrid: PF.Grid;
-  private readonly tiles: Tile[];
   private readonly facings: Facing[];
   private readonly tileIds: number[];
   private readonly vision = new Graphics();
@@ -81,11 +101,9 @@ export class Room {
     this.gridSize = grid.__gridSize;
     this.cols = grid.__cWid;
     this.rows = grid.__cHei;
-    this.tiles = new Array(this.cols * this.rows).fill(Tile.Empty);
     this.facings = new Array(this.cols * this.rows).fill(Facing.East);
     this.tileIds = new Array(this.cols * this.rows).fill(-1);
     for (const t of grid.gridTiles) {
-      this.tiles[t.d[0]] = tilesByTileId.get(t.t) ?? Tile.Empty;
       this.facings[t.d[0]] = flipFacing(
         facingsByTileId.get(t.t) ?? Facing.East,
         t.f,
@@ -179,10 +197,9 @@ export class Room {
     }
   }
 
-  getTileAt(cx: number, cy: number): Tile {
-    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows)
-      return Tile.Empty;
-    return this.tiles[cy * this.cols + cx];
+  getTileIdAt(cx: number, cy: number): number {
+    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return -1;
+    return this.tileIds[cy * this.cols + cx];
   }
 
   getFacingAt(cx: number, cy: number): Facing {
@@ -210,6 +227,10 @@ export class Room {
     return this.hasTag(cx, cy, TileTagName.Walkable);
   }
 
+  hasTag(cx: number, cy: number, tagName: TileTagName): boolean {
+    return hasTileTag(this.getTileIdAt(cx, cy), tagName);
+  }
+
   private createPathfindingGrid(): PF.Grid {
     const grid = new PF.Grid(this.cols, this.rows);
     for (let y = 0; y < this.rows; y++) {
@@ -219,11 +240,6 @@ export class Room {
     return grid;
   }
 
-  private hasTag(cx: number, cy: number, tagName: TileTagName): boolean {
-    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return false;
-    const tileId = this.tileIds[cy * this.cols + cx];
-    return tileIdsByTagName.get(tagName)?.has(tileId) ?? false;
-  }
 
   private drawTiles(layer: LayerInstance) {
     const s = this.gridSize;

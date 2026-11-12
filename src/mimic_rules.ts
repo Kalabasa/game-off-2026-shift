@@ -1,5 +1,5 @@
-import { Facing, Tile } from "./constants";
-import type { Room } from "./room";
+import { Facing, TileTagName } from "./constants";
+import { getTileFacing, hasTileTag, type Room } from "./room";
 
 type PlacementRule = (
   room: Room,
@@ -8,14 +8,14 @@ type PlacementRule = (
   facing: Facing,
 ) => number;
 
-const placementRules: Partial<Record<Tile, PlacementRule>> = {
-  [Tile.Chair]: (room, cx, cy, facing) => {
+const placementRules: Partial<Record<TileTagName, PlacementRule>> = {
+  [TileTagName.Chair]: (room, cx, cy, facing) => {
     const front = getCellInFront(cx, cy, facing);
     const hasDeskPair =
-      room.getTileAt(front.cx, front.cy) === Tile.Desk &&
+      room.hasTag(front.cx, front.cy, TileTagName.Desk) &&
       room.getFacingAt(front.cx, front.cy) === (facing + 2) % 4;
     const isDeskNearby =
-      getDistanceToNearestTile(room, cx, cy, Tile.Desk, 1) <= 1;
+      getDistanceToNearestTile(room, cx, cy, TileTagName.Desk, 1) <= 1;
     return (hasDeskPair ? 0 : 1) + (isDeskNearby ? 0 : 3);
   },
 };
@@ -24,21 +24,25 @@ export function calcDetectRadius(
   room: Room,
   cx: number,
   cy: number,
-  tile: Tile,
-  facing: Facing,
+  tileId: number,
 ): number {
-  return 0.75 + (placementRules[tile]?.(room, cx, cy, facing) ?? 0);
+  const rule = Object.entries(placementRules).find(([tagName]) =>
+    hasTileTag(tileId, tagName),
+  )?.[1];
+  return 0.75 + (rule?.(room, cx, cy, getTileFacing(tileId)) ?? 0);
 }
 
-export function canMove(tile: Tile): boolean {
-  return tile === Tile.Chair || tile === Tile.Suit || tile === Tile.Rat;
+export function canMove(tileId: number): boolean {
+  return [TileTagName.Chair, TileTagName.Suit, TileTagName.Rat].some(
+    (tagName) => hasTileTag(tileId, tagName),
+  );
 }
 
 function getDistanceToNearestTile(
   room: Room,
   cx: number,
   cy: number,
-  tile: Tile,
+  tagName: TileTagName,
   maxDist: number,
 ) {
   let nearest = Infinity;
@@ -50,7 +54,7 @@ function getDistanceToNearestTile(
         [cx - r, cy + i],
         [cx + r, cy + i],
       ]) {
-        if (room.getTileAt(x, y) === tile)
+        if (room.hasTag(x, y, tagName))
           nearest = Math.min(nearest, Math.hypot(x - cx, y - cy));
       }
     }

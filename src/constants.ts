@@ -1,18 +1,3 @@
-export enum Tile {
-  Empty = 0,
-  Wall = 1,
-  Floor = 2,
-  Chair = 3,
-  Desk = 4,
-  Shelf = 5,
-  Laser = 6,
-  Launcher = 7,
-  Suit = 8,
-  Rat = 9,
-  RatTunnel = 10,
-  RatTunnelExit = 11,
-}
-
 export enum Facing {
   East = 0,
   South = 1,
@@ -30,6 +15,14 @@ export enum LayerName {
 }
 
 export enum TileTagName {
+  Floor = "Floor",
+  Chair = "Chair",
+  Desk = "Desk",
+  Launcher = "Launcher",
+  Suit = "Suit",
+  Rat = "Rat",
+  RatTunnel = "RatTunnel",
+  RatTunnelExit = "RatTunnelExit",
   Facing = "Facing",
   MimicTarget = "MimicTarget",
   Walkable = "Walkable",
