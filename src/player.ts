@@ -59,6 +59,10 @@ export class Player extends Entity {
     return this.mimicTarget !== undefined;
   }
 
+  getMimicTarget() {
+    return this.mimicTarget;
+  }
+
   getDetectionRadius(room: Room) {
     if (this.mimicTarget === undefined) return Infinity;
     return calcDetectRadius(
@@ -79,7 +83,6 @@ export class Player extends Entity {
       this.stopMimic();
     } else if (this.rememberedMimicTarget !== undefined) {
       this.mimicTarget = this.rememberedMimicTarget;
-      this.rememberedMimicTarget = undefined;
       const center = room.getTileCenter(
         Math.floor(this.x / room.gridSize),
         Math.floor(this.y / room.gridSize),

@@ -69,6 +69,8 @@ export class Room {
   private readonly tileIds: number[];
   private readonly vision = new Graphics();
   private readonly projectileView = new Graphics();
+  private readonly tripwireFloorSprites = new Map<number, Sprite>();
+  private disabledTripwires = new Set<number>();
 
   constructor(
     readonly level: Level,
@@ -154,6 +156,7 @@ export class Room {
   }
 
   update() {
+    this.disabledTripwires = this.findDisabledTripwires();
     for (const enemy of this.enemies) enemy.update(this);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       if (this.projectiles[i].update(this)) this.projectiles.splice(i, 1);
@@ -165,6 +168,9 @@ export class Room {
     for (const enemy of this.enemies) enemy.render();
     this.field.draw();
     drawVision(this.vision, this);
+    for (const [i, sprite] of this.tripwireFloorSprites) {
+      sprite.visible = this.disabledTripwires.has(i);
+    }
     this.projectileView.clear();
     for (const p of this.projectiles) {
       this.projectileView
@@ -196,7 +202,10 @@ export class Room {
   }
 
   isTripwire(cx: number, cy: number): boolean {
-    return this.hasTag(cx, cy, TileTagName.Tripwire);
+    return (
+      this.hasTag(cx, cy, TileTagName.Tripwire) &&
+      !this.disabledTripwires.has(cy * this.cols + cx)
+    );
   }
 
   isWalkable(cx: number, cy: number): boolean {
@@ -220,6 +229,31 @@ export class Room {
       }
     }
     return true;
+  }
+
+  private findDisabledTripwires() {
+    const disabled = new Set<number>();
+    if (this.player.getMimicTarget()?.tile !== Tile.Suit) return disabled;
+    const s = this.gridSize;
+    const tx = Math.floor(this.player.x / s);
+    const ty = Math.floor(this.player.y / s);
+    const queue: [number, number][] = [];
+    for (let cy = ty - 1; cy <= ty + 1; cy++) {
+      for (let cx = tx - 1; cx <= tx + 1; cx++) {
+        const center = this.getTileCenter(cx, cy);
+        if (Math.hypot(center.x - this.player.x, center.y - this.player.y) <= s) {
+          queue.push([cx, cy]);
+        }
+      }
+    }
+    while (queue.length) {
+      const [cx, cy] = queue.pop()!;
+      const i = cy * this.cols + cx;
+      if (disabled.has(i) || !this.hasTag(cx, cy, TileTagName.Tripwire)) continue;
+      disabled.add(i);
+      queue.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+    }
+    return disabled;
   }
 
   private createPathfindingGrid(): PF.Grid {
@@ -259,6 +293,15 @@ export class Room {
       );
       sprite.alpha = t.a;
       view.addChild(sprite);
+      if (tileIdsByTagName.get(TileTagName.Tripwire)?.has(t.t)) {
+        const floor = new Sprite(getTileTexture(Tile.Floor));
+        floor.anchor.set(0.5);
+        floor.position.copyFrom(sprite.position);
+        floor.setSize(s, s);
+        floor.visible = false;
+        view.addChild(floor);
+        this.tripwireFloorSprites.set(t.d[0], floor);
+      }
     }
     return view;
   }

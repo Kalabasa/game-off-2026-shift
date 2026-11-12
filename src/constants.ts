@@ -7,6 +7,7 @@ export enum Tile {
   Shelf = 5,
   Laser = 6,
   Launcher = 7,
+  Suit = 8,
 }
 
 export enum Facing {
