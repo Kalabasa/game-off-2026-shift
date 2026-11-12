@@ -80,6 +80,12 @@ export class PotentialField {
     });
   }
 
+  addValue(px: number, py: number, value: number) {
+    this.cells[Math.floor(py / this.cellSize)][
+      Math.floor(px / this.cellSize)
+    ].value += value;
+  }
+
   update(enemies: Enemy[], player: Player, room: Room) {
     this.forEachCell((cell) => (cell.exposure = 0));
     let seen = null as { x: number; y: number } | null;

@@ -133,12 +133,15 @@ export class Enemy extends Entity {
     if (this.patrol.length) {
       const s = room.gridSize;
       const { cx, cy } = this.patrol[0];
+
       this.patrol.push(this.patrol.shift()!);
       this.facing.push(this.facing.shift()!);
+      this.pause = 150;
+
       const x = Math.floor(this.x / s);
       const y = Math.floor(this.y / s);
       if (x === cx && y === cy) return;
-      this.pause = 150;
+
       this.path = finder
         .findPath(x, y, cx, cy, room.pathfindingGrid.clone())
         .slice(1);

@@ -13,6 +13,7 @@ import { getTilesetTexture, project } from "./ldtk";
 import type { LayerInstance, Level, TilesetDefinition } from "./LdtkJson";
 import type { Player } from "./player";
 import { PotentialField } from "./potential";
+import type { Projectile } from "./projectile";
 import { drawVision } from "./vision";
 
 const tilesDef = project.defs.layers.find(
@@ -60,12 +61,14 @@ export class Room {
   readonly cols: number;
   readonly rows: number;
   readonly enemies: Enemy[] = [];
+  readonly projectiles: Projectile[] = [];
   readonly field: PotentialField;
   readonly pathfindingGrid: PF.Grid;
   private readonly tiles: Tile[];
   private readonly facings: Facing[];
   private readonly tileIds: number[];
   private readonly vision = new Graphics();
+  private readonly projectileView = new Graphics();
 
   constructor(
     readonly level: Level,
@@ -146,11 +149,15 @@ export class Room {
       this.field.overlay,
       this.vision,
       ...this.enemies.map((e) => e.view),
+      this.projectileView,
     );
   }
 
   update() {
     for (const enemy of this.enemies) enemy.update(this);
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      if (this.projectiles[i].update(this)) this.projectiles.splice(i, 1);
+    }
     this.field.update(this.enemies, this.player, this);
   }
 
@@ -158,6 +165,12 @@ export class Room {
     for (const enemy of this.enemies) enemy.render();
     this.field.draw();
     drawVision(this.vision, this);
+    this.projectileView.clear();
+    for (const p of this.projectiles) {
+      this.projectileView
+        .rect(Math.round(p.x) - 1, Math.round(p.y) - 1, 2, 2)
+        .fill("#FFFFFF");
+    }
   }
 
   getTileAt(cx: number, cy: number): Tile {

@@ -4,6 +4,7 @@ import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
 import { consumeDirectionPress, consumePress, getDirection, type Direction } from "./input";
 import { calcDetectRadius, canMove } from "./mimic_rules";
+import { Projectile } from "./projectile";
 import { getTileTexture, type Room } from "./room";
 
 export const PLAYER_SIZE = 10;
@@ -21,13 +22,19 @@ export class Player extends Entity {
 
   private rememberedMimicTarget: { tile: Tile; facing: Facing } | undefined;
   private mimicTarget: { tile: Tile; facing: Facing } | undefined;
+  private cooldown = 0;
 
   update(room: Room) {
+    if (this.cooldown > 0) this.cooldown--;
     const directionPressed = consumeDirectionPress();
     if (consumePress("mimic")) {
       this.pressMimic(room);
     } else if (directionPressed && this.mimicTarget) {
       this.mimicTarget.facing = getFacing(directionPressed);
+      if (this.mimicTarget.tile === Tile.Launcher && this.cooldown === 0) {
+        room.projectiles.push(new Projectile(this.x, this.y, this.mimicTarget.facing));
+        this.cooldown = 120;
+      }
     }
     if (this.mimicTarget && !canMove(this.mimicTarget.tile)) return;
     const d = getDirection();
