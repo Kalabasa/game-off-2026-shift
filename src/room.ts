@@ -210,24 +210,6 @@ export class Room {
     return this.hasTag(cx, cy, TileTagName.Walkable);
   }
 
-  isRectWalkable(x: number, y: number, w: number, h: number): boolean {
-    const s = this.gridSize;
-    for (
-      let cy = Math.floor(y / s);
-      cy <= Math.floor((y + h - 1e-6) / s);
-      cy++
-    ) {
-      for (
-        let cx = Math.floor(x / s);
-        cx <= Math.floor((x + w - 1e-6) / s);
-        cx++
-      ) {
-        if (!this.isWalkable(cx, cy)) return false;
-      }
-    }
-    return true;
-  }
-
   private createPathfindingGrid(): PF.Grid {
     const grid = new PF.Grid(this.cols, this.rows);
     for (let y = 0; y < this.rows; y++) {

@@ -78,6 +78,18 @@ export class Player extends Entity {
     return this.rememberedMimicTarget;
   }
 
+  protected override canWalk(room: Room, cx: number, cy: number): boolean {
+    if (this.mimicTarget?.tile !== Tile.Rat) return super.canWalk(room, cx, cy);
+    const tile = room.getTileAt(cx, cy);
+    if (tile === Tile.RatTunnel) return true;
+    if (tile === Tile.RatTunnelExit) {
+      return this.getCellsAt(room, this.x - this.width / 2, this.y - this.height / 2).some(
+        (c) => (c.cx === cx && c.cy === cy) || room.getTileAt(c.cx, c.cy) === Tile.RatTunnel,
+      );
+    }
+    return super.canWalk(room, cx, cy);
+  }
+
   private pressMimic(room: Room) {
     if (this.isMimicking()) {
       this.stopMimic();

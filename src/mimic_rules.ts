@@ -31,7 +31,7 @@ export function calcDetectRadius(
 }
 
 export function canMove(tile: Tile): boolean {
-  return tile === Tile.Chair || tile === Tile.Suit;
+  return tile === Tile.Chair || tile === Tile.Suit || tile === Tile.Rat;
 }
 
 function getDistanceToNearestTile(
