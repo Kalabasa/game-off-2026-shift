@@ -30,7 +30,9 @@ const texturesByTileId = new Map<number, Texture>();
 for (const tag of tileset.enumTags) {
   if (tag.enumValueId.startsWith(TileTagName.Facing)) {
     const facing =
-      Facing[tag.enumValueId.slice(TileTagName.Facing.length) as keyof typeof Facing];
+      Facing[
+        tag.enumValueId.slice(TileTagName.Facing.length) as keyof typeof Facing
+      ];
     for (const tileId of tag.tileIds) facingsByTileId.set(tileId, facing);
     continue;
   }
@@ -38,7 +40,10 @@ for (const tag of tileset.enumTags) {
   const tile = Tile[tag.enumValueId as keyof typeof Tile];
   for (const tileId of tag.tileIds) {
     tilesByTileId.set(tileId, tile);
-    texturesByTileId.set(tileId, getTilesetTexture(getTileRect(tileset, tileId)));
+    texturesByTileId.set(
+      tileId,
+      getTilesetTexture(getTileRect(tileset, tileId)),
+    );
   }
 }
 
@@ -76,7 +81,10 @@ export class Room {
     this.tileIds = new Array(this.cols * this.rows).fill(-1);
     for (const t of grid.gridTiles) {
       this.tiles[t.d[0]] = tilesByTileId.get(t.t) ?? Tile.Empty;
-      this.facings[t.d[0]] = flipFacing(facingsByTileId.get(t.t) ?? Facing.East, t.f);
+      this.facings[t.d[0]] = flipFacing(
+        facingsByTileId.get(t.t) ?? Facing.East,
+        t.f,
+      );
       this.tileIds[t.d[0]] = t.t;
     }
     this.pathfindingGrid = this.createPathfindingGrid();
@@ -85,22 +93,39 @@ export class Room {
       for (const e of layer.entityInstances) {
         if (e.__identifier !== EntityName.Enemy) continue;
         const center = this.getTileCenter(e.__grid[0], e.__grid[1]);
-        const patrolField = e.fieldInstances.find(
-          (f) => f.__identifier === EnemyFieldName.Patrol,
-        )!;
-        const patrol = patrolField.__value as { cx: number; cy: number }[];
-        const facingField = e.fieldInstances.find(
-          (f) => f.__identifier === EnemyFieldName.Facing,
-        )!;
-        const facingPoints = facingField.__value as { cx: number; cy: number }[];
+
+        const patrol = (
+          e.fieldInstances.find(
+            (f) => f.__identifier === EnemyFieldName.Patrol,
+          )!.__value as { cx: number; cy: number }[]
+        ).concat();
+
+        let facingPoints = (
+          e.fieldInstances.find(
+            (f) => f.__identifier === EnemyFieldName.Facing,
+          )!.__value as { cx: number; cy: number }[]
+        ).concat();
+
+        const hasPatrol = patrol.length > 0;
+
+        patrol.push({ cx: e.__grid[0], cy: e.__grid[1] });
+
         if (!facingPoints.length) {
-          facingPoints.push(
-            patrol[0] ?? { cx: (this.cols - 1) / 2, cy: (this.rows - 1) / 2 },
-          );
+          facingPoints = hasPatrol
+            ? [...patrol]
+            : [{ cx: (this.cols - 1) / 2, cy: (this.rows - 1) / 2 }];
         }
+
+        if (hasPatrol) {
+          facingPoints = facingPoints
+            .slice(-1)
+            .concat(facingPoints.slice(0, -1));
+        }
+
         const facing = facingPoints.map(({ cx, cy }) =>
           this.getTileCenter(cx, cy),
         );
+
         this.enemies.push(
           new Enemy(
             center.x,
@@ -109,7 +134,7 @@ export class Room {
             e.height,
             this.enemies.length,
             facing,
-            [...patrol, { cx: e.__grid[0], cy: e.__grid[1] }],
+            patrol,
           ),
         );
       }
