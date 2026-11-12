@@ -39,7 +39,6 @@ export class PotentialField {
   private seenTarget: { x: number; y: number } | null = null;
   private time = 0;
   private lastSeenTime = 0;
-  private tripwireActive = false;
 
   constructor(room: Room) {
     this.cellSize = room.gridSize / FIELD_SCALE;
@@ -80,7 +79,7 @@ export class PotentialField {
     });
   }
 
-  addValue(px: number, py: number, value: number) {
+  add(px: number, py: number, value: number) {
     this.cells[Math.floor(py / this.cellSize)][
       Math.floor(px / this.cellSize)
     ].value += value;
@@ -106,16 +105,8 @@ export class PotentialField {
     this.seenTarget = seen;
     this.time++;
 
-    const tripwireActive = room.isTripwire(
-      Math.floor(player.x / room.gridSize),
-      Math.floor(player.y / room.gridSize),
-    );
-    const activatedTripwire = tripwireActive && !this.tripwireActive;
-    this.tripwireActive = tripwireActive;
-
-    if (seen || activatedTripwire) {
-      this.collapse(tx, ty);
-      this.lastSeenTime = this.time;
+    if (seen) {
+      this.collapse(player.x, player.y);
       return;
     }
 
@@ -141,12 +132,15 @@ export class PotentialField {
     });
   }
 
-  private collapse(x: number, y: number) {
+  collapse(px: number, py: number) {
     for (const cell of this.getAllCells()) {
       cell.value = 0;
       cell.scheduled = [];
     }
-    this.cells[y][x].value = 1;
+    this.cells[Math.floor(py / this.cellSize)][
+      Math.floor(px / this.cellSize)
+    ].value = 1;
+    this.lastSeenTime = this.time;
   }
 
   private applyScheduledDeltas() {

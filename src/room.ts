@@ -14,6 +14,7 @@ import type { LayerInstance, Level, TilesetDefinition } from "./LdtkJson";
 import type { Player } from "./player";
 import { PotentialField } from "./potential";
 import type { Projectile } from "./projectile";
+import { Tripwires } from "./tripwire";
 import { drawVision } from "./vision";
 
 const tilesDef = project.defs.layers.find(
@@ -63,14 +64,13 @@ export class Room {
   readonly enemies: Enemy[] = [];
   readonly projectiles: Projectile[] = [];
   readonly field: PotentialField;
+  readonly tripwires: Tripwires;
   readonly pathfindingGrid: PF.Grid;
   private readonly tiles: Tile[];
   private readonly facings: Facing[];
   private readonly tileIds: number[];
   private readonly vision = new Graphics();
   private readonly projectileView = new Graphics();
-  private readonly tripwireFloorSprites = new Map<number, Sprite>();
-  private disabledTripwires = new Set<number>();
 
   constructor(
     readonly level: Level,
@@ -145,9 +145,11 @@ export class Room {
       }
     }
     this.field = new PotentialField(this);
+    this.tripwires = new Tripwires(this);
 
     this.view.addChild(
       this.drawTiles(grid),
+      this.tripwires.view,
       this.field.overlay,
       this.vision,
       ...this.enemies.map((e) => e.view),
@@ -156,21 +158,19 @@ export class Room {
   }
 
   update() {
-    this.disabledTripwires = this.findDisabledTripwires();
     for (const enemy of this.enemies) enemy.update(this);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       if (this.projectiles[i].update(this)) this.projectiles.splice(i, 1);
     }
     this.field.update(this.enemies, this.player, this);
+    this.tripwires.update(this, this.player);
   }
 
   render() {
     for (const enemy of this.enemies) enemy.render();
     this.field.draw();
     drawVision(this.vision, this);
-    for (const [i, sprite] of this.tripwireFloorSprites) {
-      sprite.visible = this.disabledTripwires.has(i);
-    }
+    this.tripwires.render();
     this.projectileView.clear();
     for (const p of this.projectiles) {
       this.projectileView
@@ -202,10 +202,7 @@ export class Room {
   }
 
   isTripwire(cx: number, cy: number): boolean {
-    return (
-      this.hasTag(cx, cy, TileTagName.Tripwire) &&
-      !this.disabledTripwires.has(cy * this.cols + cx)
-    );
+    return this.hasTag(cx, cy, TileTagName.Tripwire);
   }
 
   isWalkable(cx: number, cy: number): boolean {
@@ -229,31 +226,6 @@ export class Room {
       }
     }
     return true;
-  }
-
-  private findDisabledTripwires() {
-    const disabled = new Set<number>();
-    if (this.player.getMimicTarget()?.tile !== Tile.Suit) return disabled;
-    const s = this.gridSize;
-    const tx = Math.floor(this.player.x / s);
-    const ty = Math.floor(this.player.y / s);
-    const queue: [number, number][] = [];
-    for (let cy = ty - 1; cy <= ty + 1; cy++) {
-      for (let cx = tx - 1; cx <= tx + 1; cx++) {
-        const center = this.getTileCenter(cx, cy);
-        if (Math.hypot(center.x - this.player.x, center.y - this.player.y) <= s) {
-          queue.push([cx, cy]);
-        }
-      }
-    }
-    while (queue.length) {
-      const [cx, cy] = queue.pop()!;
-      const i = cy * this.cols + cx;
-      if (disabled.has(i) || !this.hasTag(cx, cy, TileTagName.Tripwire)) continue;
-      disabled.add(i);
-      queue.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
-    }
-    return disabled;
   }
 
   private createPathfindingGrid(): PF.Grid {
@@ -293,15 +265,6 @@ export class Room {
       );
       sprite.alpha = t.a;
       view.addChild(sprite);
-      if (tileIdsByTagName.get(TileTagName.Tripwire)?.has(t.t)) {
-        const floor = new Sprite(getTileTexture(Tile.Floor));
-        floor.anchor.set(0.5);
-        floor.position.copyFrom(sprite.position);
-        floor.setSize(s, s);
-        floor.visible = false;
-        view.addChild(floor);
-        this.tripwireFloorSprites.set(t.d[0], floor);
-      }
     }
     return view;
   }

@@ -24,7 +24,7 @@ export class Projectile {
         Math.floor(ny / room.gridSize),
       )
     ) {
-      room.field.addValue(this.x, this.y, 0.05);
+      room.field.add(this.x, this.y, 0.05);
       return true;
     }
     this.x = nx;
