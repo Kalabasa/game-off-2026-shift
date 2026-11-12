@@ -1,5 +1,6 @@
 import { Container, Sprite } from "pixi.js";
 import { TileTagName } from "./constants";
+import type { Entity } from "./entity";
 import type { Player } from "./player";
 import { findTileIdWithTag, getTileTexture, hasTileTag, type Room } from "./room";
 
@@ -42,17 +43,20 @@ export class Tripwires {
 
 function findDisabledTripwires(room: Room, player: Player) {
   const disabled = new Set<number>();
+  const entities: Entity[] = [...room.enemies];
   const mimicTarget = player.getMimicTarget();
-  if (mimicTarget === undefined || !hasTileTag(mimicTarget, TileTagName.Suit)) return disabled;
+  if (mimicTarget !== undefined && hasTileTag(mimicTarget, TileTagName.Suit)) entities.push(player);
   const s = room.gridSize;
-  const tx = Math.floor(player.x / s);
-  const ty = Math.floor(player.y / s);
   const queue: [number, number][] = [];
-  for (let cy = ty - 1; cy <= ty + 1; cy++) {
-    for (let cx = tx - 1; cx <= tx + 1; cx++) {
-      const center = room.getTileCenter(cx, cy);
-      if (Math.hypot(center.x - player.x, center.y - player.y) <= s) {
-        queue.push([cx, cy]);
+  for (const entity of entities) {
+    const tx = Math.floor(entity.x / s);
+    const ty = Math.floor(entity.y / s);
+    for (let cy = ty - 1; cy <= ty + 1; cy++) {
+      for (let cx = tx - 1; cx <= tx + 1; cx++) {
+        const center = room.getTileCenter(cx, cy);
+        if (Math.hypot(center.x - entity.x, center.y - entity.y) <= s) {
+          queue.push([cx, cy]);
+        }
       }
     }
   }
