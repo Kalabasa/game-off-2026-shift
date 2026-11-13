@@ -166,8 +166,8 @@ export class Room {
       }
     }
     this.field = new PotentialField(this);
-    this.tripwires = new Tripwires(this);
     this.furnitureView = this.drawTiles(furniture);
+    this.tripwires = new Tripwires(this);
 
     this.view.addChild(
       this.drawTiles(
@@ -178,7 +178,6 @@ export class Room {
       ),
       drawWalls(grid),
       this.furnitureView,
-      this.tripwires.view,
       this.field.overlay,
       this.vision,
       ...this.enemies.map((e) => e.view),
@@ -215,13 +214,17 @@ export class Room {
 
   removeTile(cx: number, cy: number) {
     this.tileIds[cy * this.cols + cx] = -1;
-    const center = this.getTileCenter(cx, cy);
-    this.furnitureView.children
-      .find((sprite) => sprite.x === center.x && sprite.y === center.y)
-      ?.destroy();
+    this.findFurnitureSprite(cx, cy)?.destroy();
     const walkable = this.isWalkable(cx, cy);
     this.pathfindingGrid.setWalkableAt(cx, cy, walkable);
     this.field.setWalkableAt(cx, cy, walkable);
+  }
+
+  findFurnitureSprite(cx: number, cy: number) {
+    const center = this.getTileCenter(cx, cy);
+    return this.furnitureView.children.find(
+      (sprite) => sprite.x === center.x && sprite.y === center.y,
+    );
   }
 
   getFacingAt(cx: number, cy: number): Facing {

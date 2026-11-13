@@ -1,12 +1,11 @@
-import { Container, Sprite } from "pixi.js";
+import type { Container } from "pixi.js";
 import { TileTagName } from "./constants";
 import type { Entity } from "./entity";
 import type { Player } from "./player";
-import { findTileIdWithTag, getTileTexture, hasTileTag, type Room } from "./room";
+import { hasTileTag, type Room } from "./room";
 
 export class Tripwires {
-  readonly view = new Container();
-  private readonly floorSprites = new Map<number, Sprite>();
+  private readonly sprites = new Map<number, Container>();
   private disabled = new Set<number>();
   private active = false;
 
@@ -14,13 +13,8 @@ export class Tripwires {
     for (let cy = 0; cy < room.rows; cy++) {
       for (let cx = 0; cx < room.cols; cx++) {
         if (!room.isTripwire(cx, cy)) continue;
-        const floor = new Sprite({ texture: getTileTexture(findTileIdWithTag(TileTagName.Floor)), anchor: 0.5 });
-        const center = room.getTileCenter(cx, cy);
-        floor.position.set(center.x, center.y);
-        floor.setSize(room.gridSize, room.gridSize);
-        floor.visible = false;
-        this.view.addChild(floor);
-        this.floorSprites.set(cy * room.cols + cx, floor);
+        const sprite = room.findFurnitureSprite(cx, cy);
+        if (sprite) this.sprites.set(cy * room.cols + cx, sprite);
       }
     }
   }
@@ -35,8 +29,8 @@ export class Tripwires {
   }
 
   render() {
-    for (const [i, sprite] of this.floorSprites) {
-      sprite.visible = this.disabled.has(i);
+    for (const [i, sprite] of this.sprites) {
+      sprite.visible = !this.disabled.has(i);
     }
   }
 }
