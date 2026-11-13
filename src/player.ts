@@ -1,7 +1,8 @@
-import { Container, Graphics, Sprite } from "pixi.js";
-import { Facing, TileTagName } from "./constants";
+import { Container, Sprite } from "pixi.js";
+import { EntityName, Facing, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
+import { getEntityTexture } from "./ldtk";
 import { consumeDirectionPress, consumePress, getDirection, type Direction } from "./input";
 import { calcDetectRadius, canMove } from "./mimic_rules";
 import { Projectile } from "./projectile";
@@ -12,7 +13,7 @@ export const PLAYER_SPEED = 1.1;
 
 export class Player extends Entity {
   readonly view = new Container();
-  private readonly body = new Graphics().rect(-PLAYER_SIZE / 2, -PLAYER_SIZE / 2, PLAYER_SIZE, PLAYER_SIZE).fill("#FFFFFF");
+  private readonly body = new Sprite({ texture: getEntityTexture(EntityName.Player), anchor: { x: 0.5, y: 0.75 } });
   private readonly mimicSprite = new Sprite({ anchor: 0.5 });
 
   constructor(x: number, y: number) {

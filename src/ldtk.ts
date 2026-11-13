@@ -25,6 +25,12 @@ export function getTilesetTexture(rect: TilesetRectangle): Texture {
   });
 }
 
+export function getEntityTexture(identifier: string): Texture {
+  return getTilesetTexture(
+    project.defs.entities.find((e) => e.identifier === identifier)!.tileRect!,
+  );
+}
+
 export function findLevelAt(x: number, y: number): Level | undefined {
   return project.levels.find(
     (l) => x >= l.worldX && x < l.worldX + l.pxWid && y >= l.worldY && y < l.worldY + l.pxHei,

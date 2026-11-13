@@ -1,8 +1,10 @@
 import { Mrpas } from "mrpas";
 import PF from "pathfinding";
-import { Graphics, v8_21_0 } from "pixi.js";
+import { Sprite, v8_21_0 } from "pixi.js";
+import { EntityName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
+import { getEntityTexture } from "./ldtk";
 import type { Room } from "./room";
 
 const SPEED = 0.3;
@@ -20,7 +22,7 @@ const finder = new PF.BiAStarFinder({
 });
 
 export class Enemy extends Entity {
-  readonly view: Graphics;
+  readonly view = new Sprite({ texture: getEntityTexture(EntityName.Enemy), anchor: { x: 0.5, y: 0.75 } });
   private los: {
     x: number;
     y: number;
@@ -44,9 +46,6 @@ export class Enemy extends Entity {
   ) {
     super(x, y, width, height);
     this.faceAngle = Math.atan2(facing[0].y - y, facing[0].x - x);
-    this.view = new Graphics()
-      .rect(-width / 2, -height / 2, width, height)
-      .fill("#D04040");
   }
 
   update(room: Room) {
