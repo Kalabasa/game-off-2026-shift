@@ -11,7 +11,13 @@ export enum EntityName {
 }
 
 export enum LayerName {
-  Tiles = "Tiles",
+  Layout = "Layout",
+  Furniture = "Furniture",
+}
+
+export enum LayoutValue {
+  Wall = 1,
+  Floor = 2,
 }
 
 export enum TileTagName {
