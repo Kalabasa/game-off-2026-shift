@@ -22,7 +22,7 @@ addEventListener("blur", () => {
   pressed.clear();
 });
 
-const isHeld = (action: Action) => KEYS[action].some((c) => down.has(c));
+export const isHeld = (action: Action) => KEYS[action].some((c) => down.has(c));
 
 export function getDirection() {
   let x = (isHeld("right") ? 1 : 0) - (isHeld("left") ? 1 : 0);

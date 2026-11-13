@@ -93,6 +93,7 @@ export class Room {
   private readonly layoutValues: number[];
   private readonly vision = new Graphics();
   private readonly projectileView = new Graphics();
+  private readonly furnitureView: Container;
 
   constructor(
     readonly level: Level,
@@ -166,6 +167,7 @@ export class Room {
     }
     this.field = new PotentialField(this);
     this.tripwires = new Tripwires(this);
+    this.furnitureView = this.drawTiles(furniture);
 
     this.view.addChild(
       this.drawTiles(
@@ -175,7 +177,7 @@ export class Room {
         ),
       ),
       drawWalls(grid),
-      this.drawTiles(furniture),
+      this.furnitureView,
       this.tripwires.view,
       this.field.overlay,
       this.vision,
@@ -209,6 +211,17 @@ export class Room {
   getTileIdAt(cx: number, cy: number): number {
     if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return -1;
     return this.tileIds[cy * this.cols + cx];
+  }
+
+  removeTile(cx: number, cy: number) {
+    this.tileIds[cy * this.cols + cx] = -1;
+    const center = this.getTileCenter(cx, cy);
+    this.furnitureView.children
+      .find((sprite) => sprite.x === center.x && sprite.y === center.y)
+      ?.destroy();
+    const walkable = this.isWalkable(cx, cy);
+    this.pathfindingGrid.setWalkableAt(cx, cy, walkable);
+    this.field.setWalkableAt(cx, cy, walkable);
   }
 
   getFacingAt(cx: number, cy: number): Facing {

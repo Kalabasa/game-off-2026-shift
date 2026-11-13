@@ -78,11 +78,12 @@ app.ticker.add((t) => {
   }
   player.render(room);
   room.render();
-  hud.render(room.level.pxHei);
+  hud.render();
 });
 
 function update() {
   player.update(room);
+  if (player.isRadialMenuOpen()) return;
   checkExit();
   room.update();
 }

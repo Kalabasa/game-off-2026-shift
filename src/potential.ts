@@ -56,6 +56,14 @@ export class PotentialField {
     this.propgtInterval = Math.round(this.cellSize / PLAYER_SPEED);
   }
 
+  setWalkableAt(cx: number, cy: number, walkable: boolean) {
+    for (let y = cy * FIELD_SCALE; y < (cy + 1) * FIELD_SCALE; y++) {
+      for (let x = cx * FIELD_SCALE; x < (cx + 1) * FIELD_SCALE; x++) {
+        this.cells[y][x].walkable = walkable;
+      }
+    }
+  }
+
   getSeenTarget() {
     return (
       this.seenTarget &&
