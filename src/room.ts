@@ -57,10 +57,6 @@ export function getTileFacing(tileId: number): Facing {
   return facingsByTileId.get(tileId) ?? Facing.East;
 }
 
-export function findTileIdWithTag(tagName: TileTagName): number {
-  return [...tileIdsByTagName.get(tagName)!][0];
-}
-
 export function findTileIdWithFacing(tileId: number, facing: Facing): number {
   const tagNames = tileset.enumTags
     .filter(
