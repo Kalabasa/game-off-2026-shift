@@ -103,13 +103,13 @@ export class Player extends Entity {
   }
 
   protected override canWalk(room: Room, cx: number, cy: number): boolean {
-    if (this.mimicTarget === undefined || !hasTileTag(this.mimicTarget, TileTagName.Rat)) {
+    if (this.mimicTarget === undefined || !hasTileTag(this.mimicTarget, TileTagName.Foldable)) {
       return super.canWalk(room, cx, cy);
     }
-    if (room.hasTag(cx, cy, TileTagName.RatTunnel)) return true;
-    if (room.hasTag(cx, cy, TileTagName.RatTunnelExit)) {
+    if (room.hasTag(cx, cy, TileTagName.Tunnel)) return true;
+    if (room.hasTag(cx, cy, TileTagName.TunnelExit)) {
       return this.getCellsAt(room, this.x - this.width / 2, this.y - this.height / 2).some(
-        (c) => (c.cx === cx && c.cy === cy) || room.hasTag(c.cx, c.cy, TileTagName.RatTunnel),
+        (c) => (c.cx === cx && c.cy === cy) || room.hasTag(c.cx, c.cy, TileTagName.Tunnel),
       );
     }
     return super.canWalk(room, cx, cy);

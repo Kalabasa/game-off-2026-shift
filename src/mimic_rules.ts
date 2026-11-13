@@ -33,7 +33,7 @@ export function calcDetectRadius(
 }
 
 export function canMove(tileId: number): boolean {
-  return [TileTagName.Chair, TileTagName.Suit, TileTagName.Rat].some(
+  return [TileTagName.Chair, TileTagName.Suit, TileTagName.Foldable].some(
     (tagName) => hasTileTag(tileId, tagName),
   );
 }
