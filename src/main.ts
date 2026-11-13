@@ -1,10 +1,10 @@
 import { Application, Container } from "pixi.js";
-import { EntityName } from "./constants";
+import { EntityName, PlayerFieldName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Hud } from "./hud";
 import { findEntity, findLevelAt, project } from "./ldtk";
 import { Player, PLAYER_SIZE } from "./player";
-import { Room } from "./room";
+import { findMimicTargetWithTag, Room } from "./room";
 
 const app = new Application();
 await app.init({ resizeTo: window, background: "#000000" });
@@ -17,6 +17,9 @@ const start = findEntity(EntityName.Player);
 const player = new Player(
   (start.entity.__grid[0] + 0.5) * project.defaultGridSize,
   (start.entity.__grid[1] + 0.5) * project.defaultGridSize,
+  (start.entity.fieldInstances.find((f) => f.__identifier === PlayerFieldName.Memory)!.__value as string[]).map(
+    findMimicTargetWithTag,
+  ),
 );
 let room = new Room(start.level, player);
 screen.addChild(room.view, player.view);

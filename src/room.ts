@@ -53,6 +53,10 @@ export function hasTileTag(tileId: number, tagName: string): boolean {
   return tileIdsByTagName.get(tagName)?.has(tileId) ?? false;
 }
 
+export function findMimicTargetWithTag(tagName: string): number {
+  return [...tileIdsByTagName.get(tagName)!].find((id) => hasTileTag(id, TileTagName.MimicTarget))!;
+}
+
 export function getTileFacing(tileId: number): Facing {
   return facingsByTileId.get(tileId) ?? Facing.East;
 }

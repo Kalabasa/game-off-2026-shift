@@ -15,7 +15,7 @@ export class Hud {
     this.view.visible = this.player.isRadialMenuOpen();
     if (!this.view.visible) return;
     this.view.position.set(Math.round(this.player.x), Math.round(this.player.y));
-    const mimicTargets = this.player.getRememberedMimicTargets();
+    const mimicTargets = this.player.getMimicMemory();
     this.slotSprites.forEach((sprite, i) => {
       const mimicTarget = mimicTargets[i];
       sprite.visible = mimicTarget !== undefined;
@@ -23,7 +23,10 @@ export class Hud {
       const angle = (i * Math.PI) / 4;
       sprite.position.set(Math.round(Math.cos(angle) * 24), Math.round(Math.sin(angle) * 24));
     });
-    const selected = this.slotSprites[this.player.getSelectedSlot()!];
-    this.selection.clear().rect(selected.x - 9, selected.y - 9, 18, 18).stroke("#FFFFFF");
+    this.selection.clear();
+    const selectedSlot = this.player.getSelectedSlot();
+    if (selectedSlot === undefined) return;
+    const selected = this.slotSprites[selectedSlot];
+    this.selection.rect(selected.x - 9, selected.y - 9, 18, 18).stroke("#FFFFFF");
   }
 }

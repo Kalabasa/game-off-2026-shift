@@ -40,3 +40,7 @@ export enum EnemyFieldName {
   Facing = "facing",
   Patrol = "patrol",
 }
+
+export enum PlayerFieldName {
+  Memory = "memory",
+}
