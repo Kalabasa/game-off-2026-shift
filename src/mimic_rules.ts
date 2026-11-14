@@ -33,9 +33,12 @@ export function calcDetectRadius(
 }
 
 export function canMove(tileId: number): boolean {
-  return [TileTagName.Chair, TileTagName.Suit, TileTagName.Foldable].some(
-    (tagName) => hasTileTag(tileId, tagName),
-  );
+  return [
+    TileTagName.Chair,
+    TileTagName.Suit,
+    TileTagName.Foldable,
+    TileTagName.Table,
+  ].some((tagName) => hasTileTag(tileId, tagName));
 }
 
 function getDistanceToNearestTile(
