@@ -1,5 +1,6 @@
 import { Graphics } from "pixi.js";
 import type { Enemy } from "./enemy";
+import { TileTagName } from "./constants";
 import { PLAYER_SPEED, type Player } from "./player";
 import type { Room } from "./room";
 
@@ -19,6 +20,7 @@ const MOVES = [
 
 interface Cell {
   walkable: boolean;
+  isStair: boolean;
   exposure: number;
   value: number;
   scheduled: { time: number; delta: number }[];
@@ -31,6 +33,7 @@ export class PotentialField {
   // fake cell to represent out of room bounds probabilities
   private readonly outside: Cell = {
     walkable: true,
+    isStair: false,
     exposure: 0,
     value: 0,
     scheduled: [],
@@ -43,15 +46,19 @@ export class PotentialField {
   constructor(room: Room) {
     this.cellSize = room.gridSize / FIELD_SCALE;
     this.cells = Array.from({ length: room.rows * FIELD_SCALE }, (_, y) =>
-      Array.from({ length: room.cols * FIELD_SCALE }, (_, x) => ({
-        walkable: room.isWalkable(
-          Math.floor(x / FIELD_SCALE),
-          Math.floor(y / FIELD_SCALE),
-        ),
-        exposure: 0,
-        value: 0,
-        scheduled: [],
-      })),
+      Array.from({ length: room.cols * FIELD_SCALE }, (_, x) => {
+        const cx = Math.floor(x / FIELD_SCALE);
+        const cy = Math.floor(y / FIELD_SCALE);
+        return {
+          walkable: room.isWalkable(cx, cy),
+          isStair:
+            room.hasTag(cx, cy, TileTagName.StairUp) ||
+            room.hasTag(cx, cy, TileTagName.StairDown),
+          exposure: 0,
+          value: 0,
+          scheduled: [],
+        };
+      }),
     );
     this.propgtInterval = Math.round(this.cellSize / PLAYER_SPEED);
   }
@@ -180,7 +187,8 @@ export class PotentialField {
         const share = (remaining * weight) / totalWeight;
         const time = this.time + Math.round(cost * this.propgtInterval);
         cell.scheduled.push({ time, delta: -share });
-        (this.cells[y + dy]?.[x + dx] ?? this.outside).scheduled.push({
+        const next = this.cells[y + dy]?.[x + dx];
+        (next && !next.isStair ? next : this.outside).scheduled.push({
           time,
           delta: share,
         });
