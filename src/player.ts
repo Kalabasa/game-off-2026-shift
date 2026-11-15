@@ -163,8 +163,8 @@ export class Player extends Entity {
     const isInMemory = this.mimicMemory.some(
       (t) => t !== undefined && findTileIdWithFacing(t, Facing.East) === findTileIdWithFacing(mimicTarget, Facing.East),
     );
-    if (isInMemory) return;
     room.removeTile(cell.cx, cell.cy);
+    if (isInMemory) return;
     const emptySlots = [...this.mimicMemory.keys()].filter((i) => this.mimicMemory[i] === undefined);
     if (emptySlots.length === 0) {
       this.eatenMimicTarget = mimicTarget;
