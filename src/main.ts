@@ -1,5 +1,5 @@
 import { Application, Container } from "pixi.js";
-import { EntityName, PlayerFieldName } from "./constants";
+import { EntityName, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Hud } from "./hud";
 import { findEntity, findLevelAt, project } from "./ldtk";
@@ -40,12 +40,15 @@ function fit() {
   );
 }
 
+let wasOnStair = false;
+
 function checkExit() {
-  const { worldX, worldY, pxWid, pxHei } = room.level;
-  if (player.x >= 0 && player.y >= 0 && player.x < pxWid && player.y < pxHei)
+  const { worldX, worldY, worldDepth, pxWid, pxHei } = room.level;
+  const depth = worldDepth + getStairDepthChange();
+  if (depth === worldDepth && player.x >= 0 && player.y >= 0 && player.x < pxWid && player.y < pxHei)
     return;
 
-  const next = findLevelAt(worldX + player.x, worldY + player.y);
+  const next = findLevelAt(worldX + player.x, worldY + player.y, depth);
   if (!next) {
     player.x = Math.min(
       Math.max(player.x, PLAYER_SIZE / 2),
@@ -62,8 +65,26 @@ function checkExit() {
   player.y += worldY - next.worldY;
   room.view.destroy({ children: true });
   room = new Room(next, player);
+  if (depth !== worldDepth) {
+    const center = room.getTileCenter(
+      Math.floor(player.x / room.gridSize),
+      Math.floor(player.y / room.gridSize),
+    );
+    player.x = center.x;
+    player.y = center.y;
+  }
   screen.addChildAt(room.view, 0);
   fit();
+}
+
+function getStairDepthChange() {
+  const cx = Math.floor(player.x / room.gridSize);
+  const cy = Math.floor(player.y / room.gridSize);
+  const isOnStair = room.hasTag(cx, cy, TileTagName.StairUp) || room.hasTag(cx, cy, TileTagName.StairDown);
+  const isEntering = isOnStair && !wasOnStair;
+  wasOnStair = isOnStair;
+  if (!isEntering) return 0;
+  return room.hasTag(cx, cy, TileTagName.StairUp) ? 1 : -1;
 }
 
 app.renderer.on("resize", fit);

@@ -653,14 +653,14 @@
 			"enumTags": [
 				{ "enumValueId": "Wall", "tileIds": [3,4,5,19,20,21,35,36,37] },
 				{ "enumValueId": "Floor", "tileIds": [0,1,2,16,17,18,32,33,34,48,49,50,51,52,53] },
-				{ "enumValueId": "Chair", "tileIds": [54,55,56,59,60,61] },
+				{ "enumValueId": "DeskChair", "tileIds": [54,55,56] },
 				{ "enumValueId": "Desk", "tileIds": [6,7,8,23,24,39,40] },
 				{ "enumValueId": "FacingNorth", "tileIds": [13,39,54,59] },
 				{ "enumValueId": "FacingSouth", "tileIds": [6,7,14,55,60] },
 				{ "enumValueId": "FacingEast", "tileIds": [15,56,61] },
 				{ "enumValueId": "FacingWest", "tileIds": [23,24,40] },
 				{ "enumValueId": "MimicTarget", "tileIds": [13,14,15,22,26,38,54,55,56,59,60,61,72,73] },
-				{ "enumValueId": "Walkable", "tileIds": [0,1,2,10,11,16,17,18,27,28,32,33,34,48,49,50] },
+				{ "enumValueId": "Walkable", "tileIds": [0,1,2,10,11,16,17,18,27,28,32,33,34,43,44,48,49,50] },
 				{ "enumValueId": "Opaque", "tileIds": [1,2,3,4,5,6,7,8,17,18,19,20,21,23,24,33,34,35,36,37,40,42,57,58] },
 				{ "enumValueId": "Tripwire", "tileIds": [10,11,12,27,28] },
 				{ "enumValueId": "Launcher", "tileIds": [72] },
@@ -670,7 +670,10 @@
 				{ "enumValueId": "TunnelExit", "tileIds": [47] },
 				{ "enumValueId": "Table", "tileIds": [9,25,38,41,70,71] },
 				{ "enumValueId": "Plant", "tileIds": [22] },
-				{ "enumValueId": "Crate", "tileIds": [73] }
+				{ "enumValueId": "Crate", "tileIds": [73] },
+				{ "enumValueId": "DiningChair", "tileIds": [59,60,61] },
+				{ "enumValueId": "StairUp", "tileIds": [43] },
+				{ "enumValueId": "StairDown", "tileIds": [44] }
 			],
 			"customData": [],
 			"savedSelections": [],
@@ -704,7 +707,7 @@
 	], "enums": [{ "identifier": "Tile", "uid": 25, "values": [
 		{ "id": "Wall", "tileRect": { "tilesetUid": 9, "x": 16, "y": 0, "w": 16, "h": 16 }, "color": 5925256 },
 		{ "id": "Floor", "tileRect": { "tilesetUid": 9, "x": 0, "y": 48, "w": 16, "h": 16 }, "color": 12757112 },
-		{ "id": "Chair", "tileRect": { "tilesetUid": 9, "x": 112, "y": 48, "w": 16, "h": 16 }, "color": 10251068 },
+		{ "id": "DeskChair", "tileRect": { "tilesetUid": 9, "x": 112, "y": 48, "w": 16, "h": 16 }, "color": 10251068 },
 		{ "id": "Desk", "tileRect": { "tilesetUid": 9, "x": 112, "y": 0, "w": 16, "h": 16 }, "color": 12470831 },
 		{ "id": "FacingNorth", "tileRect": null, "color": 14120515 },
 		{ "id": "FacingSouth", "tileRect": null, "color": 15389866 },
@@ -717,11 +720,14 @@
 		{ "id": "Launcher", "tileRect": { "tilesetUid": 9, "x": 128, "y": 64, "w": 16, "h": 16 }, "color": 1199753 },
 		{ "id": "Suit", "tileRect": { "tilesetUid": 9, "x": 160, "y": 16, "w": 16, "h": 16 }, "color": 39387 },
 		{ "id": "Foldable", "tileRect": { "tilesetUid": 9, "x": 208, "y": 0, "w": 16, "h": 16 }, "color": 2943221 },
-		{ "id": "Tunnel", "tileRect": { "tilesetUid": 9, "x": 0, "y": 112, "w": 16, "h": 16 }, "color": 16777215 },
-		{ "id": "TunnelExit", "tileRect": { "tilesetUid": 9, "x": 16, "y": 112, "w": 16, "h": 16 }, "color": 12635100 },
+		{ "id": "Tunnel", "tileRect": { "tilesetUid": 9, "x": 208, "y": 32, "w": 16, "h": 16 }, "color": 16777215 },
+		{ "id": "TunnelExit", "tileRect": { "tilesetUid": 9, "x": 240, "y": 32, "w": 16, "h": 16 }, "color": 12635100 },
 		{ "id": "Table", "tileRect": { "tilesetUid": 9, "x": 96, "y": 32, "w": 16, "h": 16 }, "color": 9149364 },
 		{ "id": "Plant", "tileRect": { "tilesetUid": 9, "x": 96, "y": 16, "w": 16, "h": 16 }, "color": 3818598 },
-		{ "id": "Crate", "tileRect": { "tilesetUid": 9, "x": 144, "y": 64, "w": 16, "h": 16 }, "color": 16711748 }
+		{ "id": "Crate", "tileRect": { "tilesetUid": 9, "x": 144, "y": 64, "w": 16, "h": 16 }, "color": 16711748 },
+		{ "id": "DiningChair", "tileRect": { "tilesetUid": 9, "x": 192, "y": 48, "w": 16, "h": 16 }, "color": 11882632 },
+		{ "id": "StairUp", "tileRect": { "tilesetUid": 9, "x": 176, "y": 32, "w": 16, "h": 16 }, "color": 16151930 },
+		{ "id": "StairDown", "tileRect": { "tilesetUid": 9, "x": 192, "y": 32, "w": 16, "h": 16 }, "color": 10626611 }
 	], "iconTilesetUid": 9, "externalRelPath": null, "externalFileChecksum": null, "tags": [] }], "externalEnums": [], "levelFields": [] },
 	"levels": [
 		{
@@ -7782,6 +7788,31 @@
 							],
 							"__worldX": 2432,
 							"__worldY": -112
+						},
+						{
+							"__identifier": "Player",
+							"__grid": [9,9],
+							"__pivot": [0,0],
+							"__tags": [],
+							"__tile": { "tilesetUid": 9, "x": 0, "y": 80, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "880ae920-bde0-11f1-b4bd-7782c12f535b",
+							"width": 10,
+							"height": 10,
+							"defUid": 8,
+							"px": [144,144],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Launcher", "Suit", "DeskChair" ], "__tile": null, "defUid": 51, "realEditorValues": [ {
+								"id": "V_String",
+								"params": ["Launcher"]
+							}, {
+								"id": "V_String",
+								"params": ["Suit"]
+							}, {
+								"id": "V_String",
+								"params": ["DeskChair"]
+							} ] }],
+							"__worldX": 2384,
+							"__worldY": -48
 						}
 					]
 				},
@@ -7824,7 +7855,7 @@
 						{ "px": [32,64], "src": [128,32], "f": 1, "t": 40, "d": [82], "a": 1 },
 						{ "px": [288,64], "src": [128,16], "f": 0, "t": 24, "d": [98], "a": 1 },
 						{ "px": [288,80], "src": [128,32], "f": 0, "t": 40, "d": [118], "a": 1 },
-						{ "px": [128,144], "src": [192,32], "f": 0, "t": 44, "d": [188], "a": 1 },
+						{ "px": [128,144], "src": [176,32], "f": 0, "t": 43, "d": [188], "a": 1 },
 						{ "px": [224,144], "src": [112,48], "f": 0, "t": 55, "d": [194], "a": 1 },
 						{ "px": [208,160], "src": [112,32], "f": 0, "t": 39, "d": [213], "a": 1 },
 						{ "px": [224,160], "src": [112,32], "f": 1, "t": 39, "d": [214], "a": 1 }
@@ -8180,31 +8211,6 @@
 							],
 							"__worldX": 2272,
 							"__worldY": -144
-						},
-						{
-							"__identifier": "Player",
-							"__grid": [9,9],
-							"__pivot": [0,0],
-							"__tags": [],
-							"__tile": { "tilesetUid": 9, "x": 0, "y": 80, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "880ae920-bde0-11f1-b4bd-7782c12f535b",
-							"width": 10,
-							"height": 10,
-							"defUid": 8,
-							"px": [144,144],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Launcher", "Suit", "Chair" ], "__tile": null, "defUid": 51, "realEditorValues": [ {
-								"id": "V_String",
-								"params": ["Launcher"]
-							}, {
-								"id": "V_String",
-								"params": ["Suit"]
-							}, {
-								"id": "V_String",
-								"params": ["Chair"]
-							} ] }],
-							"__worldX": 2384,
-							"__worldY": -48
 						}
 					]
 				},
@@ -8579,12 +8585,12 @@
 							"defUid": 5,
 							"px": [192,16],
 							"fieldInstances": [
-								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [ { "cx": 4, "cy": 5 }, { "cx": 8, "cy": 8 }, { "cx": 13, "cy": 4 } ], "__tile": null, "defUid": 7, "realEditorValues": [ {
+								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [ { "cx": 1, "cy": 8 }, { "cx": 9, "cy": 8 }, { "cx": 13, "cy": 4 } ], "__tile": null, "defUid": 7, "realEditorValues": [ {
 									"id": "V_String",
-									"params": ["4,5"]
+									"params": ["1,8"]
 								}, {
 									"id": "V_String",
-									"params": ["8,8"]
+									"params": ["9,8"]
 								}, {
 									"id": "V_String",
 									"params": ["13,4"]

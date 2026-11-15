@@ -22,9 +22,10 @@ export enum LayoutValue {
 
 export enum TileTagName {
   Floor = "Floor",
-  Chair = "Chair",
+  DeskChair = "DeskChair",
   Desk = "Desk",
   Table = "Table",
+  DiningChair = "DiningChair",
   Launcher = "Launcher",
   Suit = "Suit",
   Foldable = "Foldable",
@@ -35,6 +36,8 @@ export enum TileTagName {
   Walkable = "Walkable",
   Opaque = "Opaque",
   Tripwire = "Tripwire",
+  StairUp = "StairUp",
+  StairDown = "StairDown",
 }
 
 export enum EnemyFieldName {

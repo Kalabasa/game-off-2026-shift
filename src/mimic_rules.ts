@@ -9,7 +9,7 @@ type PlacementRule = (
 ) => number;
 
 const placementRules: Partial<Record<TileTagName, PlacementRule>> = {
-  [TileTagName.Chair]: (room, cx, cy, facing) => {
+  [TileTagName.DeskChair]: (room, cx, cy, facing) => {
     const front = getCellInFront(cx, cy, facing);
     const hasDeskPair =
       room.hasTag(front.cx, front.cy, TileTagName.Desk) &&
@@ -34,10 +34,11 @@ export function calcDetectRadius(
 
 export function canMove(tileId: number): boolean {
   return [
-    TileTagName.Chair,
+    TileTagName.DeskChair,
     TileTagName.Suit,
     TileTagName.Foldable,
     TileTagName.Table,
+    TileTagName.DiningChair,
   ].some((tagName) => hasTileTag(tileId, tagName));
 }
 

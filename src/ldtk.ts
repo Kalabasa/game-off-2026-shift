@@ -31,9 +31,10 @@ export function getEntityTexture(identifier: string): Texture {
   );
 }
 
-export function findLevelAt(x: number, y: number): Level | undefined {
+export function findLevelAt(x: number, y: number, depth: number): Level | undefined {
   return project.levels.find(
-    (l) => x >= l.worldX && x < l.worldX + l.pxWid && y >= l.worldY && y < l.worldY + l.pxHei,
+    (l) =>
+      l.worldDepth === depth && x >= l.worldX && x < l.worldX + l.pxWid && y >= l.worldY && y < l.worldY + l.pxHei,
   );
 }
 
