@@ -40,11 +40,11 @@ function fit() {
   );
 }
 
-let wasOnStair = false;
+let lastDepthChange = 0;
 
 function checkExit() {
   const { worldX, worldY, worldDepth, pxWid, pxHei } = room.level;
-  const depth = worldDepth + getStairDepthChange();
+  const depth = worldDepth + getDepthChange();
   if (depth === worldDepth && player.x >= 0 && player.y >= 0 && player.x < pxWid && player.y < pxHei)
     return;
 
@@ -77,14 +77,15 @@ function checkExit() {
   fit();
 }
 
-function getStairDepthChange() {
+function getDepthChange() {
   const cx = Math.floor(player.x / room.gridSize);
   const cy = Math.floor(player.y / room.gridSize);
-  const isOnStair = room.hasTag(cx, cy, TileTagName.StairUp) || room.hasTag(cx, cy, TileTagName.StairDown);
-  const isEntering = isOnStair && !wasOnStair;
-  wasOnStair = isOnStair;
-  if (!isEntering) return 0;
-  return room.hasTag(cx, cy, TileTagName.StairUp) ? 1 : -1;
+  let depthChange = 0;
+  if (room.hasTag(cx, cy, TileTagName.StairUp)) depthChange = 1;
+  if (room.hasTag(cx, cy, TileTagName.StairDown) || room.hasTag(cx, cy, TileTagName.HoleDown)) depthChange = -1;
+  const isEntering = depthChange !== 0 && lastDepthChange === 0;
+  lastDepthChange = depthChange;
+  return isEntering ? depthChange : 0;
 }
 
 app.renderer.on("resize", fit);

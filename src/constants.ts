@@ -38,6 +38,7 @@ export enum TileTagName {
   Tripwire = "Tripwire",
   StairUp = "StairUp",
   StairDown = "StairDown",
+  HoleDown = "HoleDown",
 }
 
 export enum EnemyFieldName {
