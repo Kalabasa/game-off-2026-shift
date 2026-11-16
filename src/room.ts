@@ -151,7 +151,7 @@ export class Room {
         }
 
         if (hasPatrol) {
-          facing = facing.slice(-1).concat(facing.slice(0, -1));
+          facing = facing.slice(1).concat(facing.slice(0, 1));
         }
 
         this.enemies.push(
@@ -160,7 +160,6 @@ export class Room {
             center.y,
             e.width,
             e.height,
-            this.enemies.length,
             facing,
             patrol,
           ),
@@ -190,7 +189,7 @@ export class Room {
   }
 
   update() {
-    for (const enemy of this.enemies) enemy.update(this);
+    for (const enemy of this.enemies) enemy.update(this, this.player);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       if (this.projectiles[i].update(this)) this.projectiles.splice(i, 1);
     }
@@ -199,7 +198,7 @@ export class Room {
   }
 
   render() {
-    for (const enemy of this.enemies) enemy.render();
+    for (const enemy of this.enemies) enemy.render(this);
     this.field.draw();
     drawVision(this.vision, this);
     this.tripwires.render();
@@ -243,6 +242,32 @@ export class Room {
       .findPath(from.tx, from.ty, to.tx, to.ty, this.pathfindingGrid.clone())
       .slice(1)
       .map(([tx, ty]) => this.getCenterByTile(tx, ty));
+  }
+
+  createReachableCheck(x: number, y: number, maxSteps: number) {
+    const { tx, ty } = this.getTile(x, y);
+    const start = this.pathfindingGrid.getNodeAt(tx, ty);
+    const steps = new Map([[start, 0]]);
+    const nodes = [start];
+    for (const node of nodes) {
+      const nodeSteps = steps.get(node)!;
+      if (nodeSteps === maxSteps) continue;
+      for (const neighbor of this.pathfindingGrid.getNeighbors(
+        node,
+        PF.DiagonalMovement.OnlyWhenNoObstacles,
+      )) {
+        if (steps.has(neighbor)) continue;
+        steps.set(neighbor, nodeSteps + 1);
+        nodes.push(neighbor);
+      }
+    }
+    return (x: number, y: number) => {
+      const { tx, ty } = this.getTile(x, y);
+      return (
+        this.pathfindingGrid.isInside(tx, ty) &&
+        steps.has(this.pathfindingGrid.getNodeAt(tx, ty))
+      );
+    };
   }
 
   getTileIdAt(x: number, y: number): number {

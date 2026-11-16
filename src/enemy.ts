@@ -4,11 +4,9 @@ import { EntityName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
 import { getEntityTexture } from "./ldtk";
+import type { Player } from "./player";
 import type { Room } from "./room";
 
-const SPEED = 0.3;
-const SEARCH_SPEED = 0.2;
-const CHASE_SPEED = 0.9;
 const VIEW_TILE_RADIUS = 30;
 const VIEW_ANGLE = Math.PI * 0.2;
 const NEAR_TILE_RADIUS = 3;
@@ -16,21 +14,63 @@ const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
 const MIN_TARGET_P = 1e-4;
 
+enum AlertState {
+  Idle,
+  Sus,
+  Alert,
+}
+
+interface Target {
+  x: number;
+  y: number;
+  anchor: { x: number; y: number };
+  visibleCellCenters: Set<string>;
+}
+
+const ALERT_BEHAVIORS: Record<
+  AlertState,
+  {
+    speed: number;
+    stopTileRange: number;
+    stopPause: number;
+    turnPause: number;
+    enterAnimationTime: number;
+  }
+> = {
+  [AlertState.Idle]: {
+    speed: 0.3,
+    stopTileRange: 0,
+    stopPause: 240,
+    turnPause: 240,
+    enterAnimationTime: 90,
+  },
+  [AlertState.Sus]: {
+    speed: 0.5,
+    stopTileRange: 12,
+    stopPause: 0,
+    turnPause: 120,
+    enterAnimationTime: 60,
+  },
+  [AlertState.Alert]: {
+    speed: 0.9,
+    stopTileRange: 6,
+    stopPause: 0,
+    turnPause: 45,
+    enterAnimationTime: 30,
+  },
+};
+
 export class Enemy extends Entity {
   readonly view = new Sprite({
     texture: getEntityTexture(EntityName.Enemy),
     anchor: { x: 0.5, y: 0.75 },
   });
-  private los: {
-    x: number;
-    y: number;
-    exposure: number;
-    p: number;
-    fov: boolean;
-  }[] = [];
-  private path: { x: number; y: number }[] = [];
+  private los: { x: number; y: number; exposure: number; fov: boolean }[] = [];
+  private alertState = AlertState.Idle;
+  private animationTime = 0;
+  private target: Target | null = null;
+  private path: { x: number; y: number }[] | null = null;
   private pause = 0;
-  private target: { p: number; x: number; y: number } | null = null;
   private faceAngle: number;
   private faceVelocity = 0;
 
@@ -39,108 +79,40 @@ export class Enemy extends Entity {
     y: number,
     width: number,
     height: number,
-    private readonly index: number,
     private readonly facing: { x: number; y: number }[],
     private readonly patrol: { x: number; y: number }[],
   ) {
     super(x, y, width, height);
-    const initialFacing = facing[1] ?? facing[0];
-    this.faceAngle = Math.atan2(initialFacing.y - y, initialFacing.x - x);
+    this.faceAngle = Math.atan2(facing[0].y - y, facing[0].x - x);
   }
 
-  update(room: Room) {
+  update(room: Room, player: Player) {
     this.faceAngle += this.faceVelocity;
     this.faceVelocity *= 0.92;
 
-    const field = room.field;
     this.renderLineOfSights(room);
-    if (this.target) {
-      this.target.p = field.getProbabilityAt(this.target.x, this.target.y);
-    }
+    this.updateAlertState(room, player);
+    if (!this.target) this.acquireTarget(room);
 
-    const lastTarget = this.target;
-    if (this.target && this.target.p < MIN_TARGET_P) {
-      this.target = null;
-    }
-
-    if (!this.target) {
-      const fromX = lastTarget ? lastTarget.x : this.x;
-      const fromY = lastTarget ? lastTarget.y : this.y;
-      let highScore = 0;
-      field.forEachProbability((p, x, y) => {
-        if (p < MIN_TARGET_P) return;
-        const tileDist = Math.hypot(x - fromX, y - fromY) / room.tileSize;
-        const score = Math.abs(10 * p - 7 * this.index) / (10 + 5 * tileDist);
-        if (score >= highScore) {
-          highScore = score;
-          this.target = { p, x, y };
-        }
-      });
+    if (this.animationTime > 0) {
+      this.animationTime--;
+      if (this.pause > 0) {
+        this.pause--;
+      }
+      return;
     }
 
     if (this.pause > 0) {
       this.pause--;
-      this.turnTo(this.facing[0].x, this.facing[0].y);
-      return;
-    }
-
-    if (this.path.length) {
-      const current = this.path[0];
-      const next = this.path[Math.min(2, this.path.length - 1)];
-      const last = this.path.at(-1)!;
-
-      if (this.target) {
-        const targetTileCenter = room.getTileCenter(this.target.x, this.target.y);
-        if (
-          this.target.p < MIN_TARGET_P ||
-          targetTileCenter.x !== last.x ||
-          targetTileCenter.y !== last.y
-        ) {
-          this.target = null;
-          this.path.length = 0;
-          return;
-        }
-      }
-
-      if (this.target) {
-        const { x: targetX, y: targetY } = this.target;
-        if (
-          this.los.some(
-            ({ x, y, exposure }) => x === targetX && y === targetY && exposure >= 0.95,
-          )
-        ) {
-          return;
-        }
-      }
-
-      const d = deltaAngle(
-        this.faceAngle,
-        Math.atan2(next.y - this.y, next.x - this.x),
-      );
-      const t = Math.min(1, Math.abs(d) / (0.15 * Math.PI));
-      this.turnTo(
-        next.x * t + current.x * (1 - t),
-        next.y * t + current.y * (1 - t),
-      );
-      if (t < 1) {
-        this.followPath(room);
+      if (this.alertState === AlertState.Idle) {
+        const faceTarget = this.facing.at(-1)!;
+        this.turnTo(faceTarget.x, faceTarget.y);
       }
       return;
     }
 
-    if (this.target && this.target.p >= MIN_TARGET_P) {
-      this.path = room.findPath(this.x, this.y, this.target.x, this.target.y);
-      return;
-    }
-
-    if (this.patrol.length) {
-      const { x, y } = this.patrol[0];
-
-      this.patrol.push(this.patrol.shift()!);
-      this.facing.push(this.facing.shift()!);
-      this.pause = 300;
-
-      this.path = room.findPath(this.x, this.y, x, y);
+    if (this.target) {
+      this.followTarget(room, this.target);
     }
   }
 
@@ -150,10 +122,174 @@ export class Enemy extends Entity {
       .map(({ x, y, exposure }) => ({ x, y, exposure }));
   }
 
-  render() {
+  render(room: Room) {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
+
     if (this.target) {
-      debugOverlay.line(this.x, this.y, this.target.x, this.target.y);
+      const { x, y } = this.target;
+      const { stopTileRange } = ALERT_BEHAVIORS[this.alertState];
+      debugOverlay.line(this.x, this.y, x, y);
+      if (stopTileRange)
+        debugOverlay.circle(x, y, stopTileRange * room.tileSize);
+    }
+
+    if (this.animationTime > 0) {
+      const isAlert = this.alertState === AlertState.Alert;
+      debugOverlay.point(this.x, this.y - 12, {
+        label: isAlert ? "!" : "?",
+        color: isAlert ? "#FF4040" : "#FFFF00",
+      });
+    }
+  }
+
+  private updateAlertState(room: Room, player: Player) {
+    const alertState = this.getNextAlertState(room, player);
+    if (alertState === this.alertState) return;
+
+    this.alertState = alertState;
+    this.pause = 0;
+    this.animationTime = ALERT_BEHAVIORS[alertState].enterAnimationTime;
+
+    this.acquireTarget(room);
+    this.path = this.target
+      ? room.findPath(this.x, this.y, this.target.x, this.target.y)
+      : null;
+  }
+
+  private getNextAlertState(room: Room, player: Player): AlertState {
+    if (this.seesPlayer(room, player)) return AlertState.Alert;
+    if (getHighestProbability(room) <= MIN_TARGET_P) return AlertState.Idle;
+    return Math.max(this.alertState, AlertState.Sus);
+  }
+
+  private seesPlayer(room: Room, player: Player): boolean {
+    const detectionRadius = player.getDetectionTileRadius(room) * room.tileSize;
+    if (Math.hypot(player.x - this.x, player.y - this.y) > detectionRadius) {
+      return false;
+    }
+
+    return this.canSee(room, player.x, player.y);
+  }
+
+  private canSee(room: Room, x: number, y: number): boolean {
+    const cellCenter = getCellCenterAt(room, x, y);
+    return this.getFov().some(
+      (c) => c.x === cellCenter.x && c.y === cellCenter.y,
+    );
+  }
+
+  private acquireTarget(room: Room) {
+    if (this.alertState === AlertState.Idle) {
+      this.target = createTarget(room, this.patrol[0].x, this.patrol[0].y);
+    } else {
+      const cellCenter = findHighestScoringCell(
+        room,
+        0,
+        (p) => p,
+        (x, y) => !this.isVisibleFromCloserEnemyTargets(room, x, y),
+      );
+      this.target =
+        cellCenter && createTarget(room, cellCenter.x, cellCenter.y);
+    }
+  }
+
+  private retarget(room: Room, target: Target) {
+    const isReachableFromAnchor = room.createReachableCheck(
+      target.anchor.x,
+      target.anchor.y,
+      6,
+    );
+    const isReachableFromTarget = room.createReachableCheck(
+      target.x,
+      target.y,
+      2,
+    );
+    const betterTarget = findHighestScoringCell(
+      room,
+      room.field.getProbabilityAt(target.x, target.y),
+      (p, x, y) => p / (1 + Math.hypot(x - target.x, y - target.y)),
+      (x, y) =>
+        (isReachableFromAnchor(x, y) || isReachableFromTarget(x, y)) &&
+        !this.isVisibleFromCloserEnemyTargets(room, x, y),
+    );
+    if (!betterTarget) return;
+
+    target.x = betterTarget.x;
+    target.y = betterTarget.y;
+    target.visibleCellCenters = getVisibleCellCenters(room, target.x, target.y);
+    this.path = null;
+  }
+
+  private isVisibleFromCloserEnemyTargets(
+    room: Room,
+    x: number,
+    y: number,
+  ): boolean {
+    const key = `${x},${y}`;
+    const dist = Math.hypot(x - this.x, y - this.y);
+    const index = room.enemies.indexOf(this);
+    return room.enemies.some((enemy, enemyIndex) => {
+      if (!enemy.target?.visibleCellCenters.has(key)) return false;
+      const enemyDist = Math.hypot(x - enemy.x, y - enemy.y);
+      return enemyDist < dist || (enemyDist === dist && enemyIndex < index);
+    });
+  }
+
+  private followTarget(room: Room, target: Target) {
+    const { stopTileRange, stopPause, turnPause } =
+      ALERT_BEHAVIORS[this.alertState];
+
+    if (this.alertState !== AlertState.Idle) this.retarget(room, target);
+
+    const isNewPath = !this.path;
+    this.path ??= room.findPath(this.x, this.y, target.x, target.y);
+
+    // reached?
+    if (
+      !this.path.length ||
+      (Math.hypot(target.x - this.x, target.y - this.y) <=
+        stopTileRange * room.tileSize &&
+        this.canSee(room, target.x, target.y) &&
+        room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P)
+    ) {
+      this.target = null;
+      this.path = null;
+      if (this.alertState === AlertState.Idle) {
+        this.patrol.push(this.patrol.shift()!);
+        this.facing.push(this.facing.shift()!);
+      }
+      this.pause = Math.max(this.pause, stopPause);
+      return;
+    }
+
+    const current = this.path[0];
+    const next = this.path[Math.min(2, this.path.length - 1)];
+    const d = deltaAngle(
+      this.faceAngle,
+      Math.atan2(next.y - this.y, next.x - this.x),
+    );
+    const t = Math.min(1, Math.abs(d) / (0.15 * Math.PI));
+    const turnPoint = {
+      x: next.x * t + current.x * (1 - t),
+      y: next.y * t + current.y * (1 - t),
+    };
+
+    if (isNewPath) {
+      const turnAngle = Math.abs(
+        deltaAngle(
+          this.faceAngle,
+          Math.atan2(turnPoint.y - this.y, turnPoint.x - this.x),
+        ),
+      );
+      if (turnAngle > Math.PI * 0.5) {
+        this.pause = Math.max(this.pause, turnPause);
+        return;
+      }
+    }
+
+    this.turnTo(turnPoint.x, turnPoint.y);
+    if (t < 1) {
+      this.followPath(room, this.path);
     }
   }
 
@@ -168,37 +304,22 @@ export class Enemy extends Entity {
   }
 
   private renderLineOfSights(room: Room) {
-    const field = room.field;
-    const cellSize = field.cellSize;
     const s = room.tileSize;
-    const mrpas = new Mrpas(
-      room.level.pxWid / cellSize,
-      room.level.pxHei / cellSize,
-      (cx, cy) => room.isTransparent((cx + 0.5) * cellSize, (cy + 0.5) * cellSize),
-    );
     this.los = [];
-    mrpas.compute(
-      Math.floor(this.x / cellSize - 0.5),
-      Math.floor(this.y / cellSize - 0.5),
-      (VIEW_TILE_RADIUS * s) / cellSize,
-      (cx, cy) => {
-        const x = (cx + 0.5) * cellSize;
-        const y = (cy + 0.5) * cellSize;
-        const tileDx = (x - this.x) / s;
-        const tileDy = (y - this.y) / s;
-        const tileDist = Math.hypot(tileDx, tileDy);
-        this.los.push({
-          x,
-          y,
-          exposure: getExposure(tileDist),
-          p: field.getProbabilityAt(x, y),
-          fov: tileDist <= 1 || this.inVision(tileDx, tileDy),
-        });
-      },
-    );
+    forEachVisibleCellCenter(room, this.x, this.y, ({ x, y }) => {
+      const tileDx = (x - this.x) / s;
+      const tileDy = (y - this.y) / s;
+      const tileDist = Math.hypot(tileDx, tileDy);
+      this.los.push({
+        x,
+        y,
+        exposure: getExposure(tileDist),
+        fov: tileDist <= 1 || this.isInViewCone(tileDx, tileDy),
+      });
+    });
   }
 
-  private inVision(tileDx: number, tileDy: number): boolean {
+  private isInViewCone(tileDx: number, tileDy: number): boolean {
     if (
       tileDx * tileDx + tileDy * tileDy >=
       VIEW_TILE_RADIUS * VIEW_TILE_RADIUS
@@ -219,15 +340,15 @@ export class Enemy extends Entity {
     return Math.abs(deltaAngle(this.faceAngle, angle)) <= VIEW_ANGLE / 2;
   }
 
-  private followPath(room: Room) {
-    while (this.path.length) {
-      const n = this.path[0];
+  private followPath(room: Room, path: { x: number; y: number }[]) {
+    while (path.length) {
+      const n = path[0];
       if (Math.hypot(n.x - this.x, n.y - this.y) >= 1) break;
-      this.path.shift();
+      path.shift();
     }
-    if (!this.path.length) return;
+    if (!path.length) return;
 
-    this.moveToward(room, this.path[0].x, this.path[0].y);
+    this.moveToward(room, path[0].x, path[0].y);
   }
 
   private moveToward(room: Room, targetX: number, targetY: number) {
@@ -235,16 +356,80 @@ export class Enemy extends Entity {
     const dy = targetY - this.y;
     const len = Math.hypot(dx, dy);
     if (len < 1) return;
-    const t =
-      Math.min(Math.max(this.target ? this.target.p * 3 : Infinity, 0), 1) **
-      0.25;
-    const speed =
-      !this.target || this.target.p === 0
-        ? SPEED
-        : SEARCH_SPEED + (CHASE_SPEED - SEARCH_SPEED) * t;
-    const step = Math.min(speed, len);
+    const step = Math.min(ALERT_BEHAVIORS[this.alertState].speed, len);
     this.move(room, (dx / len) * step, (dy / len) * step);
   }
+}
+
+function getHighestProbability(room: Room): number {
+  let highestP = 0;
+  room.field.forEachProbability((p) => (highestP = Math.max(highestP, p)));
+  return highestP;
+}
+
+function getCellCenterAt(room: Room, x: number, y: number) {
+  const cellSize = room.field.cellSize;
+  return {
+    x: (Math.floor(x / cellSize) + 0.5) * cellSize,
+    y: (Math.floor(y / cellSize) + 0.5) * cellSize,
+  };
+}
+
+function findHighestScoringCell(
+  room: Room,
+  minScore: number,
+  getScore: (p: number, x: number, y: number) => number,
+  isCandidate: (x: number, y: number) => boolean = () => true,
+): { x: number; y: number } | null {
+  let highestScore = minScore;
+  let cellCenter: { x: number; y: number } | null = null;
+  room.field.forEachProbability((p, x, y) => {
+    if (p <= MIN_TARGET_P || !isCandidate(x, y)) return;
+    const score = getScore(p, x, y);
+    if (score <= highestScore) return;
+    highestScore = score;
+    cellCenter = { x, y };
+  });
+  return cellCenter;
+}
+
+function createTarget(room: Room, x: number, y: number): Target {
+  return {
+    x,
+    y,
+    anchor: { x, y },
+    visibleCellCenters: getVisibleCellCenters(room, x, y),
+  };
+}
+
+function getVisibleCellCenters(room: Room, x: number, y: number): Set<string> {
+  const cellCenters = new Set<string>();
+  forEachVisibleCellCenter(room, x, y, (cellCenter) =>
+    cellCenters.add(`${cellCenter.x},${cellCenter.y}`),
+  );
+  return cellCenters;
+}
+
+function forEachVisibleCellCenter(
+  room: Room,
+  x: number,
+  y: number,
+  callback: (cellCenter: { x: number; y: number }) => void,
+) {
+  const cellSize = room.field.cellSize;
+  const mrpas = new Mrpas(
+    room.level.pxWid / cellSize,
+    room.level.pxHei / cellSize,
+    (cx, cy) =>
+      room.isTransparent((cx + 0.5) * cellSize, (cy + 0.5) * cellSize),
+  );
+  mrpas.compute(
+    Math.floor(x / cellSize - 0.5),
+    Math.floor(y / cellSize - 0.5),
+    (VIEW_TILE_RADIUS * room.tileSize) / cellSize,
+    (cx, cy) =>
+      callback({ x: (cx + 0.5) * cellSize, y: (cy + 0.5) * cellSize }),
+  );
 }
 
 function getExposure(tileDist: number): number {
