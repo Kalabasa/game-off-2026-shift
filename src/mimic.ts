@@ -2,7 +2,8 @@ import { Facing, TileTagName } from "./constants";
 import type { Player } from "./player";
 import { hasTileTag, type Room } from "./room";
 
-type Direction = "frontStraight" | "front" | "side" | "back" | "backStraight";
+type Direction =
+  "frontStraight" | "front" | "side" | "sideStraight" | "back" | "backStraight";
 
 export function calcMimicTier(room: Room, player: Player): number {
   const mimicTarget = player.getMimicTarget()!;
@@ -90,11 +91,39 @@ class MovingIs implements Rule {
   }
 }
 
+class NoPathsBlocked implements Rule {
+  passes(room: Room, player: Player) {
+    const tileCenter = room.getTileCenter(player.x, player.y);
+    const ringTileOffsets = [
+      [0, -1],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+      [-1, 1],
+      [-1, 0],
+      [-1, -1],
+    ];
+    const ringWalkables = ringTileOffsets.map(([tileDx, tileDy]) =>
+      room.isWalkable(
+        tileCenter.x + tileDx * room.tileSize,
+        tileCenter.y + tileDy * room.tileSize,
+      ),
+    );
+
+    const walkableGroupCount = ringWalkables.filter(
+      (isWalkable, i) => isWalkable && !ringWalkables.at(i - 1),
+    ).length;
+    return walkableGroupCount < 2;
+  }
+}
+
 const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
   [TileTagName.DeskChair]: [
     [
       new RoomWithAnyOf([TileTagName.DeskChair, TileTagName.Desk]),
       new MovingIs(false),
+      new NoPathsBlocked(),
     ],
     [
       new InRange([TileTagName.Desk], 0.25),
@@ -113,6 +142,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
     [
       new RoomWithAnyOf([TileTagName.DiningChair, TileTagName.Table]),
       new MovingIs(false),
+      new NoPathsBlocked(),
     ],
     [
       new InRange([TileTagName.Table], 0.25),
@@ -130,6 +160,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
     [
       new RoomWithAnyOf([TileTagName.Foldable, TileTagName.Table]),
       new MovingIs(false),
+      new NoPathsBlocked(),
     ],
     [
       new InRange([TileTagName.Table], 0.25),
@@ -151,6 +182,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
         TileTagName.Foldable,
       ]),
       new MovingIs(false),
+      new NoPathsBlocked(),
     ],
     [new InRange([TileTagName.DiningChair, TileTagName.Foldable], 0.25)],
     [
@@ -160,17 +192,29 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
     ],
   ],
   [TileTagName.Plant]: [
-    [new RoomWithAnyOf([TileTagName.Plant]), new MovingIs(false)],
+    [
+      new RoomWithAnyOf([TileTagName.Plant]),
+      new MovingIs(false),
+      new NoPathsBlocked(),
+    ],
     [new InRange([TileTagName.Wall], 0.25)],
-    [new InRange([TileTagName.Wall], 0.25, { count: 4 })],
+    [new InRange([TileTagName.Wall], 0.5, { count: 4 })],
   ],
   [TileTagName.Crate]: [
-    [new RoomWithAnyOf([TileTagName.Crate]), new MovingIs(false)],
+    [
+      new RoomWithAnyOf([TileTagName.Crate]),
+      new MovingIs(false),
+      new NoPathsBlocked(),
+    ],
     [new InRange([TileTagName.Crate], 1.25)],
     [new InRange([TileTagName.Crate], 1.25, { count: 2 })],
   ],
   [TileTagName.Launcher]: [
-    [new RoomWithAnyOf([TileTagName.Launcher]), new MovingIs(false)],
+    [
+      new RoomWithAnyOf([TileTagName.Launcher]),
+      new MovingIs(false),
+      new NoPathsBlocked(),
+    ],
     [new InRange([TileTagName.LongTable], 1)],
     [
       new InRange([TileTagName.LongTable], 0.25, {
@@ -182,6 +226,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
     [
       new RoomWithAnyOf([TileTagName.LoungeChair, TileTagName.TV]),
       new MovingIs(false),
+      new NoPathsBlocked(),
     ],
     [
       new InRange([TileTagName.TV], 4, {
@@ -191,8 +236,15 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       new InRange([TileTagName.Transparent], 0.25, {
         directionsFromMimic: ["frontStraight"],
       }),
+      new InRange([TileTagName.LoungeChair], 0.25, {
+        directionsFromMimic: ["sideStraight"],
+      }),
     ],
-    [],
+    [
+      new InRange([TileTagName.Walkable], 0.25, {
+        directionsFromMimic: ["frontStraight"],
+      }),
+    ],
   ],
   [TileTagName.Suit]: [[]],
 };
@@ -261,6 +313,8 @@ function isInDirection(
       return forward > halfTile;
     case "side":
       return sideways > halfTile;
+    case "sideStraight":
+      return Math.abs(forward) <= halfTile && sideways > 0;
     case "back":
       return forward < -halfTile;
     case "backStraight":
