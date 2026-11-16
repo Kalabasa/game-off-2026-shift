@@ -1,5 +1,4 @@
 import { Container, Graphics, Sprite } from "pixi.js";
-import { Facing } from "./constants";
 import { Input } from "./input";
 import { getTileTexture } from "./room";
 
@@ -18,7 +17,6 @@ export class Hud {
   private readonly selection = new Graphics();
   private menu: Menu | undefined;
   private selectedSlot: number | undefined;
-  private menuDirectionPresses: Facing[] = [];
 
   constructor() {
     this.view.addChild(...this.slotSprites, this.selection);
@@ -96,32 +94,23 @@ export class Hud {
   private openMenu(x: number, y: number, menu: Menu) {
     this.view.position.set(Math.round(x), Math.round(y));
     this.menu = menu;
-    this.menuDirectionPresses = [];
   }
 
   private selectSlotByDirectionPress(menu: Menu) {
-    const facing = Input.getFacingJustPressed();
-    if (facing == null) return;
+    if (Input.getFacingJustPressed() == null) return;
 
-    this.menuDirectionPresses = [
-      ...this.menuDirectionPresses.slice(-1),
-      facing,
-    ];
-    const slot = getSlot(this.menuDirectionPresses);
-    if (menu.mimicMemory[slot] != null) this.selectedSlot = slot;
+    const slot = getSlotInDirection();
+    if (slot != null && menu.mimicMemory[slot] != null) {
+      this.selectedSlot = slot;
+    }
   }
 }
 
-function getSlot(directionPresses: Facing[]): number {
-  const last = directionPresses.at(-1)!;
-  const previous = directionPresses[0];
-  const turn = (previous - last + 4) % 4;
+function getSlotInDirection(): number | undefined {
+  const { x, y } = Input.getDirection();
+  if (!x && !y) return undefined;
 
-  if (turn === 1) {
-    return last * 2 + 1;
-  } else if (turn === 3) {
-    return (last * 2 + 7) % 8;
-  } else {
-    return last * 2;
-  }
+  // slot index is arranged in increasing angle
+  const angle = Math.atan2(y, x);
+  return (Math.round(angle / (Math.PI / 4)) + 8) % 8;
 }
