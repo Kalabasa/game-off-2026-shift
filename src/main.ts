@@ -15,17 +15,18 @@ const screen = new Container();
 app.stage.addChild(screen);
 
 const start = findEntity(EntityName.Player);
+const hud = new Hud();
 const player = new Player(
   start.entity.px[0],
   start.entity.px[1],
   (start.entity.fieldInstances.find((f) => f.__identifier === PlayerFieldName.Memory)!.__value as string[]).map(
     findMimicTargetWithTag,
   ),
+  hud,
 );
 let room = new Room(start.level, player);
 screen.addChild(room.view, player.view);
 
-const hud = new Hud(player);
 screen.addChild(hud.view, debugOverlay.view);
 
 function fit() {
@@ -105,8 +106,12 @@ app.ticker.add((t) => {
 
 function update() {
   Input.update();
+  if (hud.isMenuOpen()) {
+    hud.update();
+    return;
+  }
   player.update(room);
-  if (player.isRadialMenuOpen()) return;
+  if (hud.isMenuOpen()) return;
   checkExit();
   room.update();
 }
