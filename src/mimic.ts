@@ -47,6 +47,7 @@ class InRange implements Rule {
       directionsFromMimic?: Direction[];
       directionsFromTile?: Direction[];
       count?: number;
+      not?: boolean;
     } = {},
   ) {}
 
@@ -54,7 +55,12 @@ class InRange implements Rule {
     const { x, y } = player;
     const facing = player.getMimicFacing();
     const reach = (this.tileRange + 1) * room.tileSize;
-    const { directionsFromMimic, directionsFromTile, count = 1 } = this.options;
+    const {
+      directionsFromMimic,
+      directionsFromTile,
+      count = 1,
+      not = false,
+    } = this.options;
 
     const matchingTileCenters = room
       .getTileCentersInRect(x - reach, y - reach, reach * 2, reach * 2)
@@ -79,6 +85,7 @@ class InRange implements Rule {
             y - tileCenter.y,
           ),
       );
+    if (not) return matchingTileCenters.length < count;
     return matchingTileCenters.length >= count;
   }
 }
@@ -118,6 +125,23 @@ class NoPathsBlocked implements Rule {
   }
 }
 
+const blockRules = [
+  new NoPathsBlocked(),
+  new InRange(
+    [
+      TileTagName.DeskChair,
+      TileTagName.DiningChair,
+      TileTagName.Foldable,
+      TileTagName.LoungeChair,
+    ],
+    0.25,
+    {
+      directionsFromTile: ["frontStraight"],
+      not: true,
+    },
+  ),
+];
+
 const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
   [TileTagName.DeskChair]: [
     [
@@ -129,7 +153,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       new InRange([TileTagName.Desk, TileTagName.Transparent], 0.25, {
         directionsFromMimic: ["frontStraight"],
       }),
-      new NoPathsBlocked(),
+      ...blockRules,
     ],
     [
       new InRange([TileTagName.Desk], 0.25, {
@@ -148,7 +172,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       new InRange([TileTagName.Transparent], 0.25, {
         directionsFromMimic: ["frontStraight"],
       }),
-      new NoPathsBlocked(),
+      ...blockRules,
     ],
     [
       new InRange([TileTagName.Table], 0.25, {
@@ -166,7 +190,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       new InRange([TileTagName.Transparent], 0.25, {
         directionsFromMimic: ["frontStraight"],
       }),
-      new NoPathsBlocked(),
+      ...blockRules,
     ],
     [
       new InRange([TileTagName.Table], 0.25, {
@@ -185,7 +209,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
     ],
     [
       new InRange([TileTagName.DiningChair, TileTagName.Foldable], 0.25),
-      new NoPathsBlocked(),
+      ...blockRules,
     ],
     [
       new InRange([TileTagName.DiningChair, TileTagName.Foldable], 0.25, {
@@ -195,17 +219,17 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
   ],
   [TileTagName.Plant]: [
     [new RoomWithAnyOf([TileTagName.Plant]), new MovingIs(false)],
-    [new InRange([TileTagName.Wall], 0.25), new NoPathsBlocked()],
+    [new InRange([TileTagName.Wall], 0.25), ...blockRules],
     [new InRange([TileTagName.Wall], 0.5, { count: 4 })],
   ],
   [TileTagName.Crate]: [
     [new RoomWithAnyOf([TileTagName.Crate]), new MovingIs(false)],
-    [new InRange([TileTagName.Crate], 1.25), new NoPathsBlocked()],
+    [new InRange([TileTagName.Crate], 1.25), ...blockRules],
     [new InRange([TileTagName.Crate], 1.25, { count: 2 })],
   ],
   [TileTagName.Launcher]: [
     [new RoomWithAnyOf([TileTagName.Launcher]), new MovingIs(false)],
-    [new InRange([TileTagName.LongTable], 1), new NoPathsBlocked()],
+    [new InRange([TileTagName.LongTable], 1), ...blockRules],
     [
       new InRange([TileTagName.LongTable], 0.25, {
         directionsFromMimic: ["frontStraight"],
@@ -225,7 +249,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       new InRange([TileTagName.Transparent], 0.25, {
         directionsFromMimic: ["frontStraight"],
       }),
-      new NoPathsBlocked(),
+      ...blockRules,
       new InRange([TileTagName.LoungeChair], 0.25, {
         directionsFromMimic: ["sideStraight"],
       }),
