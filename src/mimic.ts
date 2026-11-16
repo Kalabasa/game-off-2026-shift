@@ -2,7 +2,7 @@ import { Facing, TileTagName } from "./constants";
 import type { Player } from "./player";
 import { hasTileTag, type Room } from "./room";
 
-type Direction = "front" | "side" | "back";
+type Direction = "frontStraight" | "front" | "side" | "back" | "backStraight";
 
 export function calcMimicTier(room: Room, player: Player): number {
   const mimicTarget = player.getMimicTarget()!;
@@ -98,8 +98,8 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
     [new InRange([TileTagName.Desk], 0.25)],
     [
       new InRange([TileTagName.Desk], 0.25, {
-        directionsFromMimic: ["front"],
-        directionsFromTile: ["front"],
+        directionsFromMimic: ["frontStraight"],
+        directionsFromTile: ["frontStraight"],
       }),
     ],
   ],
@@ -111,7 +111,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
     [new InRange([TileTagName.Table], 0.25)],
     [
       new InRange([TileTagName.Table], 0.25, {
-        directionsFromMimic: ["front"],
+        directionsFromMimic: ["frontStraight"],
       }),
     ],
   ],
@@ -123,7 +123,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
     [new InRange([TileTagName.Table], 0.25)],
     [
       new InRange([TileTagName.Table], 0.25, {
-        directionsFromMimic: ["front"],
+        directionsFromMimic: ["frontStraight"],
       }),
     ],
   ],
@@ -136,12 +136,10 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       ]),
       new MovingIs(false),
     ],
-    [
-      new InRange([TileTagName.DiningChair, TileTagName.Foldable], 0.25),
-    ],
+    [new InRange([TileTagName.DiningChair, TileTagName.Foldable], 0.25)],
     [
       new InRange([TileTagName.DiningChair, TileTagName.Foldable], 0.25, {
-        directionsFromTile: ["front"],
+        directionsFromTile: ["frontStraight"],
       }),
     ],
   ],
@@ -158,7 +156,11 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
   [TileTagName.Launcher]: [
     [new RoomWithAnyOf([TileTagName.Launcher]), new MovingIs(false)],
     [new InRange([TileTagName.LongTable], 1)],
-    [new InRange([TileTagName.LongTable], 0.25)],
+    [
+      new InRange([TileTagName.LongTable], 0.25, {
+        directionsFromMimic: ["frontStraight"],
+      }),
+    ],
   ],
   [TileTagName.Suit]: [[]],
 };
@@ -179,10 +181,10 @@ function getTileGap(
   y: number,
   tileCenter: { x: number; y: number },
 ) {
-  const s = room.tileSize;
-  const gapX = Math.max(0, Math.abs(tileCenter.x - x) - s);
-  const gapY = Math.max(0, Math.abs(tileCenter.y - y) - s);
-  return Math.hypot(gapX, gapY) / s;
+  return Math.max(
+    0,
+    Math.hypot(tileCenter.x - x, tileCenter.y - y) / room.tileSize - 1,
+  );
 }
 
 function isInDirections(
@@ -193,23 +195,35 @@ function isInDirections(
   dy: number,
 ) {
   if (!directions) return true;
-  return directions.includes(getDirection(room, facing, dx, dy));
+  return directions.some((direction) =>
+    isInDirection(room, direction, facing, dx, dy),
+  );
 }
 
-function getDirection(
+function isInDirection(
   room: Room,
+  direction: Direction,
   facing: Facing,
   dx: number,
   dy: number,
-): Direction {
+): boolean {
   const angle = (facing * Math.PI) / 2;
   const forwardX = Math.round(Math.cos(angle));
   const forwardY = Math.round(Math.sin(angle));
   const forward = dx * forwardX + dy * forwardY;
   const sideways = Math.abs(dy * forwardX - dx * forwardY);
+  const halfTile = room.tileSize * 0.5;
 
-  if (sideways > room.tileSize * 0.5) return "side";
-  if (forward > 0) return "front";
-  if (forward < 0) return "back";
-  return "side";
+  switch (direction) {
+    case "frontStraight":
+      return sideways <= halfTile && forward > 0;
+    case "front":
+      return forward > halfTile;
+    case "side":
+      return sideways > halfTile;
+    case "back":
+      return forward < -halfTile;
+    case "backStraight":
+      return sideways <= halfTile && forward < 0;
+  }
 }

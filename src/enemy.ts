@@ -138,7 +138,7 @@ export class Enemy extends Entity {
 
       this.patrol.push(this.patrol.shift()!);
       this.facing.push(this.facing.shift()!);
-      this.pause = 150;
+      this.pause = 300;
 
       this.path = room.findPath(this.x, this.y, x, y);
     }
