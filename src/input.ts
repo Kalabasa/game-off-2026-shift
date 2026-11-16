@@ -7,10 +7,9 @@ const KEYS = {
   eat: ["KeyE"],
 };
 
-type Action = keyof typeof KEYS;
-
 const down = new Set<string>();
 const pressed = new Set<string>();
+const justPressed = new Set<string>();
 
 addEventListener("keydown", (e) => {
   if (Object.values(KEYS).some((codes) => codes.includes(e.code))) e.preventDefault();
@@ -23,24 +22,41 @@ addEventListener("blur", () => {
   pressed.clear();
 });
 
-export const isHeld = (action: Action) => KEYS[action].some((c) => down.has(c));
+class Command {
+  constructor(private readonly codes: string[]) {}
 
-export function getDirection() {
-  let x = (isHeld("right") ? 1 : 0) - (isHeld("left") ? 1 : 0);
-  let y = (isHeld("down") ? 1 : 0) - (isHeld("up") ? 1 : 0);
-  if (x && y) {
-    x *= Math.SQRT1_2;
-    y *= Math.SQRT1_2;
+  get isPressed() {
+    return this.codes.some((c) => down.has(c));
   }
-  return { x, y };
+
+  get isJustPressed() {
+    return this.codes.some((c) => justPressed.has(c));
+  }
 }
 
-export function consumePress(action: Action): boolean {
-  return KEYS[action].filter((c) => pressed.delete(c)).length > 0;
-}
+export const Input = {
+  Left: new Command(KEYS.left),
+  Right: new Command(KEYS.right),
+  Up: new Command(KEYS.up),
+  Down: new Command(KEYS.down),
+  Mimic: new Command(KEYS.mimic),
+  Eat: new Command(KEYS.eat),
+
+  update() {
+    justPressed.clear();
+    pressed.forEach((c) => justPressed.add(c));
+    pressed.clear();
+  },
+
+  getDirection() {
+    let x = (Input.Right.isPressed ? 1 : 0) - (Input.Left.isPressed ? 1 : 0);
+    let y = (Input.Down.isPressed ? 1 : 0) - (Input.Up.isPressed ? 1 : 0);
+    if (x && y) {
+      x *= Math.SQRT1_2;
+      y *= Math.SQRT1_2;
+    }
+    return { x, y };
+  },
+};
 
 export type Direction = "left" | "right" | "up" | "down";
-
-export function consumeDirectionPress(): Direction | undefined {
-  return (["left", "right", "up", "down"] as const).filter((a) => consumePress(a)).at(-1);
-}

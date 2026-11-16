@@ -3,7 +3,7 @@ import { EntityName, Facing, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
 import { getEntityTexture } from "./ldtk";
-import { consumeDirectionPress, consumePress, getDirection, isHeld, type Direction } from "./input";
+import { Input, type Direction } from "./input";
 import { calcDetectTileRadius, canMove } from "./mimic_rules";
 import { Projectile } from "./projectile";
 import { findTileIdWithFacing, getTileTexture, hasTileTag, type Room } from "./room";
@@ -43,16 +43,16 @@ export class Player extends Entity {
       return;
     }
     if (this.cooldown > 0) this.cooldown--;
-    const directionPressed = consumeDirectionPress();
+    const directionPressed = getDirectionJustPressed();
     const isTurned = directionPressed !== undefined && getFacing(directionPressed) !== this.lastMovedFacing;
     if (directionPressed) this.lastMovedFacing = getFacing(directionPressed);
-    if (this.eating && (!isHeld("eat") || isTurned)) this.stopEating();
-    if ((consumePress("eat") || (isTurned && isHeld("eat"))) && !this.isMimicking()) this.startEating(room);
+    if (this.eating && (!Input.Eat.isPressed || isTurned)) this.stopEating();
+    if ((Input.Eat.isJustPressed || (isTurned && Input.Eat.isPressed)) && !this.isMimicking()) this.startEating(room);
     if (this.eating) {
       this.updateEating(room);
       return;
     }
-    if (consumePress("mimic")) {
+    if (Input.Mimic.isJustPressed) {
       this.pressMimic();
     } else if (directionPressed && this.mimicTarget !== undefined) {
       this.mimicTarget = findTileIdWithFacing(this.mimicTarget, this.lastMovedFacing);
@@ -62,7 +62,7 @@ export class Player extends Entity {
       }
     }
     if (this.mimicTarget !== undefined && !canMove(this.mimicTarget)) return;
-    const d = getDirection();
+    const d = Input.getDirection();
     this.move(room, d.x * PLAYER_SPEED, d.y * PLAYER_SPEED);
   }
 
@@ -129,7 +129,7 @@ export class Player extends Entity {
 
   private updateTransformMenu(room: Room) {
     this.selectSlotByDirectionPress();
-    if (isHeld("mimic")) return;
+    if (Input.Mimic.isPressed) return;
     this.radialMenuOpen = false;
     if (this.selectedSlot === undefined) return;
     this.mimicTarget = findTileIdWithFacing(this.mimicMemory[this.selectedSlot]!, this.lastMovedFacing);
@@ -140,13 +140,13 @@ export class Player extends Entity {
 
   private updateReplaceMenu() {
     this.selectSlotByDirectionPress();
-    if (!consumePress("mimic") || this.selectedSlot === undefined) return;
+    if (!Input.Mimic.isJustPressed || this.selectedSlot === undefined) return;
     this.mimicMemory[this.selectedSlot] = this.eatenMimicTarget;
     this.eatenMimicTarget = undefined;
   }
 
   private selectSlotByDirectionPress() {
-    const direction = consumeDirectionPress();
+    const direction = getDirectionJustPressed();
     if (!direction) return;
     this.menuDirectionPresses = [...this.menuDirectionPresses.slice(-1), direction];
     const slot = getSlot(this.menuDirectionPresses);
@@ -208,4 +208,12 @@ function getSlot(directionPresses: Direction[]): number {
   if (turn === 1) return last * 2 + 1;
   if (turn === 3) return (last * 2 + 7) % 8;
   return last * 2;
+}
+
+function getDirectionJustPressed(): Direction | undefined {
+  if (Input.Down.isJustPressed) return "down";
+  if (Input.Up.isJustPressed) return "up";
+  if (Input.Right.isJustPressed) return "right";
+  if (Input.Left.isJustPressed) return "left";
+  return undefined;
 }

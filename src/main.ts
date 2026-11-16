@@ -2,6 +2,7 @@ import { Application, Container } from "pixi.js";
 import { EntityName, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Hud } from "./hud";
+import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
 import { Player, PLAYER_SIZE } from "./player";
 import { findMimicTargetWithTag, Room } from "./room";
@@ -103,6 +104,7 @@ app.ticker.add((t) => {
 });
 
 function update() {
+  Input.update();
   player.update(room);
   if (player.isRadialMenuOpen()) return;
   checkExit();
