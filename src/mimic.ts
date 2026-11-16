@@ -22,6 +22,7 @@ export function canMove(tileId: number): boolean {
     TileTagName.Foldable,
     TileTagName.Table,
     TileTagName.DiningChair,
+    TileTagName.LoungeChair,
   ].some((tagName) => hasTileTag(tileId, tagName));
 }
 
@@ -89,13 +90,23 @@ class MovingIs implements Rule {
   }
 }
 
+class NotFacingOpaque implements Rule {
+  passes(room: Room, player: Player) {
+    const { forwardX, forwardY } = getForwardVector(player.getMimicFacing());
+    return !room.isOpaque(
+      player.x + forwardX * room.tileSize,
+      player.y + forwardY * room.tileSize,
+    );
+  }
+}
+
 const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
   [TileTagName.DeskChair]: [
     [
       new RoomWithAnyOf([TileTagName.DeskChair, TileTagName.Desk]),
       new MovingIs(false),
     ],
-    [new InRange([TileTagName.Desk], 0.25)],
+    [new InRange([TileTagName.Desk], 0.25), new NotFacingOpaque()],
     [
       new InRange([TileTagName.Desk], 0.25, {
         directionsFromMimic: ["frontStraight"],
@@ -108,7 +119,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       new RoomWithAnyOf([TileTagName.DiningChair, TileTagName.Table]),
       new MovingIs(false),
     ],
-    [new InRange([TileTagName.Table], 0.25)],
+    [new InRange([TileTagName.Table], 0.25), new NotFacingOpaque()],
     [
       new InRange([TileTagName.Table], 0.25, {
         directionsFromMimic: ["frontStraight"],
@@ -120,7 +131,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       new RoomWithAnyOf([TileTagName.Foldable, TileTagName.Table]),
       new MovingIs(false),
     ],
-    [new InRange([TileTagName.Table], 0.25)],
+    [new InRange([TileTagName.Table], 0.25), new NotFacingOpaque()],
     [
       new InRange([TileTagName.Table], 0.25, {
         directionsFromMimic: ["frontStraight"],
@@ -161,6 +172,20 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
         directionsFromMimic: ["frontStraight"],
       }),
     ],
+  ],
+  [TileTagName.LoungeChair]: [
+    [
+      new RoomWithAnyOf([TileTagName.LoungeChair, TileTagName.TV]),
+      new MovingIs(false),
+    ],
+    [
+      new InRange([TileTagName.TV], 4, {
+        directionsFromMimic: ["front"],
+        directionsFromTile: ["front"],
+      }),
+      new NotFacingOpaque(),
+    ],
+    [],
   ],
   [TileTagName.Suit]: [[]],
 };
@@ -207,9 +232,7 @@ function isInDirection(
   dx: number,
   dy: number,
 ): boolean {
-  const angle = (facing * Math.PI) / 2;
-  const forwardX = Math.round(Math.cos(angle));
-  const forwardY = Math.round(Math.sin(angle));
+  const { forwardX, forwardY } = getForwardVector(facing);
   const forward = dx * forwardX + dy * forwardY;
   const sideways = Math.abs(dy * forwardX - dx * forwardY);
   const halfTile = room.tileSize * 0.5;
@@ -226,4 +249,12 @@ function isInDirection(
     case "backStraight":
       return sideways <= halfTile && forward < 0;
   }
+}
+
+function getForwardVector(facing: Facing) {
+  const angle = (facing * Math.PI) / 2;
+  return {
+    forwardX: Math.round(Math.cos(angle)),
+    forwardY: Math.round(Math.sin(angle)),
+  };
 }

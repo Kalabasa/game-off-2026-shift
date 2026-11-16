@@ -33,6 +33,8 @@ export enum TileTagName {
   Foldable = "Foldable",
   Plant = "Plant",
   Crate = "Crate",
+  LoungeChair = "LoungeChair",
+  TV = "TV",
   Tunnel = "Tunnel",
   TunnelExit = "TunnelExit",
   Facing = "Facing",
