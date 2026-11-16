@@ -39,7 +39,7 @@ class RoomWithAnyOf implements Rule {
 
 class InRange implements Rule {
   constructor(
-    private readonly tagName: TileTagName,
+    private readonly tagNames: TileTagName[],
     private readonly tileRange: number,
     private readonly options: {
       directionsFromMimic?: Direction[];
@@ -58,7 +58,9 @@ class InRange implements Rule {
       .getTileCentersInRect(x - reach, y - reach, reach * 2, reach * 2)
       .filter(
         (tileCenter) =>
-          hasTagOrWall(room, tileCenter, this.tagName) &&
+          this.tagNames.some((tagName) =>
+            hasTagOrWall(room, tileCenter, tagName),
+          ) &&
           getTileGap(room, x, y, tileCenter) <= this.tileRange &&
           isInDirections(
             room,
@@ -93,9 +95,9 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       new RoomWithAnyOf([TileTagName.DeskChair, TileTagName.Desk]),
       new MovingIs(false),
     ],
-    [new InRange(TileTagName.Desk, 0.25)],
+    [new InRange([TileTagName.Desk], 0.25)],
     [
-      new InRange(TileTagName.Desk, 0.25, {
+      new InRange([TileTagName.Desk], 0.25, {
         directionsFromMimic: ["front"],
         directionsFromTile: ["front"],
       }),
@@ -106,16 +108,24 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       new RoomWithAnyOf([TileTagName.DiningChair, TileTagName.Table]),
       new MovingIs(false),
     ],
-    [new InRange(TileTagName.Table, 0.25)],
-    [new InRange(TileTagName.Table, 0.25, { directionsFromMimic: ["front"] })],
+    [new InRange([TileTagName.Table], 0.25)],
+    [
+      new InRange([TileTagName.Table], 0.25, {
+        directionsFromMimic: ["front"],
+      }),
+    ],
   ],
   [TileTagName.Foldable]: [
     [
       new RoomWithAnyOf([TileTagName.Foldable, TileTagName.Table]),
       new MovingIs(false),
     ],
-    [new InRange(TileTagName.Table, 0.25)],
-    [new InRange(TileTagName.Table, 0.25, { directionsFromMimic: ["front"] })],
+    [new InRange([TileTagName.Table], 0.25)],
+    [
+      new InRange([TileTagName.Table], 0.25, {
+        directionsFromMimic: ["front"],
+      }),
+    ],
   ],
   [TileTagName.Table]: [
     [
@@ -126,27 +136,29 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       ]),
       new MovingIs(false),
     ],
-    [new InRange(TileTagName.DiningChair, 0.25)],
     [
-      new InRange(TileTagName.DiningChair, 0.25, {
+      new InRange([TileTagName.DiningChair, TileTagName.Foldable], 0.25),
+    ],
+    [
+      new InRange([TileTagName.DiningChair, TileTagName.Foldable], 0.25, {
         directionsFromTile: ["front"],
       }),
     ],
   ],
   [TileTagName.Plant]: [
     [new RoomWithAnyOf([TileTagName.Plant]), new MovingIs(false)],
-    [new InRange(TileTagName.Wall, 0.25)],
-    [new InRange(TileTagName.Wall, 0.25, { count: 4 })],
+    [new InRange([TileTagName.Wall], 0.25)],
+    [new InRange([TileTagName.Wall], 0.25, { count: 4 })],
   ],
   [TileTagName.Crate]: [
     [new RoomWithAnyOf([TileTagName.Crate]), new MovingIs(false)],
-    [new InRange(TileTagName.Crate, 1.25)],
-    [new InRange(TileTagName.Crate, 1.25, { count: 2 })],
+    [new InRange([TileTagName.Crate], 1.25)],
+    [new InRange([TileTagName.Crate], 1.25, { count: 2 })],
   ],
   [TileTagName.Launcher]: [
     [new RoomWithAnyOf([TileTagName.Launcher]), new MovingIs(false)],
-    [new InRange(TileTagName.LongTable, 1)],
-    [new InRange(TileTagName.LongTable, 0.25)],
+    [new InRange([TileTagName.LongTable], 1)],
+    [new InRange([TileTagName.LongTable], 0.25)],
   ],
   [TileTagName.Suit]: [[]],
 };
