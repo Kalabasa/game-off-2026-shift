@@ -776,66 +776,7 @@
 					"seed": 5316205,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": [
-						{
-							"__identifier": "Player",
-							"__grid": [8,4],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 9, "x": 0, "y": 80, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "880ae920-bde0-11f1-b4bd-7782c12f535b",
-							"width": 10,
-							"height": 10,
-							"defUid": 8,
-							"px": [136,72],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [
-								"Launcher",
-								"Suit",
-								"DeskChair",
-								"Foldable",
-								"Table",
-								"Plant",
-								"Crate",
-								"DiningChair"
-							], "__tile": null, "defUid": 51, "realEditorValues": [
-								{
-									"id": "V_String",
-									"params": ["Launcher"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Suit"]
-								},
-								{
-									"id": "V_String",
-									"params": ["DeskChair"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Foldable"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Table"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Plant"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Crate"]
-								},
-								{
-									"id": "V_String",
-									"params": ["DiningChair"]
-								}
-							] }],
-							"__worldX": 2056,
-							"__worldY": -312
-						}
-					]
+					"entityInstances": []
 				},
 				{
 					"__identifier": "Furniture",
@@ -1188,7 +1129,66 @@
 					"seed": 7770331,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": []
+					"entityInstances": [
+						{
+							"__identifier": "Player",
+							"__grid": [14,5],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 9, "x": 0, "y": 80, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "880ae920-bde0-11f1-b4bd-7782c12f535b",
+							"width": 10,
+							"height": 10,
+							"defUid": 8,
+							"px": [232,88],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [
+								"Launcher",
+								"Suit",
+								"DeskChair",
+								"Foldable",
+								"Table",
+								"Plant",
+								"Crate",
+								"DiningChair"
+							], "__tile": null, "defUid": 51, "realEditorValues": [
+								{
+									"id": "V_String",
+									"params": ["Launcher"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Suit"]
+								},
+								{
+									"id": "V_String",
+									"params": ["DeskChair"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Foldable"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Table"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Plant"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Crate"]
+								},
+								{
+									"id": "V_String",
+									"params": ["DiningChair"]
+								}
+							] }],
+							"__worldX": 2152,
+							"__worldY": -104
+						}
+					]
 				},
 				{
 					"__identifier": "Furniture",

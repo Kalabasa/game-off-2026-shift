@@ -75,11 +75,13 @@ export function findTileIdWithFacing(tileId: number, facing: Facing): number {
     .map((tag) => tag.enumValueId);
   const facingTileIds =
     tileIdsByTagName.get(TileTagName.Facing + Facing[facing]) ?? [];
-  return (
-    [...facingTileIds].find((id) =>
-      tagNames.every((tagName) => hasTileTag(id, tagName)),
-    ) ?? tileId
+  const facingTileId = [...facingTileIds].find((id) =>
+    tagNames.every((tagName) => hasTileTag(id, tagName)),
   );
+  if (facingTileId == null && facing === Facing.West) {
+    return findTileIdWithFacing(tileId, Facing.East);
+  }
+  return facingTileId ?? tileId;
 }
 
 export class Room {
@@ -94,6 +96,7 @@ export class Room {
   private readonly pathfindingGrid: PF.Grid;
   private readonly facings: Facing[];
   private readonly tileIds: number[];
+  private readonly originalTileIds: Set<number>;
   private readonly layoutValues: number[];
   private readonly vision = new Graphics();
   private readonly projectileView = new Graphics();
@@ -117,6 +120,7 @@ export class Room {
       this.facings[i] = flipFacing(facingsByTileId.get(t.t) ?? Facing.East, t.f);
       this.tileIds[i] = t.t;
     }
+    this.originalTileIds = new Set(this.tileIds);
     this.pathfindingGrid = this.createPathfindingGrid();
 
     for (const layer of layers) {
@@ -291,6 +295,14 @@ export class Room {
 
   hasTag(x: number, y: number, tagName: TileTagName): boolean {
     return hasTileTag(this.getTileIdAt(x, y), tagName);
+  }
+
+  hadTag(tagName: TileTagName): boolean {
+    return [...this.originalTileIds].some((tileId) => hasTileTag(tileId, tagName));
+  }
+
+  isWall(x: number, y: number): boolean {
+    return this.getLayoutValueAt(x, y) === LayoutValue.Wall;
   }
 
   private getLayoutValueAt(x: number, y: number): number {

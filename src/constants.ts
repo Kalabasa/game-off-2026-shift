@@ -21,6 +21,7 @@ export enum LayoutValue {
 }
 
 export enum TileTagName {
+  Wall = "Wall",
   Floor = "Floor",
   DeskChair = "DeskChair",
   Desk = "Desk",
@@ -29,6 +30,8 @@ export enum TileTagName {
   Launcher = "Launcher",
   Suit = "Suit",
   Foldable = "Foldable",
+  Plant = "Plant",
+  Crate = "Crate",
   Tunnel = "Tunnel",
   TunnelExit = "TunnelExit",
   Facing = "Facing",

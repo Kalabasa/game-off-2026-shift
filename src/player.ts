@@ -5,10 +5,11 @@ import { Entity } from "./entity";
 import { findEmptySlot, type Hud } from "./hud";
 import { getEntityTexture } from "./ldtk";
 import { Input } from "./input";
-import { calcDetectTileRadius, canMove } from "./mimic_rules";
+import { calcMimicTier, canMove } from "./mimic";
 import { Projectile } from "./projectile";
 import {
   findTileIdWithFacing,
+  getTileFacing,
   getTileTexture,
   hasTileTag,
   type Room,
@@ -45,6 +46,7 @@ export class Player extends Entity {
   private mimicTarget: number | undefined;
   private cooldown = 0;
   private lastMovedFacing = Facing.East;
+  private previousState = { x: 0, y: 0, facing: Facing.East };
   private eating:
     | {
         startX: number;
@@ -55,6 +57,7 @@ export class Player extends Entity {
     | undefined;
 
   update(room: Room) {
+    this.previousState = { x: this.x, y: this.y, facing: this.lastMovedFacing };
     if (this.cooldown > 0) this.cooldown--;
 
     const facingPressed = Input.getFacingJustPressed();
@@ -104,10 +107,11 @@ export class Player extends Entity {
 
     if (this.mimicTarget != null) {
       this.mimicSprite.texture = getTileTexture(this.mimicTarget);
+      this.mimicSprite.scale.x = this.getMimicFacing() === Facing.West ? -1 : 1;
       const tileRadius = this.getDetectionTileRadius(room);
       debugOverlay.circle(this.x, this.y, tileRadius * room.tileSize, {
         label: `detection radius ${tileRadius}`,
-        color: tileRadius === 1 ? "#40FF40" : "#FF4040",
+        color: tileRadius === 0.75 ? "#40FF40" : "#FF4040",
       });
     }
   }
@@ -120,11 +124,23 @@ export class Player extends Entity {
     return this.mimicTarget;
   }
 
+  getMimicFacing() {
+    const isFlippedEast =
+      this.lastMovedFacing === Facing.West &&
+      hasTileTag(this.mimicTarget!, TileTagName.Facing + Facing[Facing.East]);
+    return isFlippedEast ? Facing.West : getTileFacing(this.mimicTarget!);
+  }
+
+  isMoving() {
+    const { x, y, facing } = this.previousState;
+    return this.x !== x || this.y !== y || this.lastMovedFacing !== facing;
+  }
+
   getDetectionTileRadius(room: Room) {
     if (this.mimicTarget == null) {
       return Infinity;
     } else {
-      return calcDetectTileRadius(room, this.x, this.y, this.mimicTarget);
+      return [100, 6, 2, 0.75][calcMimicTier(room, this)];
     }
   }
 
