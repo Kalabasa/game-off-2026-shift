@@ -46,7 +46,12 @@ export class Player extends Entity {
   private mimicTarget: number | undefined;
   private cooldown = 0;
   private lastMovedFacing = Facing.East;
-  private previousState = { x: 0, y: 0, facing: Facing.East };
+  private previousState = {
+    x: 0,
+    y: 0,
+    mimicFacing: undefined as Facing | undefined,
+    cooldown: 0,
+  };
   private eating:
     | {
         startX: number;
@@ -57,7 +62,12 @@ export class Player extends Entity {
     | undefined;
 
   update(room: Room) {
-    this.previousState = { x: this.x, y: this.y, facing: this.lastMovedFacing };
+    this.previousState = {
+      x: this.x,
+      y: this.y,
+      mimicFacing: this.mimicTarget == null ? undefined : this.getMimicFacing(),
+      cooldown: this.cooldown,
+    };
     if (this.cooldown > 0) this.cooldown--;
 
     const facingPressed = Input.getFacingJustPressed();
@@ -132,8 +142,14 @@ export class Player extends Entity {
   }
 
   isMoving() {
-    const { x, y, facing } = this.previousState;
-    return this.x !== x || this.y !== y || this.lastMovedFacing !== facing;
+    const { x, y, mimicFacing, cooldown } = this.previousState;
+    const hasFired = this.cooldown > cooldown;
+    return (
+      this.x !== x ||
+      this.y !== y ||
+      this.getMimicFacing() !== mimicFacing ||
+      hasFired
+    );
   }
 
   getDetectionTileRadius(room: Room) {
