@@ -100,10 +100,22 @@ export class Hud {
     if (Input.getFacingJustPressed() == null) return;
 
     const slot = getSlotInDirection();
-    if (slot != null && menu.mimicMemory[slot] != null) {
-      this.selectedSlot = slot;
-    }
+    if (slot == null) return;
+
+    const nearestSlot = findNearestFilledSlot(slot, menu.mimicMemory);
+    if (nearestSlot != null) this.selectedSlot = nearestSlot;
   }
+}
+
+function findNearestFilledSlot(
+  slot: number,
+  mimicMemory: readonly (number | undefined)[],
+): number | undefined {
+  for (const slotOffset of [0, 1, -1, 2, -2]) {
+    const neighbor = (slot + slotOffset + 8) % 8;
+    if (mimicMemory[neighbor] != null) return neighbor;
+  }
+  return undefined;
 }
 
 function getSlotInDirection(): number | undefined {
