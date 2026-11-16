@@ -60,7 +60,7 @@ class InRange implements Rule {
       .filter(
         (tileCenter) =>
           this.tagNames.some((tagName) =>
-            hasTagOrWall(room, tileCenter, tagName),
+            checkTile(room, tileCenter, tagName),
           ) &&
           getTileGap(room, x, y, tileCenter) <= this.tileRange &&
           isInDirections(
@@ -90,23 +90,18 @@ class MovingIs implements Rule {
   }
 }
 
-class NotFacingOpaque implements Rule {
-  passes(room: Room, player: Player) {
-    const { forwardX, forwardY } = getForwardVector(player.getMimicFacing());
-    return !room.isOpaque(
-      player.x + forwardX * room.tileSize,
-      player.y + forwardY * room.tileSize,
-    );
-  }
-}
-
 const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
   [TileTagName.DeskChair]: [
     [
       new RoomWithAnyOf([TileTagName.DeskChair, TileTagName.Desk]),
       new MovingIs(false),
     ],
-    [new InRange([TileTagName.Desk], 0.25), new NotFacingOpaque()],
+    [
+      new InRange([TileTagName.Desk], 0.25),
+      new InRange([TileTagName.Desk, TileTagName.Transparent], 0.25, {
+        directionsFromMimic: ["frontStraight"],
+      }),
+    ],
     [
       new InRange([TileTagName.Desk], 0.25, {
         directionsFromMimic: ["frontStraight"],
@@ -119,7 +114,12 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       new RoomWithAnyOf([TileTagName.DiningChair, TileTagName.Table]),
       new MovingIs(false),
     ],
-    [new InRange([TileTagName.Table], 0.25), new NotFacingOpaque()],
+    [
+      new InRange([TileTagName.Table], 0.25),
+      new InRange([TileTagName.Transparent], 0.25, {
+        directionsFromMimic: ["frontStraight"],
+      }),
+    ],
     [
       new InRange([TileTagName.Table], 0.25, {
         directionsFromMimic: ["frontStraight"],
@@ -131,7 +131,12 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       new RoomWithAnyOf([TileTagName.Foldable, TileTagName.Table]),
       new MovingIs(false),
     ],
-    [new InRange([TileTagName.Table], 0.25), new NotFacingOpaque()],
+    [
+      new InRange([TileTagName.Table], 0.25),
+      new InRange([TileTagName.Transparent], 0.25, {
+        directionsFromMimic: ["frontStraight"],
+      }),
+    ],
     [
       new InRange([TileTagName.Table], 0.25, {
         directionsFromMimic: ["frontStraight"],
@@ -183,20 +188,30 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
         directionsFromMimic: ["front"],
         directionsFromTile: ["front"],
       }),
-      new NotFacingOpaque(),
+      new InRange([TileTagName.Transparent], 0.25, {
+        directionsFromMimic: ["frontStraight"],
+      }),
     ],
     [],
   ],
   [TileTagName.Suit]: [[]],
 };
 
-function hasTagOrWall(
+function checkTile(
   room: Room,
   tileCenter: { x: number; y: number },
   tagName: TileTagName,
 ) {
   if (tagName === TileTagName.Wall)
     return room.isWall(tileCenter.x, tileCenter.y);
+  if (tagName === TileTagName.Floor)
+    return room.isFloor(tileCenter.x, tileCenter.y);
+  if (tagName === TileTagName.Transparent)
+    return room.isTransparent(tileCenter.x, tileCenter.y);
+  if (tagName === TileTagName.Walkable)
+    return room.isWalkable(tileCenter.x, tileCenter.y);
+  if (tagName.startsWith(TileTagName.Facing))
+    throw new Error(`Tag ${tagName} not supported`);
   return room.hasTag(tileCenter.x, tileCenter.y, tagName);
 }
 
@@ -232,7 +247,9 @@ function isInDirection(
   dx: number,
   dy: number,
 ): boolean {
-  const { forwardX, forwardY } = getForwardVector(facing);
+  const angle = (facing * Math.PI) / 2;
+  const forwardX = Math.round(Math.cos(angle));
+  const forwardY = Math.round(Math.sin(angle));
   const forward = dx * forwardX + dy * forwardY;
   const sideways = Math.abs(dy * forwardX - dx * forwardY);
   const halfTile = room.tileSize * 0.5;
@@ -249,12 +266,4 @@ function isInDirection(
     case "backStraight":
       return sideways <= halfTile && forward < 0;
   }
-}
-
-function getForwardVector(facing: Facing) {
-  const angle = (facing * Math.PI) / 2;
-  return {
-    forwardX: Math.round(Math.cos(angle)),
-    forwardY: Math.round(Math.sin(angle)),
-  };
 }

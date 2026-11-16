@@ -270,11 +270,11 @@ export class Room {
     return this.facings[this.getTileIndex(x, y)!];
   }
 
-  isOpaque(x: number, y: number): boolean {
+  isTransparent(x: number, y: number): boolean {
     if (this.getTileIdAt(x, y) !== -1) {
-      return this.hasTag(x, y, TileTagName.Opaque);
+      return this.hasTag(x, y, TileTagName.Transparent);
     }
-    return this.getLayoutValueAt(x, y) === LayoutValue.Wall;
+    return this.getLayoutValueAt(x, y) !== LayoutValue.Wall;
   }
 
   isMimicTarget(x: number, y: number): boolean {
@@ -303,6 +303,10 @@ export class Room {
 
   isWall(x: number, y: number): boolean {
     return this.getLayoutValueAt(x, y) === LayoutValue.Wall;
+  }
+
+  isFloor(x: number, y: number): boolean {
+    return this.getLayoutValueAt(x, y) === LayoutValue.Floor;
   }
 
   private getLayoutValueAt(x: number, y: number): number {

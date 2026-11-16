@@ -40,7 +40,7 @@ export enum TileTagName {
   Facing = "Facing",
   MimicTarget = "MimicTarget",
   Walkable = "Walkable",
-  Opaque = "Opaque",
+  Transparent = "Transparent",
   Tripwire = "Tripwire",
   StairUp = "StairUp",
   StairDown = "StairDown",

@@ -174,7 +174,7 @@ export class Enemy extends Entity {
     const mrpas = new Mrpas(
       room.level.pxWid / cellSize,
       room.level.pxHei / cellSize,
-      (cx, cy) => !room.isOpaque((cx + 0.5) * cellSize, (cy + 0.5) * cellSize),
+      (cx, cy) => room.isTransparent((cx + 0.5) * cellSize, (cy + 0.5) * cellSize),
     );
     this.los = [];
     mrpas.compute(
