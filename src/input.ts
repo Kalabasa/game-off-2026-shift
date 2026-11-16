@@ -1,3 +1,5 @@
+import { Facing } from "./constants";
+
 const KEYS = {
   left: ["ArrowLeft", "KeyA"],
   right: ["ArrowRight", "KeyD"],
@@ -57,6 +59,12 @@ export const Input = {
     }
     return { x, y };
   },
-};
 
-export type Direction = "left" | "right" | "up" | "down";
+  getFacingJustPressed(): Facing | undefined {
+    if (Input.Down.isJustPressed) return Facing.South;
+    if (Input.Up.isJustPressed) return Facing.North;
+    if (Input.Right.isJustPressed) return Facing.East;
+    if (Input.Left.isJustPressed) return Facing.West;
+    return undefined;
+  },
+};

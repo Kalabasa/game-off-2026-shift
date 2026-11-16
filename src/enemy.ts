@@ -202,8 +202,9 @@ export class Enemy extends Entity {
     if (
       tileDx * tileDx + tileDy * tileDy >=
       VIEW_TILE_RADIUS * VIEW_TILE_RADIUS
-    )
+    ) {
       return false;
+    }
     if (
       tileDx * Math.cos(this.faceAngle) + tileDy * Math.sin(this.faceAngle) <
       0
