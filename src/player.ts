@@ -156,7 +156,7 @@ export class Player extends Entity {
     if (this.mimicTarget == null) {
       return Infinity;
     } else {
-      return [100, 6, 2, 0.75][calcMimicTier(room, this)];
+      return [100, 6.25, 3.25, 0.75][calcMimicTier(room, this)];
     }
   }
 
