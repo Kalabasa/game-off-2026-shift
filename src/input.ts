@@ -4,6 +4,7 @@ const KEYS = {
   up: ["ArrowUp", "KeyW"],
   down: ["ArrowDown", "KeyS"],
   mimic: ["Space"],
+  eat: ["KeyE"],
 };
 
 type Action = keyof typeof KEYS;

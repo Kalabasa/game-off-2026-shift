@@ -212,6 +212,14 @@ export class Room {
     return this.getCenterByTile(tx, ty);
   }
 
+  getTileCenterInFront(x: number, y: number, facing: Facing) {
+    const angle = (facing * Math.PI) / 2;
+    return this.getTileCenter(
+      x + Math.round(Math.cos(angle)) * this.tileSize,
+      y + Math.round(Math.sin(angle)) * this.tileSize,
+    );
+  }
+
   getTileCentersInRect(left: number, top: number, width: number, height: number) {
     const s = this.tileSize;
     const centers: { x: number; y: number }[] = [];

@@ -10,6 +10,7 @@ import { findTileIdWithFacing, getTileTexture, hasTileTag, type Room } from "./r
 
 export const PLAYER_SIZE = 10;
 export const PLAYER_SPEED = 1.1;
+const EAT_DURATION = 60;
 
 export class Player extends Entity {
   readonly view = new Container();
@@ -30,6 +31,7 @@ export class Player extends Entity {
   private mimicTarget: number | undefined;
   private cooldown = 0;
   private lastMovedFacing = Facing.East;
+  private eating: { startX: number; startY: number; tileCenter: { x: number; y: number }; frames: number } | undefined;
 
   update(room: Room) {
     if (this.eatenMimicTarget !== undefined) {
@@ -42,7 +44,14 @@ export class Player extends Entity {
     }
     if (this.cooldown > 0) this.cooldown--;
     const directionPressed = consumeDirectionPress();
+    const isTurned = directionPressed !== undefined && getFacing(directionPressed) !== this.lastMovedFacing;
     if (directionPressed) this.lastMovedFacing = getFacing(directionPressed);
+    if (this.eating && (!isHeld("eat") || isTurned)) this.stopEating();
+    if ((consumePress("eat") || (isTurned && isHeld("eat"))) && !this.isMimicking()) this.startEating(room);
+    if (this.eating) {
+      this.updateEating(room);
+      return;
+    }
     if (consumePress("mimic")) {
       this.pressMimic();
     } else if (directionPressed && this.mimicTarget !== undefined) {
@@ -55,7 +64,6 @@ export class Player extends Entity {
     if (this.mimicTarget !== undefined && !canMove(this.mimicTarget)) return;
     const d = getDirection();
     this.move(room, d.x * PLAYER_SPEED, d.y * PLAYER_SPEED);
-    if (!this.isMimicking()) this.eatMimicTarget(room, d.x * PLAYER_SPEED, d.y * PLAYER_SPEED);
   }
 
   render(room: Room) {
@@ -145,12 +153,29 @@ export class Player extends Entity {
     if (this.mimicMemory[slot] !== undefined) this.selectedSlot = slot;
   }
 
-  private eatMimicTarget(room: Room, dx: number, dy: number) {
-    if (dx === 0 && dy === 0) return;
-    const tileCenter = room
-      .getTileCentersInRect(this.x - this.width / 2 + dx, this.y - this.height / 2 + dy, this.width, this.height)
-      .find((c) => room.isMimicTarget(c.x, c.y));
-    if (!tileCenter) return;
+  private startEating(room: Room) {
+    const tileCenter = room.getTileCenterInFront(this.x, this.y, this.lastMovedFacing);
+    if (!room.isMimicTarget(tileCenter.x, tileCenter.y)) return;
+    this.eating = { startX: this.x, startY: this.y, tileCenter, frames: 0 };
+  }
+
+  private updateEating(room: Room) {
+    const { startX, startY, tileCenter } = this.eating!;
+    const progress = ++this.eating!.frames / EAT_DURATION;
+    this.x = startX + (tileCenter.x - startX) * progress;
+    this.y = startY + (tileCenter.y - startY) * progress;
+    if (progress < 1) return;
+    this.eating = undefined;
+    this.eatMimicTarget(room, tileCenter);
+  }
+
+  private stopEating() {
+    this.x = this.eating!.startX;
+    this.y = this.eating!.startY;
+    this.eating = undefined;
+  }
+
+  private eatMimicTarget(room: Room, tileCenter: { x: number; y: number }) {
     const mimicTarget = findTileIdWithFacing(room.getTileIdAt(tileCenter.x, tileCenter.y), room.getFacingAt(tileCenter.x, tileCenter.y));
     const isInMemory = this.mimicMemory.some(
       (t) => t !== undefined && findTileIdWithFacing(t, Facing.East) === findTileIdWithFacing(mimicTarget, Facing.East),

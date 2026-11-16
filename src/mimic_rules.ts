@@ -10,7 +10,7 @@ type PlacementRule = (
 
 const placementRules: Partial<Record<TileTagName, PlacementRule>> = {
   [TileTagName.DeskChair]: (room, x, y, facing) => {
-    const front = getTileCenterInFront(room, x, y, facing);
+    const front = room.getTileCenterInFront(x, y, facing);
     const hasDeskPair =
       room.hasTag(front.x, front.y, TileTagName.Desk) &&
       room.getFacingAt(front.x, front.y) === (facing + 2) % 4;
@@ -65,12 +65,4 @@ function getTileDistToNearestTile(
     }
   }
   return nearestTileDist <= maxTileDist ? nearestTileDist : Infinity;
-}
-
-function getTileCenterInFront(room: Room, x: number, y: number, facing: Facing) {
-  const angle = (facing * Math.PI) / 2;
-  return room.getTileCenter(
-    x + Math.round(Math.cos(angle)) * room.tileSize,
-    y + Math.round(Math.sin(angle)) * room.tileSize,
-  );
 }
