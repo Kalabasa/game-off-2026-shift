@@ -5,61 +5,49 @@ import type { Player } from "./player";
 import { hasTileTag, type Room } from "./room";
 
 export class Tripwires {
-  private readonly sprites = new Map<number, Container>();
-  private disabled = new Set<number>();
+  private disabled = new Set<Container>();
   private active = false;
 
-  constructor(room: Room) {
-    for (let cy = 0; cy < room.rows; cy++) {
-      for (let cx = 0; cx < room.cols; cx++) {
-        if (!room.isTripwire(cx, cy)) continue;
-        const sprite = room.findFurnitureSprite(cx, cy);
-        if (sprite) this.sprites.set(cy * room.cols + cx, sprite);
-      }
-    }
-  }
+  constructor(private readonly sprites: Container[]) {}
 
   update(room: Room, player: Player) {
     this.disabled = findDisabledTripwires(room, player);
-    const cx = Math.floor(player.x / room.gridSize);
-    const cy = Math.floor(player.y / room.gridSize);
-    const active = room.isTripwire(cx, cy) && !this.disabled.has(cy * room.cols + cx);
+    const sprite = room.findFurnitureSprite(player.x, player.y);
+    const active = !!sprite && room.isTripwire(player.x, player.y) && !this.disabled.has(sprite);
     if (active && !this.active) room.field.collapse(player.x, player.y);
     this.active = active;
   }
 
   render() {
-    for (const [i, sprite] of this.sprites) {
-      sprite.visible = !this.disabled.has(i);
+    for (const sprite of this.sprites) {
+      sprite.visible = !this.disabled.has(sprite);
     }
   }
 }
 
 function findDisabledTripwires(room: Room, player: Player) {
-  const disabled = new Set<number>();
+  const disabled = new Set<Container>();
   const entities: Entity[] = [...room.enemies];
   const mimicTarget = player.getMimicTarget();
   if (mimicTarget !== undefined && hasTileTag(mimicTarget, TileTagName.Suit)) entities.push(player);
-  const s = room.gridSize;
-  const queue: [number, number][] = [];
+  const s = room.tileSize;
+  const queue: { x: number; y: number }[] = [];
   for (const entity of entities) {
-    const tx = Math.floor(entity.x / s);
-    const ty = Math.floor(entity.y / s);
-    for (let cy = ty - 1; cy <= ty + 1; cy++) {
-      for (let cx = tx - 1; cx <= tx + 1; cx++) {
-        const center = room.getTileCenter(cx, cy);
+    for (let tileDy = -1; tileDy <= 1; tileDy++) {
+      for (let tileDx = -1; tileDx <= 1; tileDx++) {
+        const center = room.getTileCenter(entity.x + tileDx * s, entity.y + tileDy * s);
         if (Math.hypot(center.x - entity.x, center.y - entity.y) <= s) {
-          queue.push([cx, cy]);
+          queue.push(center);
         }
       }
     }
   }
   while (queue.length) {
-    const [cx, cy] = queue.pop()!;
-    const i = cy * room.cols + cx;
-    if (disabled.has(i) || !room.isTripwire(cx, cy)) continue;
-    disabled.add(i);
-    queue.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+    const { x, y } = queue.pop()!;
+    const sprite = room.findFurnitureSprite(x, y);
+    if (!sprite || disabled.has(sprite) || !room.isTripwire(x, y)) continue;
+    disabled.add(sprite);
+    queue.push({ x: x + s, y }, { x: x - s, y }, { x, y: y + s }, { x, y: y - s });
   }
   return disabled;
 }

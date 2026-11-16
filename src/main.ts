@@ -2,7 +2,7 @@ import { Application, Container } from "pixi.js";
 import { EntityName, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Hud } from "./hud";
-import { findEntity, findLevelAt, project } from "./ldtk";
+import { findEntity, findLevelAt } from "./ldtk";
 import { Player, PLAYER_SIZE } from "./player";
 import { findMimicTargetWithTag, Room } from "./room";
 
@@ -15,8 +15,8 @@ app.stage.addChild(screen);
 
 const start = findEntity(EntityName.Player);
 const player = new Player(
-  (start.entity.__grid[0] + 0.5) * project.defaultGridSize,
-  (start.entity.__grid[1] + 0.5) * project.defaultGridSize,
+  start.entity.px[0],
+  start.entity.px[1],
   (start.entity.fieldInstances.find((f) => f.__identifier === PlayerFieldName.Memory)!.__value as string[]).map(
     findMimicTargetWithTag,
   ),
@@ -66,10 +66,7 @@ function checkExit() {
   room.view.destroy({ children: true });
   room = new Room(next, player);
   if (depth !== worldDepth) {
-    const center = room.getTileCenter(
-      Math.floor(player.x / room.gridSize),
-      Math.floor(player.y / room.gridSize),
-    );
+    const center = room.getTileCenter(player.x, player.y);
     player.x = center.x;
     player.y = center.y;
   }
@@ -78,11 +75,10 @@ function checkExit() {
 }
 
 function getDepthChange() {
-  const cx = Math.floor(player.x / room.gridSize);
-  const cy = Math.floor(player.y / room.gridSize);
+  const { x, y } = player;
   let depthChange = 0;
-  if (room.hasTag(cx, cy, TileTagName.StairUp)) depthChange = 1;
-  if (room.hasTag(cx, cy, TileTagName.StairDown) || room.hasTag(cx, cy, TileTagName.HoleDown)) depthChange = -1;
+  if (room.hasTag(x, y, TileTagName.StairUp)) depthChange = 1;
+  if (room.hasTag(x, y, TileTagName.StairDown) || room.hasTag(x, y, TileTagName.HoleDown)) depthChange = -1;
   const isEntering = depthChange !== 0 && lastDepthChange === 0;
   lastDepthChange = depthChange;
   return isEntering ? depthChange : 0;

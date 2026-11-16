@@ -4,7 +4,7 @@ import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
 import { getEntityTexture } from "./ldtk";
 import { consumeDirectionPress, consumePress, getDirection, isHeld, type Direction } from "./input";
-import { calcDetectRadius, canMove } from "./mimic_rules";
+import { calcDetectTileRadius, canMove } from "./mimic_rules";
 import { Projectile } from "./projectile";
 import { findTileIdWithFacing, getTileTexture, hasTileTag, type Room } from "./room";
 
@@ -64,10 +64,10 @@ export class Player extends Entity {
     this.mimicSprite.visible = this.mimicTarget !== undefined;
     if (this.mimicTarget !== undefined) {
       this.mimicSprite.texture = getTileTexture(this.mimicTarget);
-      const radius = this.getDetectionRadius(room);
-      debugOverlay.circle(this.x, this.y, radius * room.gridSize, {
-        label: `detection radius ${radius}`,
-        color: radius === 1 ? "#40FF40" : "#FF4040",
+      const tileRadius = this.getDetectionTileRadius(room);
+      debugOverlay.circle(this.x, this.y, tileRadius * room.tileSize, {
+        label: `detection radius ${tileRadius}`,
+        color: tileRadius === 1 ? "#40FF40" : "#FF4040",
       });
     }
   }
@@ -80,14 +80,9 @@ export class Player extends Entity {
     return this.mimicTarget;
   }
 
-  getDetectionRadius(room: Room) {
+  getDetectionTileRadius(room: Room) {
     if (this.mimicTarget === undefined) return Infinity;
-    return calcDetectRadius(
-      room,
-      Math.floor(this.x / room.gridSize),
-      Math.floor(this.y / room.gridSize),
-      this.mimicTarget,
-    );
+    return calcDetectTileRadius(room, this.x, this.y, this.mimicTarget);
   }
 
   isRadialMenuOpen() {
@@ -102,17 +97,17 @@ export class Player extends Entity {
     return this.selectedSlot;
   }
 
-  protected override canWalk(room: Room, cx: number, cy: number): boolean {
+  protected override canWalk(room: Room, x: number, y: number): boolean {
     if (this.mimicTarget === undefined || !hasTileTag(this.mimicTarget, TileTagName.Foldable)) {
-      return super.canWalk(room, cx, cy);
+      return super.canWalk(room, x, y);
     }
-    if (room.hasTag(cx, cy, TileTagName.Tunnel)) return true;
-    if (room.hasTag(cx, cy, TileTagName.TunnelExit)) {
-      return this.getCellsAt(room, this.x - this.width / 2, this.y - this.height / 2).some(
-        (c) => (c.cx === cx && c.cy === cy) || room.hasTag(c.cx, c.cy, TileTagName.Tunnel),
-      );
+    if (room.hasTag(x, y, TileTagName.Tunnel)) return true;
+    if (room.hasTag(x, y, TileTagName.TunnelExit)) {
+      return room
+        .getTileCentersInRect(this.x - this.width / 2, this.y - this.height / 2, this.width, this.height)
+        .some((c) => (c.x === x && c.y === y) || room.hasTag(c.x, c.y, TileTagName.Tunnel));
     }
-    return super.canWalk(room, cx, cy);
+    return super.canWalk(room, x, y);
   }
 
   private pressMimic() {
@@ -130,10 +125,7 @@ export class Player extends Entity {
     this.radialMenuOpen = false;
     if (this.selectedSlot === undefined) return;
     this.mimicTarget = findTileIdWithFacing(this.mimicMemory[this.selectedSlot]!, this.lastMovedFacing);
-    const center = room.getTileCenter(
-      Math.floor(this.x / room.gridSize),
-      Math.floor(this.y / room.gridSize),
-    );
+    const center = room.getTileCenter(this.x, this.y);
     this.x = center.x;
     this.y = center.y;
   }
@@ -155,15 +147,15 @@ export class Player extends Entity {
 
   private eatMimicTarget(room: Room, dx: number, dy: number) {
     if (dx === 0 && dy === 0) return;
-    const cell = this.getCellsAt(room, this.x - this.width / 2 + dx, this.y - this.height / 2 + dy).find((c) =>
-      room.isMimicTarget(c.cx, c.cy),
-    );
-    if (!cell) return;
-    const mimicTarget = findTileIdWithFacing(room.getTileIdAt(cell.cx, cell.cy), room.getFacingAt(cell.cx, cell.cy));
+    const tileCenter = room
+      .getTileCentersInRect(this.x - this.width / 2 + dx, this.y - this.height / 2 + dy, this.width, this.height)
+      .find((c) => room.isMimicTarget(c.x, c.y));
+    if (!tileCenter) return;
+    const mimicTarget = findTileIdWithFacing(room.getTileIdAt(tileCenter.x, tileCenter.y), room.getFacingAt(tileCenter.x, tileCenter.y));
     const isInMemory = this.mimicMemory.some(
       (t) => t !== undefined && findTileIdWithFacing(t, Facing.East) === findTileIdWithFacing(mimicTarget, Facing.East),
     );
-    room.removeTile(cell.cx, cell.cy);
+    room.removeTile(tileCenter.x, tileCenter.y);
     if (isInMemory) return;
     const emptySlots = [...this.mimicMemory.keys()].filter((i) => this.mimicMemory[i] === undefined);
     if (emptySlots.length === 0) {

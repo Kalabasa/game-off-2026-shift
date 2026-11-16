@@ -18,12 +18,7 @@ export class Projectile {
   update(room: Room): boolean {
     const nx = this.x + this.dx;
     const ny = this.y + this.dy;
-    if (
-      !room.isWalkable(
-        Math.floor(nx / room.gridSize),
-        Math.floor(ny / room.gridSize),
-      )
-    ) {
+    if (!room.isWalkable(nx, ny)) {
       room.field.add(this.x, this.y, 0.05);
       return true;
     }

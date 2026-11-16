@@ -17,6 +17,10 @@ import type { Projectile } from "./projectile";
 import { Tripwires } from "./tripwire";
 import { drawVision } from "./vision";
 
+const finder = new PF.BiAStarFinder({
+  diagonalMovement: PF.DiagonalMovement.OnlyWhenNoObstacles,
+});
+
 const tilesDef = project.defs.layers.find(
   (l) => l.identifier === LayerName.Furniture,
 )!;
@@ -80,14 +84,14 @@ export function findTileIdWithFacing(tileId: number, facing: Facing): number {
 
 export class Room {
   readonly view = new Container();
-  readonly gridSize: number;
-  readonly cols: number;
-  readonly rows: number;
+  readonly tileSize: number;
   readonly enemies: Enemy[] = [];
   readonly projectiles: Projectile[] = [];
   readonly field: PotentialField;
   readonly tripwires: Tripwires;
-  readonly pathfindingGrid: PF.Grid;
+  private readonly cols: number;
+  private readonly rows: number;
+  private readonly pathfindingGrid: PF.Grid;
   private readonly facings: Facing[];
   private readonly tileIds: number[];
   private readonly layoutValues: number[];
@@ -102,14 +106,14 @@ export class Room {
     const layers = level.layerInstances ?? [];
     const grid = layers.find((l) => l.__identifier === LayerName.Layout)!;
     const furniture = layers.find((l) => l.__identifier === LayerName.Furniture)!;
-    this.gridSize = grid.__gridSize;
+    this.tileSize = grid.__gridSize;
     this.cols = grid.__cWid;
     this.rows = grid.__cHei;
     this.facings = new Array(this.cols * this.rows).fill(Facing.East);
     this.tileIds = new Array(this.cols * this.rows).fill(-1);
     this.layoutValues = grid.intGridCsv;
     for (const t of furniture.gridTiles) {
-      const i = (t.px[1] / this.gridSize) * this.cols + t.px[0] / this.gridSize;
+      const i = this.getTileIndex(t.px[0], t.px[1])!;
       this.facings[i] = flipFacing(facingsByTileId.get(t.t) ?? Facing.East, t.f);
       this.tileIds[i] = t.t;
     }
@@ -118,39 +122,33 @@ export class Room {
     for (const layer of layers) {
       for (const e of layer.entityInstances) {
         if (e.__identifier !== EntityName.Enemy) continue;
-        const center = this.getTileCenter(e.__grid[0], e.__grid[1]);
+        const center = { x: e.px[0], y: e.px[1] };
 
         const patrol = (
           e.fieldInstances.find(
             (f) => f.__identifier === EnemyFieldName.Patrol,
           )!.__value as { cx: number; cy: number }[]
-        ).concat();
+        ).map(({ cx: tx, cy: ty }) => this.getCenterByTile(tx, ty));
 
-        let facingPoints = (
+        let facing = (
           e.fieldInstances.find(
             (f) => f.__identifier === EnemyFieldName.Facing,
           )!.__value as { cx: number; cy: number }[]
-        ).concat();
+        ).map(({ cx: tx, cy: ty }) => this.getCenterByTile(tx, ty));
 
         const hasPatrol = patrol.length > 0;
 
-        patrol.push({ cx: e.__grid[0], cy: e.__grid[1] });
+        patrol.push(center);
 
-        if (!facingPoints.length) {
-          facingPoints = hasPatrol
+        if (!facing.length) {
+          facing = hasPatrol
             ? [...patrol]
-            : [{ cx: (this.cols - 1) / 2, cy: (this.rows - 1) / 2 }];
+            : [{ x: level.pxWid / 2, y: level.pxHei / 2 }];
         }
 
         if (hasPatrol) {
-          facingPoints = facingPoints
-            .slice(-1)
-            .concat(facingPoints.slice(0, -1));
+          facing = facing.slice(-1).concat(facing.slice(0, -1));
         }
-
-        const facing = facingPoints.map(({ cx, cy }) =>
-          this.getTileCenter(cx, cy),
-        );
 
         this.enemies.push(
           new Enemy(
@@ -167,13 +165,15 @@ export class Room {
     }
     this.field = new PotentialField(this);
     this.furnitureView = this.drawTiles(furniture);
-    this.tripwires = new Tripwires(this);
+    this.tripwires = new Tripwires(
+      this.furnitureView.children.filter((sprite) => this.isTripwire(sprite.x, sprite.y)),
+    );
 
     this.view.addChild(
       this.drawTiles(
         grid,
         grid.autoLayerTiles.filter(
-          (t) => !isWall(grid, t.px[0] / this.gridSize, t.px[1] / this.gridSize),
+          (t) => !isWall(grid, t.px[0] / this.tileSize, t.px[1] / this.tileSize),
         ),
       ),
       drawWalls(grid),
@@ -207,75 +207,113 @@ export class Room {
     }
   }
 
-  getTileIdAt(cx: number, cy: number): number {
-    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return -1;
-    return this.tileIds[cy * this.cols + cx];
+  getTileCenter(x: number, y: number) {
+    const { tx, ty } = this.getTile(x, y);
+    return this.getCenterByTile(tx, ty);
   }
 
-  removeTile(cx: number, cy: number) {
-    this.tileIds[cy * this.cols + cx] = -1;
-    this.findFurnitureSprite(cx, cy)?.destroy();
-    const walkable = this.isWalkable(cx, cy);
-    this.pathfindingGrid.setWalkableAt(cx, cy, walkable);
-    this.field.setWalkableAt(cx, cy, walkable);
+  getTileCentersInRect(left: number, top: number, width: number, height: number) {
+    const s = this.tileSize;
+    const centers: { x: number; y: number }[] = [];
+    for (let ty = Math.floor(top / s); ty <= Math.floor((top + height - 1e-6) / s); ty++) {
+      for (let tx = Math.floor(left / s); tx <= Math.floor((left + width - 1e-6) / s); tx++) {
+        centers.push(this.getCenterByTile(tx, ty));
+      }
+    }
+    return centers;
   }
 
-  findFurnitureSprite(cx: number, cy: number) {
-    const center = this.getTileCenter(cx, cy);
+  findPath(fromX: number, fromY: number, toX: number, toY: number) {
+    const from = this.getTile(fromX, fromY);
+    const to = this.getTile(toX, toY);
+    if (from.tx === to.tx && from.ty === to.ty) return [];
+    return finder
+      .findPath(from.tx, from.ty, to.tx, to.ty, this.pathfindingGrid.clone())
+      .slice(1)
+      .map(([tx, ty]) => this.getCenterByTile(tx, ty));
+  }
+
+  getTileIdAt(x: number, y: number): number {
+    const i = this.getTileIndex(x, y);
+    return i === undefined ? -1 : this.tileIds[i];
+  }
+
+  removeTile(x: number, y: number) {
+    this.tileIds[this.getTileIndex(x, y)!] = -1;
+    this.findFurnitureSprite(x, y)?.destroy();
+    const { tx, ty } = this.getTile(x, y);
+    const walkable = this.isWalkable(x, y);
+    this.pathfindingGrid.setWalkableAt(tx, ty, walkable);
+    this.field.setWalkableAt(x, y, walkable);
+  }
+
+  findFurnitureSprite(x: number, y: number) {
+    const center = this.getTileCenter(x, y);
     return this.furnitureView.children.find(
       (sprite) => sprite.x === center.x && sprite.y === center.y,
     );
   }
 
-  getFacingAt(cx: number, cy: number): Facing {
-    return this.facings[cy * this.cols + cx];
+  getFacingAt(x: number, y: number): Facing {
+    return this.facings[this.getTileIndex(x, y)!];
   }
 
-  getTileCenter(tx: number, ty: number) {
-    return { x: (tx + 0.5) * this.gridSize, y: (ty + 0.5) * this.gridSize };
-  }
-
-  isOpaque(cx: number, cy: number): boolean {
-    if (this.getTileIdAt(cx, cy) !== -1) {
-      return this.hasTag(cx, cy, TileTagName.Opaque);
+  isOpaque(x: number, y: number): boolean {
+    if (this.getTileIdAt(x, y) !== -1) {
+      return this.hasTag(x, y, TileTagName.Opaque);
     }
-    return this.getLayoutValueAt(cx, cy) === LayoutValue.Wall;
+    return this.getLayoutValueAt(x, y) === LayoutValue.Wall;
   }
 
-  isMimicTarget(cx: number, cy: number): boolean {
-    return this.hasTag(cx, cy, TileTagName.MimicTarget);
+  isMimicTarget(x: number, y: number): boolean {
+    return this.hasTag(x, y, TileTagName.MimicTarget);
   }
 
-  isTripwire(cx: number, cy: number): boolean {
-    return this.hasTag(cx, cy, TileTagName.Tripwire);
+  isTripwire(x: number, y: number): boolean {
+    return this.hasTag(x, y, TileTagName.Tripwire);
   }
 
-  isWalkable(cx: number, cy: number): boolean {
-    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return true;
-    if (this.getTileIdAt(cx, cy) !== -1) {
-      return this.hasTag(cx, cy, TileTagName.Walkable);
+  isWalkable(x: number, y: number): boolean {
+    if (this.getTileIndex(x, y) === undefined) return true;
+    if (this.getTileIdAt(x, y) !== -1) {
+      return this.hasTag(x, y, TileTagName.Walkable);
     }
-    return this.getLayoutValueAt(cx, cy) === LayoutValue.Floor;
+    return this.getLayoutValueAt(x, y) === LayoutValue.Floor;
   }
 
-  private getLayoutValueAt(cx: number, cy: number): number {
-    if (cx < 0 || cy < 0 || cx >= this.cols || cy >= this.rows) return 0;
-    return this.layoutValues[cy * this.cols + cx];
+  hasTag(x: number, y: number, tagName: TileTagName): boolean {
+    return hasTileTag(this.getTileIdAt(x, y), tagName);
   }
 
-  hasTag(cx: number, cy: number, tagName: TileTagName): boolean {
-    return hasTileTag(this.getTileIdAt(cx, cy), tagName);
+  private getLayoutValueAt(x: number, y: number): number {
+    const i = this.getTileIndex(x, y);
+    return i === undefined ? 0 : this.layoutValues[i];
   }
 
   private createPathfindingGrid(): PF.Grid {
     const grid = new PF.Grid(this.cols, this.rows);
-    for (let y = 0; y < this.rows; y++) {
-      for (let x = 0; x < this.cols; x++)
-        grid.setWalkableAt(x, y, this.isWalkable(x, y));
+    for (let ty = 0; ty < this.rows; ty++) {
+      for (let tx = 0; tx < this.cols; tx++) {
+        const center = this.getCenterByTile(tx, ty);
+        grid.setWalkableAt(tx, ty, this.isWalkable(center.x, center.y));
+      }
     }
     return grid;
   }
 
+  private getTileIndex(x: number, y: number): number | undefined {
+    const { tx, ty } = this.getTile(x, y);
+    if (tx < 0 || ty < 0 || tx >= this.cols || ty >= this.rows) return undefined;
+    return ty * this.cols + tx;
+  }
+
+  private getTile(x: number, y: number) {
+    return { tx: Math.floor(x / this.tileSize), ty: Math.floor(y / this.tileSize) };
+  }
+
+  private getCenterByTile(tx: number, ty: number) {
+    return { x: (tx + 0.5) * this.tileSize, y: (ty + 0.5) * this.tileSize };
+  }
 
   private drawTiles(
     layer: LayerInstance,
@@ -310,17 +348,17 @@ export class Room {
 function drawWalls(layer: LayerInstance) {
   const s = layer.__gridSize;
   const view = new Container();
-  for (let cy = 0; cy < layer.__cHei; cy++) {
-    for (let cx = 0; cx < layer.__cWid; cx++) {
-      if (!isWall(layer, cx, cy)) continue;
+  for (let ty = 0; ty < layer.__cHei; ty++) {
+    for (let tx = 0; tx < layer.__cWid; tx++) {
+      if (!isWall(layer, tx, ty)) continue;
       for (const sx of [-1, 1]) {
         for (const sy of [-1, 1]) {
           const rect = getTileRect(
             tileset,
             getWallTileId(
-              isWall(layer, cx + sx, cy),
-              isWall(layer, cx, cy + sy),
-              isWall(layer, cx + sx, cy + sy),
+              isWall(layer, tx + sx, ty),
+              isWall(layer, tx, ty + sy),
+              isWall(layer, tx + sx, ty + sy),
               sy,
             ),
           );
@@ -335,8 +373,8 @@ function drawWalls(layer: LayerInstance) {
           sprite.anchor.set(0.5);
           sprite.scale.x = -sx;
           sprite.position.set(
-            (cx + 0.5) * s + (sx * s) / 4,
-            (cy + 0.5) * s + (sy * s) / 4,
+            (tx + 0.5) * s + (sx * s) / 4,
+            (ty + 0.5) * s + (sy * s) / 4,
           );
           view.addChild(sprite);
         }
@@ -361,9 +399,9 @@ function getWallTileId(
   return sy < 0 ? 3 : 35;
 }
 
-function isWall(layer: LayerInstance, cx: number, cy: number) {
-  if (cx < 0 || cy < 0 || cx >= layer.__cWid || cy >= layer.__cHei) return true;
-  return layer.intGridCsv[cy * layer.__cWid + cx] === LayoutValue.Wall;
+function isWall(layer: LayerInstance, tx: number, ty: number) {
+  if (tx < 0 || ty < 0 || tx >= layer.__cWid || ty >= layer.__cHei) return true;
+  return layer.intGridCsv[ty * layer.__cWid + tx] === LayoutValue.Wall;
 }
 
 function getTileRect(tileset: TilesetDefinition, tileId: number) {

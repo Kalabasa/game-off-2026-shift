@@ -10,7 +10,7 @@ export function drawVision(g: Graphics, room: Room) {
       const key = `${x},${y}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      g.rect(x * size, y * size, size, size).fill({ color: "#FFE060", alpha: 0.3 });
+      g.rect(x - size / 2, y - size / 2, size, size).fill({ color: "#FFE060", alpha: 0.3 });
     }
   }
 }
