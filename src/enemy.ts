@@ -22,7 +22,10 @@ const finder = new PF.BiAStarFinder({
 });
 
 export class Enemy extends Entity {
-  readonly view = new Sprite({ texture: getEntityTexture(EntityName.Enemy), anchor: { x: 0.5, y: 0.75 } });
+  readonly view = new Sprite({
+    texture: getEntityTexture(EntityName.Enemy),
+    anchor: { x: 0.5, y: 0.75 },
+  });
   private los: {
     x: number;
     y: number;
@@ -34,6 +37,7 @@ export class Enemy extends Entity {
   private pause = 0;
   private target: { p: number; x: number; y: number } | null = null;
   private faceAngle: number;
+  private faceVelocity = 0;
 
   constructor(
     x: number,
@@ -45,10 +49,14 @@ export class Enemy extends Entity {
     private readonly patrol: { cx: number; cy: number }[],
   ) {
     super(x, y, width, height);
-    this.faceAngle = Math.atan2(facing[0].y - y, facing[0].x - x);
+    const initialFacing = facing[1] ?? facing[0];
+    this.faceAngle = Math.atan2(initialFacing.y - y, initialFacing.x - x);
   }
 
   update(room: Room) {
+    this.faceAngle += this.faceVelocity;
+    this.faceVelocity *= 0.92;
+
     const field = room.field;
     this.renderLineOfSights(room);
     if (this.target) {
@@ -67,7 +75,7 @@ export class Enemy extends Entity {
       field.forEachProbability((p, x, y) => {
         if (p < MIN_TARGET_P) return;
         const dist = Math.hypot(x - fromX, y - fromY) / room.gridSize;
-        const score = Math.abs(10 * p - 7 * this.index) / (10 + dist);
+        const score = Math.abs(10 * p - 7 * this.index) / (10 + 5 * dist);
         if (score >= highScore) {
           highScore = score;
           this.target = { p, x, y };
@@ -77,7 +85,7 @@ export class Enemy extends Entity {
 
     if (this.pause > 0) {
       this.pause--;
-      this.turnToward(this.facing[0].x, this.facing[0].y);
+      this.turnTo(this.facing[0].x, this.facing[0].y);
       return;
     }
 
@@ -96,9 +104,6 @@ export class Enemy extends Entity {
         }
       }
 
-      const look = room.getTileCenter(nx * 0.2 + cx * 0.8, ny * 0.2 + cy * 0.8);
-      this.turnToward(look.x, look.y);
-
       if (this.target) {
         const tcx = Math.floor(this.target.x / field.cellSize);
         const tcy = Math.floor(this.target.y / field.cellSize);
@@ -111,7 +116,20 @@ export class Enemy extends Entity {
         }
       }
 
-      this.followPath(room);
+      const np = room.getTileCenter(nx, ny);
+      const d = deltaAngle(
+        this.faceAngle,
+        Math.atan2(np.y - this.y, np.x - this.x),
+      );
+      const t = Math.min(1, Math.abs(d) / (0.15 * Math.PI));
+      const look = room.getTileCenter(
+        nx * t + cx * (1 - t),
+        ny * t + cy * (1 - t),
+      );
+      this.turnTo(look.x, look.y);
+      if (t < 1) {
+        this.followPath(room);
+      }
       return;
     }
 
@@ -160,9 +178,14 @@ export class Enemy extends Entity {
     }
   }
 
-  private turnToward(x: number, y: number) {
-    const d = getAngleDelta(this.faceAngle, Math.atan2(y - this.y, x - this.x));
-    this.faceAngle += Math.sign(d) * Math.min(0.05, Math.abs(d) * 0.21);
+  private turnTo(x: number, y: number) {
+    const d = deltaAngle(
+      this.faceAngle + this.faceVelocity * 8,
+      Math.atan2(y - this.y, x - this.x),
+    );
+    if (Math.abs(d) >= 0.005) {
+      this.faceVelocity += Math.min(0.003, Math.max(-0.003, d));
+    }
   }
 
   private renderLineOfSights(room: Room) {
@@ -200,7 +223,7 @@ export class Enemy extends Entity {
       dy + Math.sin(this.faceAngle) * offset,
       dx + Math.cos(this.faceAngle) * offset,
     );
-    return Math.abs(getAngleDelta(this.faceAngle, angle)) <= VIEW_ANGLE / 2;
+    return Math.abs(deltaAngle(this.faceAngle, angle)) <= VIEW_ANGLE / 2;
   }
 
   private followPath(room: Room) {
@@ -212,11 +235,7 @@ export class Enemy extends Entity {
     if (!this.path.length) return;
 
     const n = room.getTileCenter(this.path[0][0], this.path[0][1]);
-    const d = getAngleDelta(
-      this.faceAngle,
-      Math.atan2(n.y - this.y, n.x - this.x),
-    );
-    if (Math.abs(d) < 0.5 * Math.PI) this.moveToward(room, n.x, n.y);
+    this.moveToward(room, n.x, n.y);
   }
 
   private moveToward(room: Room, targetX: number, targetY: number) {
@@ -243,7 +262,7 @@ function getExposure(distance: number): number {
   return FAR_EXPOSURE + (NEAR_EXPOSURE - FAR_EXPOSURE) * t;
 }
 
-function getAngleDelta(a: number, b: number): number {
+function deltaAngle(a: number, b: number): number {
   let delta = b - a;
   while (delta < -Math.PI) delta += Math.PI * 2;
   while (delta > Math.PI) delta -= Math.PI * 2;
