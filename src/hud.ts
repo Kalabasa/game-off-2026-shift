@@ -17,6 +17,7 @@ export class Hud {
   private readonly selection = new Graphics();
   private menu: Menu | undefined;
   private selectedSlot: number | undefined;
+  private readonly cursor = { x: 0, y: 0 };
 
   constructor() {
     this.view.addChild(...this.slotSprites, this.selection);
@@ -45,18 +46,17 @@ export class Hud {
   }
 
   selectEmptySlot(mimicMemory: readonly (number | undefined)[]) {
-    const emptySlots = [...mimicMemory.keys()].filter(
-      (i) => mimicMemory[i] == null,
-    );
-    if (emptySlots.length === 0) return undefined;
-    this.selectedSlot =
-      emptySlots[Math.floor(Math.random() * emptySlots.length)];
+    const emptySlot = findEmptySlot(mimicMemory);
+    if (emptySlot == null) return undefined;
+    this.selectedSlot = emptySlot;
     return this.selectedSlot;
   }
 
   update() {
     const menu = this.menu!;
+    this.moveCursorByDirectionPress();
     this.selectSlotByDirectionPress(menu);
+    this.resetCursorWhenDirectionReleased();
 
     const isMenuDone = menu.isReplaceMenu
       ? Input.Mimic.isJustPressed && this.selectedSlot != null
@@ -94,35 +94,89 @@ export class Hud {
   private openMenu(x: number, y: number, menu: Menu) {
     this.view.position.set(Math.round(x), Math.round(y));
     this.menu = menu;
+    this.cursor.x = 0;
+    this.cursor.y = 0;
   }
 
   private selectSlotByDirectionPress(menu: Menu) {
     if (Input.getFacingJustPressed() == null) return;
 
-    const slot = getSlotInDirection();
-    if (slot == null) return;
-
-    const nearestSlot = findNearestFilledSlot(slot, menu.mimicMemory);
+    const slot = getSlotAtAngle(this.cursor);
+    const nearestSlot = findNearestFilledSlot(
+      slot,
+      menu.mimicMemory,
+      this.selectedSlot,
+    );
     if (nearestSlot != null) this.selectedSlot = nearestSlot;
   }
+
+  private moveCursorByDirectionPress() {
+    if (Input.Left.isJustPressed) this.moveCursorTowards(-1, 0);
+    if (Input.Right.isJustPressed) this.moveCursorTowards(1, 0);
+    if (Input.Up.isJustPressed) this.moveCursorTowards(0, -1);
+    if (Input.Down.isJustPressed) this.moveCursorTowards(0, 1);
+  }
+
+  private moveCursorTowards(x: number, y: number) {
+    this.cursor.x = lerp(this.cursor.x, x, 0.6);
+    this.cursor.y = lerp(this.cursor.y, y, 0.6);
+
+    const length = Math.hypot(this.cursor.x, this.cursor.y);
+    this.cursor.x /= length;
+    this.cursor.y /= length;
+  }
+
+  private resetCursorWhenDirectionReleased() {
+    if (
+      Input.Left.isPressed ||
+      Input.Right.isPressed ||
+      Input.Up.isPressed ||
+      Input.Down.isPressed
+    ) {
+      return;
+    }
+
+    this.cursor.x = 0;
+    this.cursor.y = 0;
+  }
+}
+
+export function findEmptySlot(mimicMemory: readonly (number | undefined)[]) {
+  return [4, 0, 6, 2, 5, 7, 3, 1].find((i) => mimicMemory[i] == null);
 }
 
 function findNearestFilledSlot(
   slot: number,
   mimicMemory: readonly (number | undefined)[],
+  selectedSlot: number | undefined,
 ): number | undefined {
-  for (const slotOffset of [0, 1, -1, 2, -2]) {
-    const neighbor = (slot + slotOffset + 8) % 8;
-    if (mimicMemory[neighbor] != null) return neighbor;
+  if (mimicMemory[slot] != null) return slot;
+
+  for (const slotDist of [1, 2]) {
+    const filledSlots = [slot + slotDist, slot - slotDist]
+      .map((neighbor) => (neighbor + 8) % 8)
+      .filter((neighbor) => mimicMemory[neighbor] != null);
+    if (filledSlots.length === 0) continue;
+
+    if (selectedSlot == null) return filledSlots[0];
+    return filledSlots.sort(
+      (a, b) => getSlotDist(b, selectedSlot) - getSlotDist(a, selectedSlot),
+    )[0];
   }
   return undefined;
 }
 
-function getSlotInDirection(): number | undefined {
-  const { x, y } = Input.getDirection();
-  if (!x && !y) return undefined;
+function getSlotDist(a: number, b: number) {
+  const slotDist = Math.abs(a - b);
+  return Math.min(slotDist, 8 - slotDist);
+}
 
+function getSlotAtAngle(point: { x: number; y: number }) {
   // slot index is arranged in increasing angle
-  const angle = Math.atan2(y, x);
+  const angle = Math.atan2(point.y, point.x);
   return (Math.round(angle / (Math.PI / 4)) + 8) % 8;
+}
+
+function lerp(from: number, to: number, t: number) {
+  return from + (to - from) * t;
 }

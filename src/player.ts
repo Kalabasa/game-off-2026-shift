@@ -2,7 +2,7 @@ import { Container, Sprite } from "pixi.js";
 import { EntityName, Facing, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
-import type { Hud } from "./hud";
+import { findEmptySlot, type Hud } from "./hud";
 import { getEntityTexture } from "./ldtk";
 import { Input } from "./input";
 import { calcDetectTileRadius, canMove } from "./mimic_rules";
@@ -34,7 +34,9 @@ export class Player extends Entity {
   ) {
     super(x, y, PLAYER_SIZE, PLAYER_SIZE);
     this.view.addChild(this.body, this.mimicSprite);
-    mimicMemory.forEach((tileId, i) => (this.mimicMemory[i] = tileId));
+    mimicMemory.forEach(
+      (tileId) => (this.mimicMemory[findEmptySlot(this.mimicMemory)!] = tileId),
+    );
   }
 
   private readonly mimicMemory: (number | undefined)[] = new Array(8).fill(
