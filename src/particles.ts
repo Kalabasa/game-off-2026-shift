@@ -10,7 +10,6 @@ const TRAIL_MAX_LIFE = 40;
 
 const SPARK_COUNT = 15;
 const SPARK_SPEED = 2.5;
-const SPARK_GRAVITY = 0.15;
 const SPARK_DAMPEN_FACTOR = 0.8;
 const SPARK_MIN_LIFE = 10;
 const SPARK_MAX_LIFE = 20;
@@ -51,8 +50,8 @@ export class Particles {
         y: fromY + dirY * d,
         vx: dirX * trailSpeed,
         vy: dirY * trailSpeed,
-        ax: -dirY * accel,
-        ay: dirX * accel,
+        ax: (-dirX - dirY) * accel,
+        ay: (-dirY + dirX) * accel,
         dampenFactor: TRAIL_DAMPEN_FACTOR,
         life: randomBetween(TRAIL_MIN_LIFE, TRAIL_MAX_LIFE),
         color: "#FFFFFF",
@@ -62,18 +61,16 @@ export class Particles {
 
   addSparks(x: number, y: number) {
     for (let i = 0; i < SPARK_COUNT; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = (0.3 + Math.random() * 0.7) * SPARK_SPEED;
       this.particles.push({
         x,
         y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
+        vx: (Math.random() * 2 - 1) * SPARK_SPEED,
+        vy: (Math.random() * 2 - 1) * SPARK_SPEED,
         ax: 0,
-        ay: SPARK_GRAVITY,
+        ay: 0,
         dampenFactor: SPARK_DAMPEN_FACTOR,
         life: randomBetween(SPARK_MIN_LIFE, SPARK_MAX_LIFE),
-        color: Math.random() < 0.5 ? "#FFFFFF" : "#FFE30F",
+        color: "#FFFFFF",
       });
     }
   }

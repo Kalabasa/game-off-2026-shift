@@ -14,6 +14,10 @@ import { Dart } from "./dart";
 import enemySheetData from "../assets/generated/enemy.json";
 import enemySheetUrl from "../assets/generated/enemy.png?url";
 import gunshotUrl from "../assets/gunshot.wav?url";
+import clickUrl from "../assets/click.wav?url";
+import clatterUrl from "../assets/clatter.wav?url";
+import hitUrl from "../assets/hit.wav?url";
+import beepUrl from "../assets/beep.wav?url";
 import type { Player } from "./player";
 import type { Room } from "./room";
 
@@ -27,6 +31,8 @@ const WALK_FRAME_DISTANCE = 14;
 const AIM_REACHABLE_TILE_RANGE = 3;
 const AIM_PLAYER_IN_VISION_TIME = 30;
 const AIM_TIME = 60;
+const BEEP_INTERVAL = 6;
+const BEEP_MAX_PITCH_OFFSET = 2;
 
 const DIRECTIONS = ["south", "southeast", "east", "northeast", "north"];
 
@@ -40,6 +46,10 @@ const ENEMY_SHEET = new Spritesheet(
 await ENEMY_SHEET.parse();
 
 const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
+const CLICK_SOUND = Sound.from({ url: clickUrl, preload: true });
+const CLATTER_SOUND = Sound.from({ url: clatterUrl, preload: true });
+const HIT_SOUND = Sound.from({ url: hitUrl, preload: true });
+const BEEP_SOUND = Sound.from({ url: beepUrl, preload: true, volume: 0.01 });
 
 enum AlertState {
   Idle = 0,
@@ -109,6 +119,8 @@ export class Enemy extends Walker {
   private faceVelocity = 0;
   private isWalking = false;
   private walkDistance = 0;
+  private readonly beepPitchOffset =
+    (Math.random() * 2 - 1) * BEEP_MAX_PITCH_OFFSET;
   private isAiming = false;
   private aimTime = 0;
   private playerInVisionTime = 0;
@@ -164,21 +176,34 @@ export class Enemy extends Walker {
     ) {
       this.isAiming = true;
       this.turnTo(player.x, player.y);
+      if (this.aimTime === 0) CLICK_SOUND.play();
+      if (this.aimTime % BEEP_INTERVAL === 0) {
+        BEEP_SOUND.play({ speed: 2 ** (this.beepPitchOffset / 12) });
+      }
       this.aimTime++;
       if (this.aimTime >= AIM_TIME) {
         player.alive = false;
         this.shoot(room, player.x, player.y, true);
+        HIT_SOUND.play();
         this.aimTime = 0;
       }
       return;
     }
-    // player LoS lost
+    // player lost, missed shot
     if (this.aimTime > 0 && this.aimTime >= AIM_TIME * 0.5) {
       const lastSeen = this.lastSeenPlayerPosition!;
-      const x = 2 * lastSeen.x - player.x;
-      const y = 2 * lastSeen.y - player.y;
+      let awayX = lastSeen.x - player.x;
+      let awayY = lastSeen.y - player.y;
+      if (!awayX && !awayY) {
+        awayX = lastSeen.x - this.x;
+        awayY = lastSeen.y - this.y;
+      }
+      const awayDist = Math.hypot(awayX, awayY);
+      const x = lastSeen.x + (awayX / awayDist) * room.tileSize * 0.65;
+      const y = lastSeen.y + (awayY / awayDist) * room.tileSize * 0.65;
       this.shoot(room, x, y, false);
       room.particles.addSparks(x, y);
+      CLATTER_SOUND.play();
     }
     this.aimTime = 0;
 
@@ -427,10 +452,8 @@ export class Enemy extends Walker {
     const isInStopRange =
       Math.hypot(target.x - this.x, target.y - this.y) <=
       stopTileRange * room.tileSize;
-    const isTargetStale =
-      room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P;
 
-    // reached?
+    // reached target?
     if (
       !this.path.length ||
       (isInStopRange && this.canSee(room, target.x, target.y))
