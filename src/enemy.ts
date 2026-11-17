@@ -1,9 +1,9 @@
 import { Mrpas } from "mrpas";
-import { Rectangle, Sprite, Texture } from "pixi.js";
-import { EntityName } from "./constants";
+import { Assets, Sprite, Spritesheet, type SpritesheetData, type Texture } from "pixi.js";
 import { debugOverlay } from "./debug";
 import { Walker } from "./walker";
-import { getEntityTexture } from "./ldtk";
+import enemySheetData from "../assets/enemy.json";
+import enemySheetUrl from "../assets/enemy.png?url";
 import type { Player } from "./player";
 import type { Room } from "./room";
 
@@ -13,21 +13,23 @@ const NEAR_TILE_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
 const MIN_TARGET_P = 1e-4;
-const WALK_FRAME_DISTANCE = 18;
+const WALK_FRAME_DISTANCE = 14;
 
-const STANDING_TEXTURES = getDirectionTextures(
-  getEntityTexture(EntityName.Enemy),
-  0,
+const DIRECTIONS = ["south", "southeast", "east", "northeast", "north"];
+
+const ENEMY_SHEET = new Spritesheet(
+  await Assets.load<Texture>({
+    src: enemySheetUrl,
+    data: { scaleMode: "nearest" },
+  }),
+  enemySheetData as SpritesheetData,
 );
-const STEP_TEXTURES = getDirectionTextures(
-  getEntityTexture(EntityName.Enemy),
-  1,
-);
+await ENEMY_SHEET.parse();
 
 enum AlertState {
-  Idle,
-  Sus,
-  Alert,
+  Idle = 0,
+  Sus = 1,
+  Alert = 2,
 }
 
 interface Target {
@@ -65,7 +67,7 @@ const ALERT_BEHAVIORS: Record<
     turnRate: 0.003,
   },
   [AlertState.Alert]: {
-    speed: 1.1,
+    speed: 1.05,
     stopTileRange: 6,
     stopPause: 0,
     turnPause: 30,
@@ -75,10 +77,10 @@ const ALERT_BEHAVIORS: Record<
 };
 
 export class Enemy extends Walker {
-  protected readonly dampenFactor = 0.9;
+  protected readonly dampenFactor = 0.8;
   protected readonly moveFactor = 0.1;
   readonly view = new Sprite({
-    texture: STANDING_TEXTURES[0],
+    texture: ENEMY_SHEET.textures["idle-south-0"],
     anchor: { x: 0.5, y: 0.67 },
   });
   private los: { x: number; y: number; exposure: number; fov: boolean }[] = [];
@@ -148,11 +150,13 @@ export class Enemy extends Walker {
   render(room: Room) {
     const walkFrameProgress =
       (this.walkDistance % WALK_FRAME_DISTANCE) / WALK_FRAME_DISTANCE;
-    const isBobbing =
-      this.isWalking && walkFrameProgress >= 0.1 && walkFrameProgress < 0.6;
+    const bobDown =
+      this.isWalking &&
+      walkFrameProgress >= 0.15 &&
+      walkFrameProgress < 0.7 - this.alertState * 0.1;
     this.view.position.set(
       Math.round(this.x),
-      Math.round(this.y) + (isBobbing ? 1 : 0),
+      Math.round(this.y) + (bobDown ? 1 : 0),
     );
 
     const spriteAngle = this.faceAngle + this.faceVelocity * 15;
@@ -160,12 +164,12 @@ export class Enemy extends Walker {
       Math.sin(spriteAngle),
       Math.abs(Math.cos(spriteAngle)),
     );
-    const isStepFrame =
-      this.isWalking &&
-      Math.floor(this.walkDistance / WALK_FRAME_DISTANCE) % 2 === 1;
-    const textures = isStepFrame ? STEP_TEXTURES : STANDING_TEXTURES;
-    this.view.texture =
-      textures[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
+    const direction =
+      DIRECTIONS[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
+    const walkFrame = Math.floor(this.walkDistance / WALK_FRAME_DISTANCE) % 2;
+    this.view.texture = this.isWalking
+      ? ENEMY_SHEET.textures[`walk-${direction}-${walkFrame}`]
+      : ENEMY_SHEET.textures[`idle-${direction}-0`];
     const isWestward = Math.cos(spriteAngle) < -Math.sin(Math.PI / 8);
     this.view.scale.x = isWestward ? -1 : 1;
 
@@ -339,7 +343,7 @@ export class Enemy extends Walker {
 
     const next = isInLosRange
       ? target
-      : getPointAlongPath(this, this.path, 1.5 * room.tileSize);
+      : getPointAlongPath(this, this.path, 1.3 * room.tileSize);
 
     const turnAmount = Math.abs(
       deltaAngle(this.faceAngle, Math.atan2(next.y - this.y, next.x - this.x)),
@@ -426,18 +430,6 @@ export class Enemy extends Walker {
     this.isWalking = true;
     this.walkDistance += speed;
   }
-}
-
-function getDirectionTextures(southTexture: Texture, row: number): Texture[] {
-  const { x, y, width, height } = southTexture.frame;
-  return Array.from(
-    { length: 5 },
-    (_, i) =>
-      new Texture({
-        source: southTexture.source,
-        frame: new Rectangle(x + i * width, y + row * height, width, height),
-      }),
-  );
 }
 
 function getPointAlongPath(

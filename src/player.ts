@@ -1,9 +1,10 @@
-import { Container, Sprite } from "pixi.js";
-import { EntityName, Facing, TileTagName } from "./constants";
+import { Assets, Container, Sprite, Spritesheet, type SpritesheetData, type Texture } from "pixi.js";
+import { Facing, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Walker } from "./walker";
 import { findEmptySlot, type Hud } from "./hud";
-import { getEntityTexture } from "./ldtk";
+import playerSheetData from "../assets/player.json";
+import playerSheetUrl from "../assets/player.png?url";
 import { Input } from "./input";
 import { calcMimicTier, canMove } from "./mimic";
 import { Projectile } from "./projectile";
@@ -19,12 +20,21 @@ export const PLAYER_SIZE = 10;
 export const PLAYER_SPEED = 1.0;
 const EAT_DURATION = 60;
 
+const PLAYER_SHEET = new Spritesheet(
+  await Assets.load<Texture>({
+    src: playerSheetUrl,
+    data: { scaleMode: "nearest" },
+  }),
+  playerSheetData as SpritesheetData,
+);
+await PLAYER_SHEET.parse();
+
 export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
   protected readonly moveFactor = 0.7;
   readonly view = new Container();
   private readonly body = new Sprite({
-    texture: getEntityTexture(EntityName.Player),
+    texture: PLAYER_SHEET.textures["-0"],
     anchor: { x: 0.5, y: 0.67 },
   });
   private readonly mimicSprite = new Sprite({ anchor: 0.5 });

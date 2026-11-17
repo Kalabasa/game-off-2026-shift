@@ -744,7 +744,7 @@
 			"enumTags": [],
 			"customData": [],
 			"savedSelections": [],
-			"cachedPixelData": { "opaqueTiles": "0000000000", "averageColors": "9b919b918ba19ba19ba19b919a918b919ba19ca1" }
+			"cachedPixelData": { "opaqueTiles": "0000000000", "averageColors": "9b919b918ba19ba19ca19b919a918b919ba19ba1" }
 		}
 	], "enums": [{ "identifier": "Tile", "uid": 25, "values": [
 		{ "id": "Wall", "tileRect": { "tilesetUid": 9, "x": 112, "y": 0, "w": 16, "h": 16 }, "color": 5925256 },
@@ -8063,67 +8063,6 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
-							"__grid": [16,6],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 76, "x": 0, "y": 0, "w": 16, "h": 16 },
-							"__smartColor": "#D04040",
-							"iid": "7c6e6ff0-bde0-11f1-afa4-cf589d91e9bf",
-							"width": 10,
-							"height": 10,
-							"defUid": 5,
-							"px": [264,104],
-							"fieldInstances": [
-								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [
-									{ "cx": 16, "cy": 5 },
-									{ "cx": 17, "cy": 5 },
-									{ "cx": 17, "cy": 6 },
-									{ "cx": 17, "cy": 7 },
-									{ "cx": 16, "cy": 7 },
-									{ "cx": 15, "cy": 7 },
-									{ "cx": 15, "cy": 6 },
-									{ "cx": 15, "cy": 5 }
-								], "__tile": null, "defUid": 7, "realEditorValues": [
-									{
-										"id": "V_String",
-										"params": ["16,5"]
-									},
-									{
-										"id": "V_String",
-										"params": ["17,5"]
-									},
-									{
-										"id": "V_String",
-										"params": ["17,6"]
-									},
-									{
-										"id": "V_String",
-										"params": ["17,7"]
-									},
-									{
-										"id": "V_String",
-										"params": ["16,7"]
-									},
-									{
-										"id": "V_String",
-										"params": ["15,7"]
-									},
-									{
-										"id": "V_String",
-										"params": ["15,6"]
-									},
-									{
-										"id": "V_String",
-										"params": ["15,5"]
-									}
-								] },
-								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 18, "realEditorValues": [] }
-							],
-							"__worldX": 264,
-							"__worldY": 104
-						},
-						{
 							"__identifier": "Player",
 							"__grid": [14,1],
 							"__pivot": [0.5,0.5],
@@ -8180,6 +8119,31 @@
 							] }],
 							"__worldX": 232,
 							"__worldY": 24
+						},
+						{
+							"__identifier": "Enemy",
+							"__grid": [15,6],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 76, "x": 0, "y": 0, "w": 16, "h": 16 },
+							"__smartColor": "#D04040",
+							"iid": "d1c61ff0-bde0-11f1-90f9-9ff650d2b171",
+							"width": 10,
+							"height": 10,
+							"defUid": 5,
+							"px": [248,104],
+							"fieldInstances": [
+								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 7, "realEditorValues": [] },
+								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [ { "cx": 5, "cy": 5 }, { "cx": 7, "cy": 7 } ], "__tile": null, "defUid": 18, "realEditorValues": [ {
+									"id": "V_String",
+									"params": ["5,5"]
+								}, {
+									"id": "V_String",
+									"params": ["7,7"]
+								} ] }
+							],
+							"__worldX": 248,
+							"__worldY": 104
 						}
 					]
 				},
