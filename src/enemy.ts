@@ -13,8 +13,16 @@ const NEAR_TILE_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
 const MIN_TARGET_P = 1e-4;
+const WALK_FRAME_DISTANCE = 14;
 
-const DIRECTION_TEXTURES = getDirectionTextures(getEntityTexture(EntityName.Enemy));
+const STANDING_TEXTURES = getDirectionTextures(
+  getEntityTexture(EntityName.Enemy),
+  0,
+);
+const STEP_TEXTURES = getDirectionTextures(
+  getEntityTexture(EntityName.Enemy),
+  1,
+);
 
 enum AlertState {
   Idle,
@@ -64,7 +72,7 @@ const ALERT_BEHAVIORS: Record<
 
 export class Enemy extends Entity {
   readonly view = new Sprite({
-    texture: DIRECTION_TEXTURES[0],
+    texture: STANDING_TEXTURES[0],
     anchor: { x: 0.5, y: 0.75 },
   });
   private los: { x: number; y: number; exposure: number; fov: boolean }[] = [];
@@ -75,6 +83,8 @@ export class Enemy extends Entity {
   private pause = 0;
   private faceAngle: number;
   private faceVelocity = 0;
+  private isWalking = false;
+  private walkDistance = 0;
 
   constructor(
     x: number,
@@ -92,6 +102,7 @@ export class Enemy extends Entity {
   update(room: Room, player: Player) {
     this.faceAngle += this.faceVelocity;
     this.faceVelocity *= 0.92;
+    this.isWalking = false;
 
     this.renderLineOfSights(room);
     this.updateAlertState(room, player);
@@ -126,21 +137,42 @@ export class Enemy extends Entity {
   }
 
   render(room: Room) {
-    this.view.position.set(Math.round(this.x), Math.round(this.y));
-
-    const eastwardAngle = Math.atan2(
-      Math.sin(this.faceAngle),
-      Math.abs(Math.cos(this.faceAngle)),
+    const walkFrameProgress =
+      (this.walkDistance % WALK_FRAME_DISTANCE) / WALK_FRAME_DISTANCE;
+    const isBobbing =
+      this.isWalking && walkFrameProgress >= 0.1 && walkFrameProgress < 0.6;
+    this.view.position.set(
+      Math.round(this.x),
+      Math.round(this.y) + (isBobbing ? 1 : 0),
     );
+
+    const spriteAngle = this.faceAngle + this.faceVelocity * 15;
+    const eastwardAngle = Math.atan2(
+      Math.sin(spriteAngle),
+      Math.abs(Math.cos(spriteAngle)),
+    );
+    const isStepFrame =
+      this.isWalking &&
+      Math.floor(this.walkDistance / WALK_FRAME_DISTANCE) % 2 === 1;
+    const textures = isStepFrame ? STEP_TEXTURES : STANDING_TEXTURES;
     this.view.texture =
-      DIRECTION_TEXTURES[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
-    const isWestward = Math.cos(this.faceAngle) < -Math.sin(Math.PI / 8);
+      textures[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
+    const isWestward = Math.cos(spriteAngle) < -Math.sin(Math.PI / 8);
     this.view.scale.x = isWestward ? -1 : 1;
 
     if (this.target) {
       const { x, y } = this.target;
       const { stopTileRange } = ALERT_BEHAVIORS[this.alertState];
-      debugOverlay.line(this.x, this.y, x, y);
+      const dist = Math.hypot(x - this.x, y - this.y);
+      const lineStartDist = 0.5 * room.tileSize;
+      if (dist > lineStartDist) {
+        debugOverlay.line(
+          this.x + ((x - this.x) * lineStartDist) / dist,
+          this.y + ((y - this.y) * lineStartDist) / dist,
+          x,
+          y,
+        );
+      }
       if (stopTileRange)
         debugOverlay.circle(x, y, stopTileRange * room.tileSize);
     }
@@ -370,17 +402,20 @@ export class Enemy extends Entity {
     if (len < 1) return;
     const step = Math.min(ALERT_BEHAVIORS[this.alertState].speed, len);
     this.move(room, (dx / len) * step, (dy / len) * step);
+
+    this.isWalking = true;
+    this.walkDistance += step;
   }
 }
 
-function getDirectionTextures(southTexture: Texture): Texture[] {
+function getDirectionTextures(southTexture: Texture, row: number): Texture[] {
   const { x, y, width, height } = southTexture.frame;
   return Array.from(
     { length: 5 },
     (_, i) =>
       new Texture({
         source: southTexture.source,
-        frame: new Rectangle(x + i * width, y, width, height),
+        frame: new Rectangle(x + i * width, y + row * height, width, height),
       }),
   );
 }
