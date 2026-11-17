@@ -10,6 +10,7 @@ import {
 } from "./constants";
 import { Enemy } from "./enemy";
 import { getTilesetTexture, project } from "./ldtk";
+import { smoothenPath } from "./path";
 import type { LayerInstance, Level, TilesetDefinition } from "./LdtkJson";
 import type { Player } from "./player";
 import { PotentialField } from "./potential";
@@ -232,8 +233,15 @@ export class Room {
     const from = this.getTile(fromX, fromY);
     const to = this.getTile(toX, toY);
     if (from.tx === to.tx && from.ty === to.ty) return [];
-    return finder
-      .findPath(from.tx, from.ty, to.tx, to.ty, this.pathfindingGrid.clone())
+    const path = finder.findPath(
+      from.tx,
+      from.ty,
+      to.tx,
+      to.ty,
+      this.pathfindingGrid.clone(),
+    );
+    if (!path.length) return [];
+    return smoothenPath(this.pathfindingGrid, path)
       .slice(1)
       .map(([tx, ty]) => this.getCenterByTile(tx, ty));
   }

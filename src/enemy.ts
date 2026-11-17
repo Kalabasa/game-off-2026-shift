@@ -264,7 +264,7 @@ export class Enemy extends Entity {
     }
 
     const current = this.path[0];
-    const next = this.path[Math.min(2, this.path.length - 1)];
+    const next = getPointAlongPath(this, this.path, 2 * room.tileSize);
     const d = deltaAngle(
       this.faceAngle,
       Math.atan2(next.y - this.y, next.x - this.x),
@@ -360,6 +360,26 @@ export class Enemy extends Entity {
     const step = Math.min(ALERT_BEHAVIORS[this.alertState].speed, len);
     this.move(room, (dx / len) * step, (dy / len) * step);
   }
+}
+
+function getPointAlongPath(
+  from: { x: number; y: number },
+  path: { x: number; y: number }[],
+  distance: number,
+): { x: number; y: number } {
+  let point = { x: from.x, y: from.y };
+  for (const node of path) {
+    const segment = Math.hypot(node.x - point.x, node.y - point.y);
+    if (segment >= distance) {
+      return {
+        x: point.x + ((node.x - point.x) * distance) / segment,
+        y: point.y + ((node.y - point.y) * distance) / segment,
+      };
+    }
+    distance -= segment;
+    point = node;
+  }
+  return point;
 }
 
 function getHighestProbability(room: Room): number {
