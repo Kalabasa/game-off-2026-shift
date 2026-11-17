@@ -13,6 +13,8 @@ import { Walker } from "./walker";
 import { Dart } from "./dart";
 import enemySheetData from "../assets/generated/enemy.json";
 import enemySheetUrl from "../assets/generated/enemy.png?url";
+import iconsSheetData from "../assets/generated/icons.json";
+import iconsSheetUrl from "../assets/generated/icons.png?url";
 import gunshotUrl from "../assets/gunshot.wav?url";
 import clickUrl from "../assets/click.wav?url";
 import clatterUrl from "../assets/clatter.wav?url";
@@ -45,6 +47,15 @@ const ENEMY_SHEET = new Spritesheet(
 );
 await ENEMY_SHEET.parse();
 
+const ICONS_SHEET = new Spritesheet(
+  await Assets.load<Texture>({
+    src: iconsSheetUrl,
+    data: { scaleMode: "nearest" },
+  }),
+  iconsSheetData as SpritesheetData,
+);
+await ICONS_SHEET.parse();
+
 const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
 const CLICK_SOUND = Sound.from({ url: clickUrl, preload: true });
 const CLATTER_SOUND = Sound.from({ url: clatterUrl, preload: true });
@@ -56,6 +67,12 @@ enum AlertState {
   Sus = 1,
   Alert = 2,
 }
+
+const ALERT_ICONS: Record<AlertState, Texture> = {
+  [AlertState.Idle]: ICONS_SHEET.textures["idle-0"],
+  [AlertState.Sus]: ICONS_SHEET.textures["sus-0"],
+  [AlertState.Alert]: ICONS_SHEET.textures["alert-0"],
+};
 
 interface Target {
   x: number;
@@ -71,7 +88,7 @@ const ALERT_BEHAVIORS: Record<
     stopTileRange: number;
     stopPause: number;
     turnPause: number;
-    enterAnimationTime: number;
+    enterPause: number;
     turnRate: number;
   }
 > = {
@@ -80,7 +97,7 @@ const ALERT_BEHAVIORS: Record<
     stopTileRange: 0,
     stopPause: 240,
     turnPause: 240,
-    enterAnimationTime: 90,
+    enterPause: 90,
     turnRate: 0.003,
   },
   [AlertState.Sus]: {
@@ -88,7 +105,7 @@ const ALERT_BEHAVIORS: Record<
     stopTileRange: 12,
     stopPause: 0,
     turnPause: 60,
-    enterAnimationTime: 60,
+    enterPause: 120,
     turnRate: 0.003,
   },
   [AlertState.Alert]: {
@@ -96,7 +113,7 @@ const ALERT_BEHAVIORS: Record<
     stopTileRange: 6,
     stopPause: 0,
     turnPause: 30,
-    enterAnimationTime: 30,
+    enterPause: 30,
     turnRate: 0.004,
   },
 };
@@ -109,9 +126,9 @@ export class Enemy extends Walker {
     anchor: { x: 0.5, y: 0.67 },
   });
   readonly aimLineView = new Graphics();
+  readonly alertIcon = new AlertIcon();
   private los: { x: number; y: number; exposure: number; fov: boolean }[] = [];
   private alertState = AlertState.Idle;
-  private animationTime = 0;
   private target: Target | null = null;
   private path: { x: number; y: number }[] | null = null;
   private pause = 0;
@@ -150,6 +167,7 @@ export class Enemy extends Walker {
 
     this.renderLineOfSights(room);
     this.updateAlertState(room, player);
+    this.alertIcon.update();
     if (this.seesPlayer(room, player)) {
       this.playerInVisionTime++;
       this.lastSeenPlayerPosition = { x: player.x, y: player.y };
@@ -158,10 +176,13 @@ export class Enemy extends Walker {
     }
     if (!this.target) this.acquireTarget(room);
 
-    if (this.animationTime > 0) {
-      this.animationTime--;
-      if (this.pause > 0) {
-        this.pause--;
+    if (this.pause > 0) {
+      this.pause--;
+      if (this.alertState === AlertState.Idle) {
+        const faceTarget = this.facing.at(-1);
+        if (faceTarget) this.turnTo(faceTarget.x, faceTarget.y);
+      } else if (this.alertState === AlertState.Sus) {
+        if (this.target) this.turnTo(this.target.x, this.target.y);
       }
       return;
     }
@@ -207,15 +228,6 @@ export class Enemy extends Walker {
     }
     this.aimTime = 0;
 
-    if (this.pause > 0) {
-      this.pause--;
-      if (this.alertState === AlertState.Idle) {
-        const faceTarget = this.facing.at(-1);
-        if (faceTarget) this.turnTo(faceTarget.x, faceTarget.y);
-      }
-      return;
-    }
-
     if (this.target) {
       this.followTarget(room, this.target);
     }
@@ -257,6 +269,8 @@ export class Enemy extends Walker {
     const isWestward = Math.cos(spriteAngle) < -Math.sin(Math.PI / 8);
     this.view.scale.x = isWestward ? -1 : 1;
 
+    this.alertIcon.render(this.x, this.y - 16);
+
     this.aimLineView.clear();
     if (this.isAiming) {
       const { player } = room;
@@ -291,14 +305,6 @@ export class Enemy extends Walker {
     }
 
     for (const { x, y } of this.path ?? []) debugOverlay.point(x, y);
-
-    if (this.animationTime > 0) {
-      const isAlert = this.alertState === AlertState.Alert;
-      debugOverlay.point(this.x, this.y - 12, {
-        label: isAlert ? "!" : "?",
-        color: isAlert ? "#FF4040" : "#FFFF00",
-      });
-    }
   }
 
   private updateAlertState(room: Room, player: Player) {
@@ -306,8 +312,8 @@ export class Enemy extends Walker {
     if (alertState === this.alertState) return;
 
     this.alertState = alertState;
-    this.pause = 0;
-    this.animationTime = ALERT_BEHAVIORS[alertState].enterAnimationTime;
+    this.pause = ALERT_BEHAVIORS[alertState].enterPause;
+    this.alertIcon.show(alertState);
 
     this.acquireTarget(room);
     this.path = this.target
@@ -664,4 +670,34 @@ function deltaAngle(a: number, b: number): number {
   while (delta < -Math.PI) delta += Math.PI * 2;
   while (delta > Math.PI) delta -= Math.PI * 2;
   return delta;
+}
+
+class AlertIcon {
+  readonly view = new Sprite({ anchor: 0.5, visible: false });
+  private height = 0;
+  private velocity = 0;
+  private timeout = 0;
+
+  show(alertState: AlertState) {
+    this.view.texture = ALERT_ICONS[alertState];
+    this.height = 0;
+    this.velocity = 1.5;
+    this.timeout = 60;
+  }
+
+  update() {
+    if (this.timeout > 0) this.timeout--;
+
+    this.velocity -= 0.15;
+    this.height += this.velocity;
+    if (this.height < 0) {
+      this.height = 0;
+      this.velocity *= -0.4;
+    }
+  }
+
+  render(x: number, y: number) {
+    this.view.visible = this.timeout > 0;
+    this.view.position.set(Math.round(x), Math.round(y - this.height));
+  }
 }

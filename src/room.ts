@@ -185,6 +185,7 @@ export class Room {
       this.vision,
       ...this.enemies.map((e) => e.view),
       ...this.enemies.map((e) => e.aimLineView),
+      ...this.enemies.map((e) => e.alertIcon.view),
       this.dartView,
       this.particles.view,
       this.projectileView,
