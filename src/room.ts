@@ -442,12 +442,12 @@ function getWallTileId(
   sy: number,
 ) {
   if (isHorizontalWall && isVerticalWall) {
-    if (isDiagonalWall) return 20;
-    return sy < 0 ? 5 : 37;
+    if (isDiagonalWall) return 41;
+    return sy < 0 ? 34 : 50;
   }
-  if (isHorizontalWall) return sy < 0 ? 4 : 36;
-  if (isVerticalWall) return 19;
-  return sy < 0 ? 3 : 35;
+  if (isHorizontalWall) return sy < 0 ? 33 : 49;
+  if (isVerticalWall) return 40;
+  return sy < 0 ? 32 : 48;
 }
 
 function isWall(layer: LayerInstance, tx: number, ty: number) {

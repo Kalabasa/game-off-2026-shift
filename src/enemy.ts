@@ -1,5 +1,5 @@
 import { Mrpas } from "mrpas";
-import { Sprite } from "pixi.js";
+import { Rectangle, Sprite, Texture } from "pixi.js";
 import { EntityName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Entity } from "./entity";
@@ -13,6 +13,8 @@ const NEAR_TILE_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
 const MIN_TARGET_P = 1e-4;
+
+const DIRECTION_TEXTURES = getDirectionTextures(getEntityTexture(EntityName.Enemy));
 
 enum AlertState {
   Idle,
@@ -62,7 +64,7 @@ const ALERT_BEHAVIORS: Record<
 
 export class Enemy extends Entity {
   readonly view = new Sprite({
-    texture: getEntityTexture(EntityName.Enemy),
+    texture: DIRECTION_TEXTURES[0],
     anchor: { x: 0.5, y: 0.75 },
   });
   private los: { x: number; y: number; exposure: number; fov: boolean }[] = [];
@@ -125,6 +127,15 @@ export class Enemy extends Entity {
 
   render(room: Room) {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
+
+    const eastwardAngle = Math.atan2(
+      Math.sin(this.faceAngle),
+      Math.abs(Math.cos(this.faceAngle)),
+    );
+    this.view.texture =
+      DIRECTION_TEXTURES[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
+    const isWestward = Math.cos(this.faceAngle) < -Math.sin(Math.PI / 8);
+    this.view.scale.x = isWestward ? -1 : 1;
 
     if (this.target) {
       const { x, y } = this.target;
@@ -360,6 +371,18 @@ export class Enemy extends Entity {
     const step = Math.min(ALERT_BEHAVIORS[this.alertState].speed, len);
     this.move(room, (dx / len) * step, (dy / len) * step);
   }
+}
+
+function getDirectionTextures(southTexture: Texture): Texture[] {
+  const { x, y, width, height } = southTexture.frame;
+  return Array.from(
+    { length: 5 },
+    (_, i) =>
+      new Texture({
+        source: southTexture.source,
+        frame: new Rectangle(x + i * width, y, width, height),
+      }),
+  );
 }
 
 function getPointAlongPath(
