@@ -144,12 +144,6 @@ export class Room {
 
         patrol.push(center);
 
-        if (!facing.length) {
-          facing = hasPatrol
-            ? [...patrol]
-            : [{ x: level.pxWid / 2, y: level.pxHei / 2 }];
-        }
-
         if (hasPatrol) {
           facing = facing.slice(1).concat(facing.slice(0, 1));
         }

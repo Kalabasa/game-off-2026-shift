@@ -83,7 +83,8 @@ export class Enemy extends Entity {
     private readonly patrol: { x: number; y: number }[],
   ) {
     super(x, y, width, height);
-    this.faceAngle = Math.atan2(facing[0].y - y, facing[0].x - x);
+    const initialFacing = facing[0] ?? patrol[0];
+    this.faceAngle = Math.atan2(initialFacing.y - y, initialFacing.x - x);
   }
 
   update(room: Room, player: Player) {
@@ -105,8 +106,8 @@ export class Enemy extends Entity {
     if (this.pause > 0) {
       this.pause--;
       if (this.alertState === AlertState.Idle) {
-        const faceTarget = this.facing.at(-1)!;
-        this.turnTo(faceTarget.x, faceTarget.y);
+        const faceTarget = this.facing.at(-1);
+        if (faceTarget) this.turnTo(faceTarget.x, faceTarget.y);
       }
       return;
     }
@@ -256,7 +257,7 @@ export class Enemy extends Entity {
       this.path = null;
       if (this.alertState === AlertState.Idle) {
         this.patrol.push(this.patrol.shift()!);
-        this.facing.push(this.facing.shift()!);
+        if (this.facing.length) this.facing.push(this.facing.shift()!);
       }
       this.pause = Math.max(this.pause, stopPause);
       return;
