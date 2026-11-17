@@ -17,6 +17,7 @@ import { PotentialField } from "./potential";
 import type { Projectile } from "./projectile";
 import type { Dart } from "./dart";
 import { Tripwires } from "./tripwire";
+import { Particles } from "./particles";
 import { drawVision } from "./vision";
 
 const finder = new PF.BiAStarFinder({
@@ -94,6 +95,7 @@ export class Room {
   readonly darts: Dart[] = [];
   readonly field: PotentialField;
   readonly tripwires: Tripwires;
+  readonly particles = new Particles();
   private readonly cols: number;
   private readonly rows: number;
   private readonly pathfindingGrid: PF.Grid;
@@ -184,6 +186,7 @@ export class Room {
       ...this.enemies.map((e) => e.view),
       ...this.enemies.map((e) => e.aimLineView),
       this.dartView,
+      this.particles.view,
       this.projectileView,
     );
   }
@@ -201,6 +204,7 @@ export class Room {
     }
     this.field.update(this.enemies, this.player, this);
     this.tripwires.update(this, this.player);
+    this.particles.update();
   }
 
   render() {
@@ -208,6 +212,7 @@ export class Room {
     this.field.draw();
     drawVision(this.vision, this);
     this.tripwires.render();
+    this.particles.render();
     for (const dart of this.darts) dart.render();
     this.projectileView.clear();
     for (const p of this.projectiles) {

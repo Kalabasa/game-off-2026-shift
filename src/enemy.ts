@@ -113,7 +113,6 @@ export class Enemy extends Walker {
   private aimTime = 0;
   private playerInVisionTime = 0;
   private lastSeenPlayerPosition: { x: number; y: number } | null = null;
-  private shot: { x: number; y: number; frames: number } | null = null;
 
   constructor(
     x: number,
@@ -136,10 +135,6 @@ export class Enemy extends Walker {
     this.faceVelocity *= 0.92;
     this.isWalking = false;
     this.isAiming = false;
-    if (this.shot) {
-      this.shot.frames--;
-      if (!this.shot.frames) this.shot = null;
-    }
 
     this.renderLineOfSights(room);
     this.updateAlertState(room, player);
@@ -160,6 +155,7 @@ export class Enemy extends Walker {
     }
 
     if (
+      player.alive &&
       this.alertState === AlertState.Alert &&
       this.playerInVisionTime > 0 &&
       (this.aimTime > 0 ||
@@ -171,19 +167,18 @@ export class Enemy extends Walker {
       this.aimTime++;
       if (this.aimTime >= AIM_TIME) {
         player.alive = false;
-        this.shot = { x: player.x, y: player.y, frames: 10 };
-        GUNSHOT_SOUND.play();
-        room.addDart(new Dart(player.x, player.y, this.x, this.y, true));
+        this.shoot(room, player.x, player.y, true);
         this.aimTime = 0;
       }
       return;
     }
     // player LoS lost
     if (this.aimTime > 0 && this.aimTime >= AIM_TIME * 0.5) {
-      const { x, y } = this.lastSeenPlayerPosition!;
-      this.shot = { x, y, frames: 10 };
-      GUNSHOT_SOUND.play();
-      room.addDart(new Dart(x, y, this.x, this.y, false));
+      const lastSeen = this.lastSeenPlayerPosition!;
+      const x = 2 * lastSeen.x - player.x;
+      const y = 2 * lastSeen.y - player.y;
+      this.shoot(room, x, y, false);
+      room.particles.addSparks(x, y);
     }
     this.aimTime = 0;
 
@@ -272,12 +267,6 @@ export class Enemy extends Walker {
 
     for (const { x, y } of this.path ?? []) debugOverlay.point(x, y);
 
-    if (this.shot) {
-      debugOverlay.line(this.x, this.y, this.shot.x, this.shot.y, {
-        color: "#FF4040",
-      });
-    }
-
     if (this.animationTime > 0) {
       const isAlert = this.alertState === AlertState.Alert;
       debugOverlay.point(this.x, this.y - 12, {
@@ -308,6 +297,12 @@ export class Enemy extends Walker {
     } else {
       return AlertState.Sus;
     }
+  }
+
+  private shoot(room: Room, x: number, y: number, isAttached: boolean) {
+    GUNSHOT_SOUND.play();
+    room.addDart(new Dart(x, y, this.x, this.y, isAttached));
+    room.particles.addTrail(this.x, this.y, x, y);
   }
 
   private seesPlayer(room: Room, player: Player): boolean {
@@ -438,7 +433,7 @@ export class Enemy extends Walker {
     // reached?
     if (
       !this.path.length ||
-      (isInStopRange && isTargetStale && this.canSee(room, target.x, target.y))
+      (isInStopRange && this.canSee(room, target.x, target.y))
     ) {
       this.target = null;
       this.path = null;
