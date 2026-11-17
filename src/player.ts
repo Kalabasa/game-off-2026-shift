@@ -25,7 +25,7 @@ export class Player extends Walker {
   readonly view = new Container();
   private readonly body = new Sprite({
     texture: getEntityTexture(EntityName.Player),
-    anchor: { x: 0.5, y: 0.75 },
+    anchor: { x: 0.5, y: 0.67 },
   });
   private readonly mimicSprite = new Sprite({ anchor: 0.5 });
 

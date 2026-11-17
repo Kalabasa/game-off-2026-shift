@@ -79,7 +79,7 @@ export class Enemy extends Walker {
   protected readonly moveFactor = 0.1;
   readonly view = new Sprite({
     texture: STANDING_TEXTURES[0],
-    anchor: { x: 0.5, y: 0.75 },
+    anchor: { x: 0.5, y: 0.67 },
   });
   private los: { x: number; y: number; exposure: number; fov: boolean }[] = [];
   private alertState = AlertState.Idle;
