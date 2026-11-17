@@ -105,6 +105,7 @@ export class Enemy extends Walker {
   private isAiming = false;
   private aimTime = 0;
   private playerInVisionTime = 0;
+  private lastSeenPlayerPosition: { x: number; y: number } | null = null;
   private shot: { x: number; y: number; frames: number } | null = null;
 
   constructor(
@@ -137,6 +138,7 @@ export class Enemy extends Walker {
     this.updateAlertState(room, player);
     if (this.seesPlayer(room, player)) {
       this.playerInVisionTime++;
+      this.lastSeenPlayerPosition = { x: player.x, y: player.y };
     } else {
       this.playerInVisionTime = 0;
     }
@@ -166,6 +168,11 @@ export class Enemy extends Walker {
         this.aimTime = 0;
       }
       return;
+    }
+    // player LoS lost
+    if (this.aimTime > 0 && this.aimTime >= AIM_TIME * 0.9) {
+      const { x, y } = this.lastSeenPlayerPosition!;
+      this.shot = { x, y, frames: 10 };
     }
     this.aimTime = 0;
 
