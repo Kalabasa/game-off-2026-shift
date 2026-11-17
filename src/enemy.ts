@@ -1,15 +1,18 @@
 import { Mrpas } from "mrpas";
 import {
   Assets,
+  Graphics,
   Sprite,
   Spritesheet,
   type SpritesheetData,
   type Texture,
 } from "pixi.js";
+import { Sound } from "@pixi/sound";
 import { debugOverlay } from "./debug";
 import { Walker } from "./walker";
 import enemySheetData from "../assets/enemy.json";
 import enemySheetUrl from "../assets/enemy.png?url";
+import gunshotUrl from "../assets/gunshot.wav?url";
 import type { Player } from "./player";
 import type { Room } from "./room";
 
@@ -34,6 +37,8 @@ const ENEMY_SHEET = new Spritesheet(
   enemySheetData as SpritesheetData,
 );
 await ENEMY_SHEET.parse();
+
+const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
 
 enum AlertState {
   Idle = 0,
@@ -92,6 +97,7 @@ export class Enemy extends Walker {
     texture: ENEMY_SHEET.textures["idle-south-0"],
     anchor: { x: 0.5, y: 0.67 },
   });
+  readonly aimLineView = new Graphics();
   private los: { x: number; y: number; exposure: number; fov: boolean }[] = [];
   private alertState = AlertState.Idle;
   private animationTime = 0;
@@ -165,6 +171,7 @@ export class Enemy extends Walker {
       if (this.aimTime >= AIM_TIME) {
         player.alive = false;
         this.shot = { x: player.x, y: player.y, frames: 10 };
+        GUNSHOT_SOUND.play();
         this.aimTime = 0;
       }
       return;
@@ -173,6 +180,7 @@ export class Enemy extends Walker {
     if (this.aimTime > 0 && this.aimTime >= AIM_TIME * 0.9) {
       const { x, y } = this.lastSeenPlayerPosition!;
       this.shot = { x, y, frames: 10 };
+      GUNSHOT_SOUND.play();
     }
     this.aimTime = 0;
 
@@ -225,6 +233,22 @@ export class Enemy extends Walker {
     }
     const isWestward = Math.cos(spriteAngle) < -Math.sin(Math.PI / 8);
     this.view.scale.x = isWestward ? -1 : 1;
+
+    this.aimLineView.clear();
+    if (this.isAiming) {
+      const { player } = room;
+      const dx = player.x - this.x;
+      const dy = player.y - this.y;
+      const pixelCount = Math.round(Math.max(Math.abs(dx), Math.abs(dy)));
+      const startT = (0.5 * room.tileSize) / Math.hypot(dx, dy);
+      for (let i = 0; i <= pixelCount; i++) {
+        const t = i / pixelCount;
+        if (t < startT || Math.random() > 0.8) continue;
+        this.aimLineView
+          .rect(Math.round(this.x + dx * t), Math.round(this.y + dy * t), 1, 1)
+          .fill({ color: "#FF008B", alpha: Math.random() });
+      }
+    }
 
     if (this.target) {
       const { x, y } = this.target;

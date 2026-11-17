@@ -179,6 +179,7 @@ export class Room {
       this.field.overlay,
       this.vision,
       ...this.enemies.map((e) => e.view),
+      ...this.enemies.map((e) => e.aimLineView),
       this.projectileView,
     );
   }
