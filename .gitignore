@@ -1,7 +1,4 @@
 dist
 node_modules
 .DS_Store
-assets/enemy.png
-assets/enemy.json
-assets/player.png
-assets/player.json
+assets/generated

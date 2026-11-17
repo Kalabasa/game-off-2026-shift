@@ -15,6 +15,7 @@ import type { LayerInstance, Level, TilesetDefinition } from "./LdtkJson";
 import type { Player } from "./player";
 import { PotentialField } from "./potential";
 import type { Projectile } from "./projectile";
+import type { Dart } from "./dart";
 import { Tripwires } from "./tripwire";
 import { drawVision } from "./vision";
 
@@ -90,6 +91,7 @@ export class Room {
   readonly tileSize: number;
   readonly enemies: Enemy[] = [];
   readonly projectiles: Projectile[] = [];
+  readonly darts: Dart[] = [];
   readonly field: PotentialField;
   readonly tripwires: Tripwires;
   private readonly cols: number;
@@ -101,6 +103,7 @@ export class Room {
   private readonly layoutValues: number[];
   private readonly vision = new Graphics();
   private readonly projectileView = new Graphics();
+  private readonly dartView = new Container();
   private readonly furnitureView: Container;
 
   constructor(
@@ -180,6 +183,7 @@ export class Room {
       this.vision,
       ...this.enemies.map((e) => e.view),
       ...this.enemies.map((e) => e.aimLineView),
+      this.dartView,
       this.projectileView,
     );
   }
@@ -188,6 +192,12 @@ export class Room {
     for (const enemy of this.enemies) enemy.update(this);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       if (this.projectiles[i].update(this)) this.projectiles.splice(i, 1);
+    }
+    for (let i = this.darts.length - 1; i >= 0; i--) {
+      if (this.darts[i].update()) {
+        this.darts[i].view.destroy();
+        this.darts.splice(i, 1);
+      }
     }
     this.field.update(this.enemies, this.player, this);
     this.tripwires.update(this, this.player);
@@ -198,11 +208,21 @@ export class Room {
     this.field.draw();
     drawVision(this.vision, this);
     this.tripwires.render();
+    for (const dart of this.darts) dart.render();
     this.projectileView.clear();
     for (const p of this.projectiles) {
       this.projectileView
         .rect(Math.round(p.x) - 1, Math.round(p.y) - 1, 2, 2)
         .fill("#FFFFFF");
+    }
+  }
+
+  addDart(dart: Dart) {
+    this.darts.push(dart);
+    if (dart.isAttached) {
+      this.player.view.addChild(dart.view);
+    } else {
+      this.dartView.addChild(dart.view);
     }
   }
 

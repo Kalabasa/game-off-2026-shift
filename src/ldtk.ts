@@ -4,7 +4,7 @@ import type { EntityInstance, LdtkJSON, Level, TilesetRectangle } from "./LdtkJs
 
 export const project: LdtkJSON = JSON.parse(ldtkText);
 
-const tilesetUrls = import.meta.glob<string>("../assets/*.png", {
+const tilesetUrls = import.meta.glob<string>("../assets/**/*.png", {
   eager: true,
   query: "?url",
   import: "default",

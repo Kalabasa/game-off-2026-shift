@@ -10,8 +10,9 @@ import {
 import { Sound } from "@pixi/sound";
 import { debugOverlay } from "./debug";
 import { Walker } from "./walker";
-import enemySheetData from "../assets/enemy.json";
-import enemySheetUrl from "../assets/enemy.png?url";
+import { Dart } from "./dart";
+import enemySheetData from "../assets/generated/enemy.json";
+import enemySheetUrl from "../assets/generated/enemy.png?url";
 import gunshotUrl from "../assets/gunshot.wav?url";
 import type { Player } from "./player";
 import type { Room } from "./room";
@@ -172,15 +173,17 @@ export class Enemy extends Walker {
         player.alive = false;
         this.shot = { x: player.x, y: player.y, frames: 10 };
         GUNSHOT_SOUND.play();
+        room.addDart(new Dart(player.x, player.y, this.x, this.y, true));
         this.aimTime = 0;
       }
       return;
     }
     // player LoS lost
-    if (this.aimTime > 0 && this.aimTime >= AIM_TIME * 0.9) {
+    if (this.aimTime > 0 && this.aimTime >= AIM_TIME * 0.5) {
       const { x, y } = this.lastSeenPlayerPosition!;
       this.shot = { x, y, frames: 10 };
       GUNSHOT_SOUND.play();
+      room.addDart(new Dart(x, y, this.x, this.y, false));
     }
     this.aimTime = 0;
 

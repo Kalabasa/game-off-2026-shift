@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from "vite";
 
 const ASEPRITE_PATH = "/Applications/Aseprite.app/Contents/MacOS/aseprite";
 const ASEPRITE_DIR = "aseprite";
-const ASSETS_DIR = "assets";
+const GENERATED_ASSETS_DIR = "assets/generated";
 
 export default defineConfig({
   base: "./",
@@ -37,9 +37,9 @@ function exportAsepriteFile(file: string) {
     "-b",
     file,
     "--sheet",
-    join(ASSETS_DIR, `${name}.png`),
+    join(GENERATED_ASSETS_DIR, `${name}.png`),
     "--data",
-    join(ASSETS_DIR, `${name}.json`),
+    join(GENERATED_ASSETS_DIR, `${name}.json`),
     "--format",
     "json-hash",
     "--sheet-type",
