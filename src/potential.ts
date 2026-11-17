@@ -81,6 +81,16 @@ export class PotentialField {
     return this.getCellAt(x, y)?.value ?? 0;
   }
 
+  getMaxProbability(): number {
+    let maxP = 0;
+    this.forEachCell((cell) => {
+      const p =
+        cell.value + cell.scheduled.reduce((sum, s) => sum + s.delta, 0);
+      maxP = Math.max(maxP, p);
+    });
+    return maxP;
+  }
+
   forEachProbability(callback: (p: number, x: number, y: number) => void) {
     this.forEachCell((cell, cx, cy) => {
       if (!cell.value) return;

@@ -2,7 +2,7 @@ import { Mrpas } from "mrpas";
 import { Rectangle, Sprite, Texture } from "pixi.js";
 import { EntityName } from "./constants";
 import { debugOverlay } from "./debug";
-import { Entity } from "./entity";
+import { Walker } from "./walker";
 import { getEntityTexture } from "./ldtk";
 import type { Player } from "./player";
 import type { Room } from "./room";
@@ -13,7 +13,7 @@ const NEAR_TILE_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
 const MIN_TARGET_P = 1e-4;
-const WALK_FRAME_DISTANCE = 14;
+const WALK_FRAME_DISTANCE = 18;
 
 const STANDING_TEXTURES = getDirectionTextures(
   getEntityTexture(EntityName.Enemy),
@@ -45,6 +45,7 @@ const ALERT_BEHAVIORS: Record<
     stopPause: number;
     turnPause: number;
     enterAnimationTime: number;
+    turnRate: number;
   }
 > = {
   [AlertState.Idle]: {
@@ -53,24 +54,29 @@ const ALERT_BEHAVIORS: Record<
     stopPause: 240,
     turnPause: 240,
     enterAnimationTime: 90,
+    turnRate: 0.003,
   },
   [AlertState.Sus]: {
     speed: 0.5,
     stopTileRange: 12,
     stopPause: 0,
-    turnPause: 120,
+    turnPause: 60,
     enterAnimationTime: 60,
+    turnRate: 0.003,
   },
   [AlertState.Alert]: {
-    speed: 0.9,
+    speed: 1.1,
     stopTileRange: 6,
     stopPause: 0,
-    turnPause: 45,
+    turnPause: 30,
     enterAnimationTime: 30,
+    turnRate: 0.004,
   },
 };
 
-export class Enemy extends Entity {
+export class Enemy extends Walker {
+  protected readonly dampenFactor = 0.9;
+  protected readonly moveFactor = 0.1;
   readonly view = new Sprite({
     texture: STANDING_TEXTURES[0],
     anchor: { x: 0.5, y: 0.75 },
@@ -99,7 +105,10 @@ export class Enemy extends Entity {
     this.faceAngle = Math.atan2(initialFacing.y - y, initialFacing.x - x);
   }
 
-  update(room: Room, player: Player) {
+  update(room: Room) {
+    super.update(room);
+    const player = room.player;
+
     this.faceAngle += this.faceVelocity;
     this.faceVelocity *= 0.92;
     this.isWalking = false;
@@ -203,9 +212,12 @@ export class Enemy extends Entity {
   }
 
   private getNextAlertState(room: Room, player: Player): AlertState {
-    if (this.seesPlayer(room, player)) return AlertState.Alert;
-    if (getHighestProbability(room) <= MIN_TARGET_P) return AlertState.Idle;
-    return Math.max(this.alertState, AlertState.Sus);
+    if (room.field.getMaxProbability() < MIN_TARGET_P) return AlertState.Idle;
+    if (this.alertState === AlertState.Alert || this.seesPlayer(room, player)) {
+      return AlertState.Alert;
+    } else {
+      return AlertState.Sus;
+    }
   }
 
   private seesPlayer(room: Room, player: Player): boolean {
@@ -260,8 +272,8 @@ export class Enemy extends Entity {
 
     const betterTarget = findHighestScoringCell(
       room,
-      room.field.getProbabilityAt(target.x, target.y),
-      (p, x, y) => p / (1 + Math.hypot(x - target.x, y - target.y)),
+      room.field.getProbabilityAt(target.x, target.y) * 1.05,
+      (p, x, y) => p,
       (x, y) =>
         isReachable(x, y) && !this.isVisibleFromCloserEnemyTargets(room, x, y),
     );
@@ -327,22 +339,20 @@ export class Enemy extends Entity {
 
     const next = isInLosRange
       ? target
-      : getPointAlongPath(this, this.path, 1.2 * room.tileSize);
+      : getPointAlongPath(this, this.path, 1.5 * room.tileSize);
 
     const turnAmount = Math.abs(
       deltaAngle(this.faceAngle, Math.atan2(next.y - this.y, next.x - this.x)),
     );
 
-    if (isNewPath) {
-      if (turnAmount > Math.PI * 0.45) {
-        this.pause = Math.max(this.pause, turnPause);
-        return;
-      }
+    if (isNewPath && turnAmount > Math.PI * 0.5) {
+      this.pause = Math.max(this.pause, turnPause);
+      return;
     }
 
     this.turnTo(next.x, next.y);
-    if (Math.abs(turnAmount) < 0.3 * Math.PI) {
-      this.followPath(room, this.path);
+    if (Math.abs(turnAmount) < 0.35 * Math.PI) {
+      this.followPath(this.path);
     }
   }
 
@@ -352,7 +362,8 @@ export class Enemy extends Entity {
       Math.atan2(y - this.y, x - this.x),
     );
     if (Math.abs(d) >= 0.005) {
-      this.faceVelocity += Math.min(0.003, Math.max(-0.003, d));
+      const { turnRate } = ALERT_BEHAVIORS[this.alertState];
+      this.faceVelocity += Math.min(turnRate, Math.max(-turnRate, d));
     }
   }
 
@@ -393,7 +404,7 @@ export class Enemy extends Entity {
     return Math.abs(deltaAngle(this.faceAngle, angle)) <= VIEW_ANGLE / 2;
   }
 
-  private followPath(room: Room, path: { x: number; y: number }[]) {
+  private followPath(path: { x: number; y: number }[]) {
     while (path.length) {
       const n = path[0];
       if (Math.hypot(n.x - this.x, n.y - this.y) >= 1) break;
@@ -401,19 +412,19 @@ export class Enemy extends Entity {
     }
     if (!path.length) return;
 
-    this.moveToward(room, path[0].x, path[0].y);
+    this.moveToward(path[0].x, path[0].y);
   }
 
-  private moveToward(room: Room, targetX: number, targetY: number) {
+  private moveToward(targetX: number, targetY: number) {
     const dx = targetX - this.x;
     const dy = targetY - this.y;
     const len = Math.hypot(dx, dy);
     if (len < 1) return;
-    const step = Math.min(ALERT_BEHAVIORS[this.alertState].speed, len);
-    this.move(room, (dx / len) * step, (dy / len) * step);
+    const speed = Math.min(ALERT_BEHAVIORS[this.alertState].speed, len);
+    this.move((dx / len) * speed, (dy / len) * speed);
 
     this.isWalking = true;
-    this.walkDistance += step;
+    this.walkDistance += speed;
   }
 }
 
@@ -447,12 +458,6 @@ function getPointAlongPath(
     point = node;
   }
   return point;
-}
-
-function getHighestProbability(room: Room): number {
-  let highestP = 0;
-  room.field.forEachProbability((p) => (highestP = Math.max(highestP, p)));
-  return highestP;
 }
 
 function getCellCenterAt(room: Room, x: number, y: number) {

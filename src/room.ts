@@ -105,7 +105,7 @@ export class Room {
 
   constructor(
     readonly level: Level,
-    private readonly player: Player,
+    readonly player: Player,
   ) {
     const layers = level.layerInstances ?? [];
     const grid = layers.find((l) => l.__identifier === LayerName.Layout)!;
@@ -184,7 +184,7 @@ export class Room {
   }
 
   update() {
-    for (const enemy of this.enemies) enemy.update(this, this.player);
+    for (const enemy of this.enemies) enemy.update(this);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       if (this.projectiles[i].update(this)) this.projectiles.splice(i, 1);
     }

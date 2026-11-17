@@ -1,7 +1,7 @@
 import { Container, Sprite } from "pixi.js";
 import { EntityName, Facing, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
-import { Entity } from "./entity";
+import { Walker } from "./walker";
 import { findEmptySlot, type Hud } from "./hud";
 import { getEntityTexture } from "./ldtk";
 import { Input } from "./input";
@@ -16,10 +16,12 @@ import {
 } from "./room";
 
 export const PLAYER_SIZE = 10;
-export const PLAYER_SPEED = 1.1;
+export const PLAYER_SPEED = 1.0;
 const EAT_DURATION = 60;
 
-export class Player extends Entity {
+export class Player extends Walker {
+  protected readonly dampenFactor = 0.4;
+  protected readonly moveFactor = 0.7;
   readonly view = new Container();
   private readonly body = new Sprite({
     texture: getEntityTexture(EntityName.Player),
@@ -62,6 +64,8 @@ export class Player extends Entity {
     | undefined;
 
   update(room: Room) {
+    super.update(room);
+
     this.previousState = {
       x: this.x,
       y: this.y,
@@ -107,7 +111,7 @@ export class Player extends Entity {
 
     if (this.mimicTarget != null && !canMove(this.mimicTarget)) return;
     const d = Input.getDirection();
-    this.move(room, d.x * PLAYER_SPEED, d.y * PLAYER_SPEED);
+    this.move(d.x * PLAYER_SPEED, d.y * PLAYER_SPEED);
   }
 
   render(room: Room) {
