@@ -1,5 +1,11 @@
 import { Mrpas } from "mrpas";
-import { Assets, Sprite, Spritesheet, type SpritesheetData, type Texture } from "pixi.js";
+import {
+  Assets,
+  Sprite,
+  Spritesheet,
+  type SpritesheetData,
+  type Texture,
+} from "pixi.js";
 import { debugOverlay } from "./debug";
 import { Walker } from "./walker";
 import enemySheetData from "../assets/enemy.json";
@@ -14,6 +20,9 @@ const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
 const MIN_TARGET_P = 1e-4;
 const WALK_FRAME_DISTANCE = 14;
+const AIM_REACHABLE_TILE_RANGE = 3;
+const AIM_PLAYER_IN_VISION_TIME = 30;
+const AIM_TIME = 60;
 
 const DIRECTIONS = ["south", "southeast", "east", "northeast", "north"];
 
@@ -93,6 +102,10 @@ export class Enemy extends Walker {
   private faceVelocity = 0;
   private isWalking = false;
   private walkDistance = 0;
+  private isAiming = false;
+  private aimTime = 0;
+  private playerInVisionTime = 0;
+  private shot: { x: number; y: number; frames: number } | null = null;
 
   constructor(
     x: number,
@@ -114,9 +127,19 @@ export class Enemy extends Walker {
     this.faceAngle += this.faceVelocity;
     this.faceVelocity *= 0.92;
     this.isWalking = false;
+    this.isAiming = false;
+    if (this.shot) {
+      this.shot.frames--;
+      if (!this.shot.frames) this.shot = null;
+    }
 
     this.renderLineOfSights(room);
     this.updateAlertState(room, player);
+    if (this.seesPlayer(room, player)) {
+      this.playerInVisionTime++;
+    } else {
+      this.playerInVisionTime = 0;
+    }
     if (!this.target) this.acquireTarget(room);
 
     if (this.animationTime > 0) {
@@ -126,6 +149,25 @@ export class Enemy extends Walker {
       }
       return;
     }
+
+    if (
+      this.alertState === AlertState.Alert &&
+      this.playerInVisionTime > 0 &&
+      (this.aimTime > 0 ||
+        this.playerInVisionTime > AIM_PLAYER_IN_VISION_TIME ||
+        this.playerCantEscapeAim(room, player))
+    ) {
+      this.isAiming = true;
+      this.turnTo(player.x, player.y);
+      this.aimTime++;
+      if (this.aimTime >= AIM_TIME) {
+        player.alive = false;
+        this.shot = { x: player.x, y: player.y, frames: 10 };
+        this.aimTime = 0;
+      }
+      return;
+    }
+    this.aimTime = 0;
 
     if (this.pause > 0) {
       this.pause--;
@@ -167,9 +209,13 @@ export class Enemy extends Walker {
     const direction =
       DIRECTIONS[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
     const walkFrame = Math.floor(this.walkDistance / WALK_FRAME_DISTANCE) % 2;
-    this.view.texture = this.isWalking
-      ? ENEMY_SHEET.textures[`walk-${direction}-${walkFrame}`]
-      : ENEMY_SHEET.textures[`idle-${direction}-0`];
+    if (this.isAiming) {
+      this.view.texture = ENEMY_SHEET.textures[`aim-${direction}-0`];
+    } else {
+      this.view.texture = this.isWalking
+        ? ENEMY_SHEET.textures[`walk-${direction}-${walkFrame}`]
+        : ENEMY_SHEET.textures[`idle-${direction}-0`];
+    }
     const isWestward = Math.cos(spriteAngle) < -Math.sin(Math.PI / 8);
     this.view.scale.x = isWestward ? -1 : 1;
 
@@ -191,6 +237,12 @@ export class Enemy extends Walker {
     }
 
     for (const { x, y } of this.path ?? []) debugOverlay.point(x, y);
+
+    if (this.shot) {
+      debugOverlay.line(this.x, this.y, this.shot.x, this.shot.y, {
+        color: "#FF4040",
+      });
+    }
 
     if (this.animationTime > 0) {
       const isAlert = this.alertState === AlertState.Alert;
@@ -231,6 +283,36 @@ export class Enemy extends Walker {
     }
 
     return this.canSee(room, player.x, player.y);
+  }
+
+  private playerCantEscapeAim(room: Room, player: Player): boolean {
+    const isReachable = room.createReachableCheck(
+      player.x,
+      player.y,
+      AIM_REACHABLE_TILE_RANGE,
+    );
+    const fovCellCenters = new Set(
+      this.getFov().map(({ x, y }) => `${x},${y}`),
+    );
+    const cellSize = room.field.cellSize;
+    const tileCenter = room.getTileCenter(player.x, player.y);
+    const halfSize = (AIM_REACHABLE_TILE_RANGE + 0.5) * room.tileSize;
+    for (
+      let y = tileCenter.y - halfSize + cellSize / 2;
+      y < tileCenter.y + halfSize;
+      y += cellSize
+    ) {
+      for (
+        let x = tileCenter.x - halfSize + cellSize / 2;
+        x < tileCenter.x + halfSize;
+        x += cellSize
+      ) {
+        if (isReachable(x, y) && !fovCellCenters.has(`${x},${y}`)) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   private canSee(room: Room, x: number, y: number): boolean {

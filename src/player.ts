@@ -38,6 +38,7 @@ export class Player extends Walker {
     anchor: { x: 0.5, y: 0.67 },
   });
   private readonly mimicSprite = new Sprite({ anchor: 0.5 });
+  alive = true;
 
   constructor(
     x: number,
