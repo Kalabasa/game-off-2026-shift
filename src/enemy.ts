@@ -177,6 +177,8 @@ export class Enemy extends Entity {
         debugOverlay.circle(x, y, stopTileRange * room.tileSize);
     }
 
+    for (const { x, y } of this.path ?? []) debugOverlay.point(x, y);
+
     if (this.animationTime > 0) {
       const isAlert = this.alertState === AlertState.Alert;
       debugOverlay.point(this.x, this.y - 12, {
@@ -238,23 +240,30 @@ export class Enemy extends Entity {
   }
 
   private retarget(room: Room, target: Target) {
-    const isReachableFromAnchor = room.createReachableCheck(
-      target.anchor.x,
-      target.anchor.y,
-      6,
-    );
-    const isReachableFromTarget = room.createReachableCheck(
-      target.x,
-      target.y,
-      2,
-    );
+    const isTargetStale =
+      room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P;
+    let isReachable = (_x: number, _y: number) => true;
+    if (!isTargetStale) {
+      const isReachableFromAnchor = room.createReachableCheck(
+        target.anchor.x,
+        target.anchor.y,
+        6,
+      );
+      const isReachableFromTarget = room.createReachableCheck(
+        target.x,
+        target.y,
+        2,
+      );
+      isReachable = (x, y) =>
+        isReachableFromAnchor(x, y) || isReachableFromTarget(x, y);
+    }
+
     const betterTarget = findHighestScoringCell(
       room,
       room.field.getProbabilityAt(target.x, target.y),
       (p, x, y) => p / (1 + Math.hypot(x - target.x, y - target.y)),
       (x, y) =>
-        (isReachableFromAnchor(x, y) || isReachableFromTarget(x, y)) &&
-        !this.isVisibleFromCloserEnemyTargets(room, x, y),
+        isReachable(x, y) && !this.isVisibleFromCloserEnemyTargets(room, x, y),
     );
     if (!betterTarget) return;
 
@@ -288,13 +297,16 @@ export class Enemy extends Entity {
     const isNewPath = !this.path;
     this.path ??= room.findPath(this.x, this.y, target.x, target.y);
 
+    const isInStopRange =
+      Math.hypot(target.x - this.x, target.y - this.y) <=
+      stopTileRange * room.tileSize;
+    const isTargetStale =
+      room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P;
+
     // reached?
     if (
       !this.path.length ||
-      (Math.hypot(target.x - this.x, target.y - this.y) <=
-        stopTileRange * room.tileSize &&
-        this.canSee(room, target.x, target.y) &&
-        room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P)
+      (isInStopRange && isTargetStale && this.canSee(room, target.x, target.y))
     ) {
       this.target = null;
       this.path = null;
@@ -306,33 +318,30 @@ export class Enemy extends Entity {
       return;
     }
 
-    const current = this.path[0];
-    const next = getPointAlongPath(this, this.path, 2 * room.tileSize);
-    const d = deltaAngle(
-      this.faceAngle,
-      Math.atan2(next.y - this.y, next.x - this.x),
+    const targetCellCenter = getCellCenterAt(room, target.x, target.y);
+    const isInLosRange =
+      isInStopRange &&
+      this.los.some(
+        (c) => c.x === targetCellCenter.x && c.y === targetCellCenter.y,
+      );
+
+    const next = isInLosRange
+      ? target
+      : getPointAlongPath(this, this.path, 1.2 * room.tileSize);
+
+    const turnAmount = Math.abs(
+      deltaAngle(this.faceAngle, Math.atan2(next.y - this.y, next.x - this.x)),
     );
-    const t = Math.min(1, Math.abs(d) / (0.15 * Math.PI));
-    const turnPoint = {
-      x: next.x * t + current.x * (1 - t),
-      y: next.y * t + current.y * (1 - t),
-    };
 
     if (isNewPath) {
-      const turnAngle = Math.abs(
-        deltaAngle(
-          this.faceAngle,
-          Math.atan2(turnPoint.y - this.y, turnPoint.x - this.x),
-        ),
-      );
-      if (turnAngle > Math.PI * 0.5) {
+      if (turnAmount > Math.PI * 0.45) {
         this.pause = Math.max(this.pause, turnPause);
         return;
       }
     }
 
-    this.turnTo(turnPoint.x, turnPoint.y);
-    if (t < 1) {
+    this.turnTo(next.x, next.y);
+    if (Math.abs(turnAmount) < 0.3 * Math.PI) {
       this.followPath(room, this.path);
     }
   }

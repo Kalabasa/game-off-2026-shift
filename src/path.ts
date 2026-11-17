@@ -42,7 +42,13 @@ function isLineWalkable(grid: PF.Grid, from: number[], to: number[]): boolean {
       error += tileDx;
       ty += stepY;
     }
-    if (!grid.isWalkableAt(tx, ty)) return false;
+    if (
+      !grid.isWalkableAt(tx, ty) ||
+      !grid.isWalkableAt(tx + stepX, ty) ||
+      !grid.isWalkableAt(tx, ty + stepY)
+    ) {
+      return false;
+    }
   }
   return true;
 }
