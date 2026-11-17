@@ -45,6 +45,8 @@ export abstract class Walker {
       radius * 2,
     );
 
+    let deepest: { normalX: number; normalY: number; overlap: number } | null =
+      null;
     for (const tileCenter of tileCenters) {
       if (this.canWalk(room, tileCenter.x, tileCenter.y)) continue;
 
@@ -68,23 +70,29 @@ export abstract class Walker {
       });
       if (overlaps.some(({ overlap }) => overlap <= 0)) continue;
 
-      const { normalX, normalY, overlap } = overlaps.reduce((a, b) =>
+      const penetration = overlaps.reduce((a, b) =>
         b.overlap < a.overlap ? b : a,
       );
-      this.x += normalX * overlap;
-      this.y += normalY * overlap;
+      if (!deepest || penetration.overlap > deepest.overlap) {
+        deepest = penetration;
+      }
+    }
+    if (!deepest) return;
 
-      const intoWall = this.velocity.x * normalX + this.velocity.y * normalY;
-      if (intoWall < 0) {
-        const speed = Math.hypot(this.velocity.x, this.velocity.y);
-        this.velocity.x -= normalX * intoWall;
-        this.velocity.y -= normalY * intoWall;
+    const { normalX, normalY, overlap } = deepest;
+    this.x += normalX * overlap;
+    this.y += normalY * overlap;
 
-        const wallSpeed = Math.hypot(this.velocity.x, this.velocity.y);
-        if (wallSpeed) {
-          this.velocity.x *= speed / wallSpeed;
-          this.velocity.y *= speed / wallSpeed;
-        }
+    const intoWall = this.velocity.x * normalX + this.velocity.y * normalY;
+    if (intoWall < 0) {
+      const speed = Math.hypot(this.velocity.x, this.velocity.y);
+      this.velocity.x -= normalX * intoWall;
+      this.velocity.y -= normalY * intoWall;
+
+      const wallSpeed = Math.hypot(this.velocity.x, this.velocity.y);
+      if (wallSpeed) {
+        this.velocity.x *= speed / wallSpeed;
+        this.velocity.y *= speed / wallSpeed;
       }
     }
   }
