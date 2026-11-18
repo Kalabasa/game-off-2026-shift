@@ -8,7 +8,6 @@ import {
   type Texture,
 } from "pixi.js";
 import { Sound } from "@pixi/sound";
-import { debugOverlay } from "./debug";
 import { Walker } from "./walker";
 import { Dart } from "./dart";
 import enemySheetData from "../assets/generated/enemy.json";
@@ -32,7 +31,7 @@ export const MIN_TARGET_P = 1e-4;
 const WALK_FRAME_DISTANCE = 14;
 const AIM_REACHABLE_TILE_RANGE = 3;
 const AIM_PLAYER_IN_VISION_TIME = 30;
-const GRACE_TIME = 8;
+const GRACE_TIME = 12;
 const AIM_TIME = 60;
 const BEEP_INTERVAL = 6;
 const BEEP_MAX_PITCH_OFFSET = 2;
