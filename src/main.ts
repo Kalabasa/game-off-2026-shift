@@ -1,4 +1,4 @@
-import { Application, Container } from "pixi.js";
+import { Application, Container, RenderTexture, Sprite } from "pixi.js";
 import { EntityName, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Hud } from "./hud";
@@ -25,12 +25,17 @@ const player = new Player(
   hud,
 );
 let room = new Room(start.level, player);
-screen.addChild(room.view, player.view);
+const world = new Container();
+world.addChild(room.view, player.view);
+
+const worldTexture = RenderTexture.create({ width: room.level.pxWid, height: room.level.pxHei, scaleMode: "nearest" });
+screen.addChild(new Sprite(worldTexture));
 
 screen.addChild(hud.view, debugOverlay.view);
 
 function fit() {
   const { pxWid, pxHei } = room.level;
+  worldTexture.resize(pxWid, pxHei);
   const scale = Math.max(
     1,
     Math.floor(Math.min(app.screen.width / pxWid, app.screen.height / pxHei)),
@@ -72,7 +77,7 @@ function checkExit() {
     player.x = center.x;
     player.y = center.y;
   }
-  screen.addChildAt(room.view, 0);
+  world.addChildAt(room.view, 0);
   fit();
 }
 
@@ -102,6 +107,7 @@ app.ticker.add((t) => {
   player.render(room);
   room.render();
   hud.render();
+  app.renderer.render({ container: world, target: worldTexture });
 });
 
 function update() {
