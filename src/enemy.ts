@@ -109,12 +109,12 @@ const ALERT_BEHAVIORS: Record<
     turnRate: 0.003,
   },
   [AlertState.Alert]: {
-    speed: 1.05,
+    speed: 1.1,
     stopTileRange: 6,
     stopPause: 0,
-    turnPause: 30,
+    turnPause: 15,
     enterPause: 30,
-    turnRate: 0.004,
+    turnRate: 0.005,
   },
 };
 
