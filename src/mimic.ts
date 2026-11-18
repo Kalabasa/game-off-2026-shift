@@ -6,14 +6,28 @@ type Direction =
   "frontStraight" | "front" | "side" | "sideStraight" | "back" | "backStraight";
 
 export function calcMimicTier(room: Room, player: Player): number {
-  const mimicTarget = player.getMimicTarget()!;
-  const tiers = Object.entries(tierRulesByTagName).find(([tagName]) =>
-    hasTileTag(mimicTarget, tagName),
-  )![1];
+  const tiers = findTierRules(player.getMimicTarget()!);
   const failedTier = tiers.findIndex(
     (rules) => !rules.every((rule) => rule.passes(room, player)),
   );
   return failedTier === -1 ? tiers.length : failedTier;
+}
+
+export function findContributingTileCenters(
+  room: Room,
+  player: Player,
+  tier: number,
+): { x: number; y: number }[] {
+  const rules = findTierRules(player.getMimicTarget()!)[tier - 1];
+  return rules.flatMap(
+    (rule) => rule.findContributingTileCenters?.(room, player) ?? [],
+  );
+}
+
+function findTierRules(mimicTarget: number): Rule[][] {
+  return Object.entries(tierRulesByTagName).find(([tagName]) =>
+    hasTileTag(mimicTarget, tagName),
+  )![1];
 }
 
 export function canMove(tileId: number): boolean {
@@ -29,6 +43,10 @@ export function canMove(tileId: number): boolean {
 
 interface Rule {
   passes(room: Room, player: Player): boolean;
+  findContributingTileCenters?(
+    room: Room,
+    player: Player,
+  ): { x: number; y: number }[];
 }
 
 class RoomWithAnyOf implements Rule {
@@ -36,6 +54,16 @@ class RoomWithAnyOf implements Rule {
 
   passes(room: Room) {
     return this.tagNames.some((tagName) => room.hadTag(tagName));
+  }
+
+  findContributingTileCenters(room: Room) {
+    return room
+      .getTileCentersInRect(0, 0, room.level.pxWid, room.level.pxHei)
+      .filter((tileCenter) =>
+        this.tagNames.some((tagName) =>
+          room.hasTag(tileCenter.x, tileCenter.y, tagName),
+        ),
+      );
   }
 }
 
@@ -52,17 +80,28 @@ class InRange implements Rule {
   ) {}
 
   passes(room: Room, player: Player) {
+    const { count = 1, not = false } = this.options;
+    const matchingTileCenters = this.findMatchingTileCenters(room, player);
+    if (not) return matchingTileCenters.length < count;
+    return matchingTileCenters.length >= count;
+  }
+
+  findContributingTileCenters(room: Room, player: Player) {
+    if (this.options.not) return [];
+    return this.findMatchingTileCenters(room, player).filter(
+      (tileCenter) =>
+        room.getTileIdAt(tileCenter.x, tileCenter.y) !== -1 ||
+        room.isWall(tileCenter.x, tileCenter.y),
+    );
+  }
+
+  private findMatchingTileCenters(room: Room, player: Player) {
     const { x, y } = player;
     const facing = player.getMimicFacing();
     const reach = (this.tileRange + 1) * room.tileSize;
-    const {
-      directionsFromMimic,
-      directionsFromTile,
-      count = 1,
-      not = false,
-    } = this.options;
+    const { directionsFromMimic, directionsFromTile } = this.options;
 
-    const matchingTileCenters = room
+    return room
       .getTileCentersInRect(x - reach, y - reach, reach * 2, reach * 2)
       .filter(
         (tileCenter) =>
@@ -85,8 +124,6 @@ class InRange implements Rule {
             y - tileCenter.y,
           ),
       );
-    if (not) return matchingTileCenters.length < count;
-    return matchingTileCenters.length >= count;
   }
 }
 

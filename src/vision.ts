@@ -9,10 +9,10 @@ import { TileTagName } from "./constants";
 import { VIEW_ANGLE, VIEW_TILE_RADIUS, type Enemy } from "./enemy";
 import type { Room } from "./room";
 
-const VISION_MIN_BRIGHTNESS = 0.32;
+export const VISION_MIN_BRIGHTNESS = 0.32;
 const VISION_FLOOR_COLOR = new Color({ r: 38, g: 37, b: 47, a: 1 });
 const VISION_HIGHLIGHT_COLOR = new Color({ r: 255, g: 224, b: 96, a: 1 });
-const VISION_SHADOW_COLOR = new Color({ r: 14, g: 16, b: 41, a: 1 });
+export const VISION_SHADOW_COLOR = new Color({ r: 14, g: 16, b: 41, a: 1 });
 
 export class Vision {
   readonly view: Graphics;

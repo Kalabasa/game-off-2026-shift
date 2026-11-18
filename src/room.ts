@@ -28,6 +28,7 @@ import { Tripwires } from "./tripwire";
 import { Particles } from "./particles";
 import { Ghosts } from "./ghost";
 import { Vision } from "./vision";
+import { ContributingTiles } from "./mimic_overlay";
 
 const finder = new PF.BiAStarFinder({
   diagonalMovement: PF.DiagonalMovement.OnlyWhenNoObstacles,
@@ -150,6 +151,7 @@ export class Room {
   private readonly floorMask = new Graphics();
   private readonly wallView: Container;
   private readonly vision: Vision;
+  private readonly contributingTiles: ContributingTiles;
   private readonly spriteView = new Container({ sortableChildren: true });
   private readonly furnitureSprites: Sprite[];
   private readonly tunnelLengths: { sprites: Sprite[]; revealedFrames: number | null }[] = [];
@@ -180,6 +182,7 @@ export class Room {
       height: level.pxHei,
     });
     this.vision = new Vision(this.visionMask);
+    this.contributingTiles = new ContributingTiles(this.visionMask);
     for (let ty = 0; ty < this.rows; ty++) {
       for (let tx = 0; tx < this.cols; tx++) {
         if (this.layoutValues[ty * this.cols + tx] !== LayoutValue.Floor) continue;
@@ -286,6 +289,7 @@ export class Room {
       this.wallView,
       this.spriteView,
       this.vision.view,
+      this.contributingTiles.view,
       ...this.enemies.map((e) => e.aimLineView),
       this.particles.view,
       this.ghosts.view,
@@ -330,6 +334,7 @@ export class Room {
     for (const enemy of this.enemies) enemy.render(this);
     this.ghosts.render(this);
     this.vision.render(this);
+    this.contributingTiles.render(this);
     this.tripwires.render();
     this.particles.render();
     for (const dart of this.darts) dart.render();
