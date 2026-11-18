@@ -339,7 +339,8 @@ export class Enemy extends Walker {
   }
 
   private playerCantEscapeAim(room: Room, player: Player): boolean {
-    const isReachable = room.createReachableCheck(
+    const isReachable = createReachableCheck(
+      room,
       player.x,
       player.y,
       AIM_REACHABLE_TILE_RANGE,
@@ -391,7 +392,8 @@ export class Enemy extends Walker {
   }
 
   private retarget(room: Room, target: Target) {
-    const isReachable = room.createReachableCheck(
+    const isReachable = createReachableCheck(
+      room,
       target.anchor.x,
       target.anchor.y,
       4,
@@ -475,7 +477,7 @@ export class Enemy extends Walker {
       deltaAngle(this.faceAngle, Math.atan2(next.y - this.y, next.x - this.x)),
     );
 
-    if (isNewPath && turnAmount > Math.PI * 0.4) {
+    if (isNewPath && turnAmount > Math.PI * 0.3) {
       this.pause = Math.max(this.pause, turnPause);
       return;
     }
@@ -583,6 +585,24 @@ function getCellCenterAt(room: Room, x: number, y: number) {
   return {
     x: (Math.floor(x / cellSize) + 0.5) * cellSize,
     y: (Math.floor(y / cellSize) + 0.5) * cellSize,
+  };
+}
+
+function createReachableCheck(
+  room: Room,
+  x: number,
+  y: number,
+  maxSteps: number,
+) {
+  const reachableTileCenters = new Set(
+    room.findPathsWithinSteps(x, y, maxSteps).map(({ path }) => {
+      const tileCenter = path[path.length - 1];
+      return `${tileCenter.x},${tileCenter.y}`;
+    }),
+  );
+  return (x: number, y: number) => {
+    const tileCenter = room.getTileCenter(x, y);
+    return reachableTileCenters.has(`${tileCenter.x},${tileCenter.y}`);
   };
 }
 

@@ -64,8 +64,12 @@ export class Ghosts {
     for (const { texture, x, y, angle } of icons) {
       const tileCenter = room.getTileCenter(x, y);
       const tileKey = `${tileCenter.x},${tileCenter.y}`;
-      if (occupiedTiles.has(tileKey)) continue;
-      if (room.field.getMaxProbabilityInTile(x, y) <= MIN_TARGET_P) continue;
+      if (
+        occupiedTiles.has(tileKey) ||
+        room.field.getMaxProbabilityInTile(x, y) <= MIN_TARGET_P / 2
+      ) {
+        continue;
+      }
       occupiedTiles.add(tileKey);
       this.view
         .save()
@@ -81,11 +85,7 @@ export class Ghosts {
     if (cachedFootsteps) return cachedFootsteps;
 
     const footsteps = new Map<string, Footstep>();
-    for (const path of room.findPathsToFurthermostPoints(
-      anchor.x,
-      anchor.y,
-      4,
-    )) {
+    for (const path of findPathsToEscapePoints(room, anchor.x, anchor.y, 4)) {
       for (let i = 1; i < Math.min(path.length, 4); i++) {
         const from = path[i - 1];
         const to = path[i];
@@ -100,4 +100,31 @@ export class Ghosts {
     this.footsteps.set(anchor, anchorFootsteps);
     return anchorFootsteps;
   }
+}
+
+function findPathsToEscapePoints(
+  room: Room,
+  x: number,
+  y: number,
+  maxSteps: number,
+) {
+  return room
+    .findPathsWithinSteps(x, y, maxSteps)
+    .filter(({ path, isAtEdge, hasUnreachedNeighbor }) => {
+      const tileCenter = path[path.length - 1];
+      const s = room.tileSize;
+      const isWallNorth = room.isWall(tileCenter.x, tileCenter.y - s);
+      const isWallSouth = room.isWall(tileCenter.x, tileCenter.y + s);
+      const isWallWest = room.isWall(tileCenter.x - s, tileCenter.y);
+      const isWallEast = room.isWall(tileCenter.x + s, tileCenter.y);
+      const isCorner =
+        (isWallNorth || isWallSouth) && (isWallWest || isWallEast);
+
+      return (
+        isAtEdge ||
+        isCorner ||
+        (path.length - 1 === maxSteps && hasUnreachedNeighbor)
+      );
+    })
+    .map(({ path }) => path);
 }

@@ -93,11 +93,11 @@ export class Room {
   readonly tileSize: number;
   readonly enemies: Enemy[] = [];
   readonly projectiles: Projectile[] = [];
-  readonly darts: Dart[] = [];
+  private readonly darts: Dart[] = [];
   readonly field: PotentialField;
-  readonly tripwires: Tripwires;
+  private readonly tripwires: Tripwires;
   readonly particles = new Particles();
-  readonly ghosts = new Ghosts();
+  private readonly ghosts = new Ghosts();
   private readonly cols: number;
   private readonly rows: number;
   private readonly pathfindingGrid: PF.Grid;
@@ -275,33 +275,29 @@ export class Room {
       .map(([tx, ty]) => this.getCenterByTile(tx, ty));
   }
 
-  createReachableCheck(x: number, y: number, maxSteps: number) {
-    const { tx, ty } = this.getTile(x, y);
-    const start = this.pathfindingGrid.getNodeAt(tx, ty);
-    const steps = new Map([[start, 0]]);
-    const nodes = [start];
-    for (const node of nodes) {
-      const nodeSteps = steps.get(node)!;
-      if (nodeSteps === maxSteps) continue;
-      for (const neighbor of this.pathfindingGrid.getNeighbors(
-        node,
-        PF.DiagonalMovement.OnlyWhenNoObstacles,
-      )) {
-        if (steps.has(neighbor)) continue;
-        steps.set(neighbor, nodeSteps + 1);
-        nodes.push(neighbor);
+  findPathsWithinSteps(x: number, y: number, maxSteps: number) {
+    const { nodes, steps, parents } = this.findNodesWithinSteps(x, y, maxSteps);
+    const { width, height } = this.pathfindingGrid;
+    return nodes.map((end) => {
+      const path: { x: number; y: number }[] = [];
+      for (let node: PF.Node | undefined = end; node; node = parents.get(node)) {
+        path.unshift(this.getCenterByTile(node.x, node.y));
       }
-    }
-    return (x: number, y: number) => {
-      const { tx, ty } = this.getTile(x, y);
-      return (
-        this.pathfindingGrid.isInside(tx, ty) &&
-        steps.has(this.pathfindingGrid.getNodeAt(tx, ty))
-      );
-    };
+      return {
+        path,
+        isAtEdge:
+          end.x === 0 ||
+          end.y === 0 ||
+          end.x === width - 1 ||
+          end.y === height - 1,
+        hasUnreachedNeighbor: this.pathfindingGrid
+          .getNeighbors(end, PF.DiagonalMovement.OnlyWhenNoObstacles)
+          .some((neighbor) => !steps.has(neighbor)),
+      };
+    });
   }
 
-  findPathsToFurthermostPoints(x: number, y: number, maxSteps: number) {
+  private findNodesWithinSteps(x: number, y: number, maxSteps: number) {
     const { tx, ty } = this.getTile(x, y);
     const start = this.pathfindingGrid.getNodeAt(tx, ty);
     const steps = new Map([[start, 0]]);
@@ -320,26 +316,7 @@ export class Room {
         nodes.push(neighbor);
       }
     }
-
-    const { width, height } = this.pathfindingGrid;
-    const ends = nodes.filter(
-      (node) =>
-        node.x === 0 ||
-        node.y === 0 ||
-        node.x === width - 1 ||
-        node.y === height - 1 ||
-        (steps.get(node) === maxSteps &&
-          this.pathfindingGrid
-            .getNeighbors(node, PF.DiagonalMovement.OnlyWhenNoObstacles)
-            .some((neighbor) => !steps.has(neighbor))),
-    );
-    return ends.map((end) => {
-      const path: { x: number; y: number }[] = [];
-      for (let node: PF.Node | undefined = end; node; node = parents.get(node)) {
-        path.unshift(this.getCenterByTile(node.x, node.y));
-      }
-      return path;
-    });
+    return { nodes, steps, parents };
   }
 
   getTileIdAt(x: number, y: number): number {
