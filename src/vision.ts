@@ -12,6 +12,7 @@ import type { Room } from "./room";
 const VISION_MIN_BRIGHTNESS = 0.32;
 const VISION_FLOOR_COLOR = new Color({ r: 38, g: 37, b: 47, a: 1 });
 const VISION_HIGHLIGHT_COLOR = new Color({ r: 255, g: 224, b: 96, a: 1 });
+const VISION_SHADOW_COLOR = new Color({ r: 14, g: 16, b: 41, a: 1 });
 
 export class VisionFilter extends Filter {
   constructor(visionMask: Texture) {
@@ -48,6 +49,7 @@ export class VisionFilter extends Filter {
           uniform float uMinBrightness;
           uniform vec4 uFloorColor;
           uniform vec4 uHighlightColor;
+          uniform vec4 uShadowColor;
 
           void main() {
             float coverage = texture(uTexture, vTextureCoord).a;
@@ -59,8 +61,10 @@ export class VisionFilter extends Filter {
 
             float brightness = dot(mask.rgb, vec3(0.299, 0.587, 0.114));
             bool isFloor = mask == vec4(1.0);
-            bool isHighlight = !isFloor && brightness >= uMinBrightness;
-            vec4 color = isHighlight ? uHighlightColor : uFloorColor;
+            bool isHighlight = brightness >= uMinBrightness;
+            vec4 color = isFloor
+              ? uFloorColor
+              : isHighlight ? uHighlightColor : uShadowColor;
             finalColor = vec4(color.rgb * color.a, color.a) * coverage;
           }
         `,
@@ -71,6 +75,10 @@ export class VisionFilter extends Filter {
           uFloorColor: { value: VISION_FLOOR_COLOR.toArray(), type: "vec4<f32>" },
           uHighlightColor: {
             value: VISION_HIGHLIGHT_COLOR.toArray(),
+            type: "vec4<f32>",
+          },
+          uShadowColor: {
+            value: VISION_SHADOW_COLOR.toArray(),
             type: "vec4<f32>",
           },
         },
