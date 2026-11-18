@@ -30,8 +30,8 @@ const FAR_EXPOSURE = 1e-15;
 export const MIN_TARGET_P = 1e-4;
 const WALK_FRAME_DISTANCE = 14;
 const AIM_REACHABLE_TILE_RANGE = 3;
-const AIM_PLAYER_IN_VISION_TIME = 30;
-const GRACE_TIME = 30;
+const AIM_PLAYER_DETECTED_TIME = 30;
+const RECOGNIZE_TIME = 12;
 const AIM_TIME = 60;
 const BEEP_INTERVAL = 6;
 const BEEP_MAX_PITCH_OFFSET = 2;
@@ -140,8 +140,8 @@ export class Enemy extends Walker {
     (Math.random() * 2 - 1) * BEEP_MAX_PITCH_OFFSET;
   private isAiming = false;
   private aimTime = 0;
-  private playerInVisionTime = 0;
-  private lastSeenPlayerPosition: { x: number; y: number } | null = null;
+  private playerDetectedTime = 0;
+  private lastDetectedPlayerPosition: { x: number; y: number } | null = null;
 
   constructor(
     x: number,
@@ -166,11 +166,11 @@ export class Enemy extends Walker {
     this.isAiming = false;
 
     this.renderLineOfSights(room);
-    if (this.seesPlayer(room, player)) {
-      this.playerInVisionTime++;
-      this.lastSeenPlayerPosition = { x: player.x, y: player.y };
-    } else {
-      this.playerInVisionTime = 0;
+    if (this.detectsPlayer(room, player)) {
+      this.playerDetectedTime++;
+      this.lastDetectedPlayerPosition = { x: player.x, y: player.y };
+    } else if (!this.isInFov(room, player.x, player.y)) {
+      this.playerDetectedTime = 0;
     }
     this.updateAlertState(room);
     this.alertIcon.update();
@@ -190,9 +190,9 @@ export class Enemy extends Walker {
     if (
       player.alive &&
       this.alertState === AlertState.Alert &&
-      this.playerInVisionTime > 0 &&
+      this.playerDetectedTime > 0 &&
       (this.aimTime > 0 ||
-        this.playerInVisionTime > AIM_PLAYER_IN_VISION_TIME ||
+        this.playerDetectedTime > AIM_PLAYER_DETECTED_TIME ||
         this.playerCantEscapeAim(room, player))
     ) {
       this.isAiming = true;
@@ -212,16 +212,16 @@ export class Enemy extends Walker {
     }
     // player lost, missed shot
     if (this.aimTime > 0 && this.aimTime >= AIM_TIME * 0.5) {
-      const lastSeen = this.lastSeenPlayerPosition!;
-      let awayX = lastSeen.x - player.x;
-      let awayY = lastSeen.y - player.y;
+      const lastDetected = this.lastDetectedPlayerPosition!;
+      let awayX = lastDetected.x - player.x;
+      let awayY = lastDetected.y - player.y;
       if (!awayX && !awayY) {
-        awayX = lastSeen.x - this.x;
-        awayY = lastSeen.y - this.y;
+        awayX = lastDetected.x - this.x;
+        awayY = lastDetected.y - this.y;
       }
       const awayDist = Math.hypot(awayX, awayY);
-      const x = lastSeen.x + (awayX / awayDist) * room.tileSize * 0.65;
-      const y = lastSeen.y + (awayY / awayDist) * room.tileSize * 0.65;
+      const x = lastDetected.x + (awayX / awayDist) * room.tileSize * 0.65;
+      const y = lastDetected.y + (awayY / awayDist) * room.tileSize * 0.65;
       this.shoot(room, x, y, false);
       room.particles.addSparks(x, y);
       CLATTER_SOUND.play();
@@ -237,12 +237,12 @@ export class Enemy extends Walker {
     return this.alertState;
   }
 
-  isPlayerInVision() {
-    return this.playerInVisionTime > 0;
+  isDetectingPlayer() {
+    return this.playerDetectedTime > 0;
   }
 
-  isPlayerSeen() {
-    return this.playerInVisionTime > GRACE_TIME;
+  isPlayerRecognized() {
+    return this.playerDetectedTime > RECOGNIZE_TIME;
   }
 
   getTargetAnchor() {
@@ -327,7 +327,7 @@ export class Enemy extends Walker {
     if (maxProb < MIN_TARGET_P * 0.9) return AlertState.Idle;
     if (
       (this.alertState === AlertState.Alert && maxProb >= 0.03) ||
-      this.isPlayerSeen()
+      this.isPlayerRecognized()
     ) {
       return AlertState.Alert;
     } else {
@@ -341,13 +341,13 @@ export class Enemy extends Walker {
     room.particles.addTrail(this.x, this.y, x, y);
   }
 
-  private seesPlayer(room: Room, player: Player): boolean {
+  private detectsPlayer(room: Room, player: Player): boolean {
     const detectionRadius = player.getDetectionTileRadius(room) * room.tileSize;
     if (Math.hypot(player.x - this.x, player.y - this.y) > detectionRadius) {
       return false;
     }
 
-    return this.canSee(room, player.x, player.y);
+    return this.isInFov(room, player.x, player.y);
   }
 
   private playerCantEscapeAim(room: Room, player: Player): boolean {
@@ -381,7 +381,7 @@ export class Enemy extends Walker {
     return true;
   }
 
-  private canSee(room: Room, x: number, y: number): boolean {
+  private isInFov(room: Room, x: number, y: number): boolean {
     const cellCenter = getCellCenterAt(room, x, y);
     return this.getFov().some(
       (c) => c.x === cellCenter.x && c.y === cellCenter.y,
@@ -462,7 +462,7 @@ export class Enemy extends Walker {
     // reached target?
     if (
       !this.path.length ||
-      (isTargetStale && isInStopRange && this.canSee(room, target.x, target.y))
+      (isTargetStale && isInStopRange && this.isInFov(room, target.x, target.y))
     ) {
       this.target = null;
       this.path = null;

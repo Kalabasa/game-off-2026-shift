@@ -38,7 +38,7 @@ export class PotentialField {
   };
   private readonly propgtInterval: number;
   private time = 0;
-  private lastSeenTime = 0;
+  private lastRecognizedTime = 0;
 
   constructor(room: Room) {
     this.cellSize = room.tileSize / FIELD_SCALE;
@@ -120,18 +120,18 @@ export class PotentialField {
 
     this.time++;
 
-    if (enemies.some((enemy) => enemy.isPlayerSeen())) {
+    if (enemies.some((enemy) => enemy.isPlayerRecognized())) {
       this.collapse(player.x, player.y);
       return;
     }
 
     this.applyScheduledDeltas();
-    if ((this.time - this.lastSeenTime - 1) % this.propgtInterval === 0) {
+    if ((this.time - this.lastRecognizedTime - 1) % this.propgtInterval === 0) {
       this.propagate(enemies);
     }
     this.applyExposure();
 
-    if (enemies.some((enemy) => enemy.isPlayerInVision())) {
+    if (enemies.some((enemy) => enemy.isDetectingPlayer())) {
       this.add(player.x, player.y, 0.1);
     }
   }
@@ -142,7 +142,7 @@ export class PotentialField {
       cell.scheduled = [];
     }
     this.getCellAt(x, y)!.value = 1;
-    this.lastSeenTime = this.time;
+    this.lastRecognizedTime = this.time;
   }
 
   private applyScheduledDeltas() {

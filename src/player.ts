@@ -75,14 +75,14 @@ export class Player extends Walker {
     | undefined;
 
   update(room: Room) {
-    super.update(room);
-
     this.previousState = {
       x: this.x,
       y: this.y,
       mimicFacing: this.mimicTarget == null ? undefined : this.getMimicFacing(),
       cooldown: this.cooldown,
     };
+    super.update(room);
+
     if (this.cooldown > 0) this.cooldown--;
 
     const facingPressed = Input.getFacingJustPressed();
@@ -160,8 +160,7 @@ export class Player extends Walker {
     const { x, y, mimicFacing, cooldown } = this.previousState;
     const hasFired = this.cooldown > cooldown;
     return (
-      this.x !== x ||
-      this.y !== y ||
+      Math.hypot(this.x - x, this.y - y) >= 0.5 ||
       this.getMimicFacing() !== mimicFacing ||
       hasFired
     );
