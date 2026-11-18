@@ -392,6 +392,12 @@ export class Room {
     }
   }
 
+  destroyAttachedDarts() {
+    for (const dart of this.darts) {
+      if (dart.isAttached) dart.view.destroy();
+    }
+  }
+
   getTileCenter(x: number, y: number) {
     const { tx, ty } = this.getTile(x, y);
     return this.getCenterByTile(tx, ty);

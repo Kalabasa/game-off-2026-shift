@@ -45,7 +45,7 @@ export class Player extends Walker {
   protected readonly moveFactor = 0.7;
   readonly view = new Container();
   private readonly body = new Sprite({
-    texture: PLAYER_SHEET.textures["-0"],
+    texture: PLAYER_SHEET.textures["idle-0"],
     anchor: { x: 0.5, y: 0.67 },
   });
   private readonly mimicSprite = new Sprite({ anchor: 0.5 });
@@ -94,6 +94,12 @@ export class Player extends Walker {
     };
     super.update(room);
 
+    if (!this.alive) {
+      this.eating = undefined;
+      this.stopMimic();
+      return;
+    }
+
     if (this.cooldown > 0) this.cooldown--;
 
     const facingPressed = Input.getFacingJustPressed();
@@ -138,6 +144,7 @@ export class Player extends Walker {
 
   render(room: Room) {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
+    this.body.texture = PLAYER_SHEET.textures[this.alive ? "idle-0" : "dead-0"];
     this.body.visible = this.mimicTarget == null;
     this.mimicSprite.visible = this.mimicTarget != null;
 

@@ -1,6 +1,14 @@
-import { Application, Container, RenderTexture, Sprite } from "pixi.js";
+import "pixi.js/advanced-blend-modes";
+import {
+  Application,
+  Container,
+  RenderTexture,
+  Sprite,
+  Texture,
+} from "pixi.js";
 import { EntityName, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
+import { AlertState } from "./enemy";
 import { Hud } from "./hud";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
@@ -8,7 +16,11 @@ import { Player, PLAYER_SIZE } from "./player";
 import { findMimicTargetWithTag, Room } from "./room";
 
 const app = new Application();
-await app.init({ resizeTo: window, background: "#000000" });
+await app.init({
+  resizeTo: window,
+  background: "#000000",
+  useBackBuffer: true,
+});
 document.body.appendChild(app.canvas);
 
 const screen = new Container();
@@ -19,23 +31,36 @@ const hud = new Hud();
 const player = new Player(
   start.entity.px[0],
   start.entity.px[1],
-  (start.entity.fieldInstances.find((f) => f.__identifier === PlayerFieldName.Memory)!.__value as string[]).map(
-    findMimicTargetWithTag,
-  ),
+  (
+    start.entity.fieldInstances.find(
+      (f) => f.__identifier === PlayerFieldName.Memory,
+    )!.__value as string[]
+  ).map(findMimicTargetWithTag),
   hud,
 );
 let room = new Room(start.level, player);
 const world = new Container();
 world.addChild(room.view);
 
-const worldTexture = RenderTexture.create({ width: room.level.pxWid, height: room.level.pxHei, scaleMode: "nearest" });
+const worldTexture = RenderTexture.create({
+  width: room.level.pxWid,
+  height: room.level.pxHei,
+  scaleMode: "nearest",
+});
 screen.addChild(new Sprite(worldTexture));
+
+const transitionSurface = new Sprite({
+  texture: Texture.WHITE,
+  blendMode: "subtract",
+});
+screen.addChild(transitionSurface);
 
 screen.addChild(hud.view, debugOverlay.view);
 
 function fit() {
   const { pxWid, pxHei } = room.level;
   worldTexture.resize(pxWid, pxHei);
+  transitionSurface.setSize(pxWid, pxHei);
   const scale = Math.max(
     1,
     Math.floor(Math.min(app.screen.width / pxWid, app.screen.height / pxHei)),
@@ -48,11 +73,22 @@ function fit() {
 }
 
 let lastDepthChange = 0;
+let entry = { x: player.x, y: player.y, lastDepthChange };
+let deadFrames = 0;
+let deaths = 0;
+let transition: { frames: number; swapRoom: () => void } | undefined;
+let blackFrames = 0;
 
 function checkExit() {
   const { worldX, worldY, worldDepth, pxWid, pxHei } = room.level;
   const depth = worldDepth + getDepthChange();
-  if (depth === worldDepth && player.x >= 0 && player.y >= 0 && player.x < pxWid && player.y < pxHei)
+  if (
+    depth === worldDepth &&
+    player.x >= 0 &&
+    player.y >= 0 &&
+    player.x < pxWid &&
+    player.y < pxHei
+  )
     return;
 
   const next = findLevelAt(worldX + player.x, worldY + player.y, depth);
@@ -68,6 +104,10 @@ function checkExit() {
     return;
   }
 
+  if (room.enemies.some((enemy) => enemy.getAlertState() >= AlertState.Alert)) {
+    blackFrames = 60;
+  }
+
   player.x += worldX - next.worldX;
   player.y += worldY - next.worldY;
   player.view.removeFromParent();
@@ -80,13 +120,18 @@ function checkExit() {
   }
   world.addChildAt(room.view, 0);
   fit();
+  entry = { x: player.x, y: player.y, lastDepthChange };
 }
 
 function getDepthChange() {
   const { x, y } = player;
   let depthChange = 0;
   if (room.hasTag(x, y, TileTagName.StairUp)) depthChange = 1;
-  if (room.hasTag(x, y, TileTagName.StairDown) || room.hasTag(x, y, TileTagName.HoleDown)) depthChange = -1;
+  if (
+    room.hasTag(x, y, TileTagName.StairDown) ||
+    room.hasTag(x, y, TileTagName.HoleDown)
+  )
+    depthChange = -1;
   const isEntering = depthChange !== 0 && lastDepthChange === 0;
   lastDepthChange = depthChange;
   return isEntering ? depthChange : 0;
@@ -107,19 +152,65 @@ app.ticker.add((t) => {
   }
   player.render(room);
   room.render();
+  renderTransitionSurface();
   hud.render();
   room.renderVisionMask(app.renderer);
   app.renderer.render({ container: world, target: worldTexture });
 });
 
+function renderTransitionSurface() {
+  transitionSurface.visible = !!transition || blackFrames > 0;
+  if (transition) {
+    const framesToNearestEnd = Math.min(
+      transition.frames,
+      60 - transition.frames,
+    );
+    const steps = 4;
+    const step = Math.ceil((framesToNearestEnd / 30) * steps);
+    const gray = step / steps;
+    transitionSurface.tint = [gray, gray, gray];
+  } else {
+    transitionSurface.tint = "white";
+  }
+}
+
 function update() {
   Input.update();
+  if (transition) {
+    transition.frames++;
+    if (transition.frames === 30) transition.swapRoom();
+    if (transition.frames >= 60) transition = undefined;
+    return;
+  }
+  if (blackFrames > 0) {
+    blackFrames--;
+    return;
+  }
   if (hud.isMenuOpen()) {
     hud.update();
+    return;
+  }
+  if (!player.alive) deadFrames++;
+  if (deadFrames >= 90 / (1 + deaths)) {
+    deadFrames = 0;
+    deaths++;
+    transition = { frames: 0, swapRoom: restartRoom };
     return;
   }
   player.update(room);
   if (hud.isMenuOpen()) return;
   checkExit();
   room.update();
+}
+
+function restartRoom() {
+  player.alive = true;
+  player.x = entry.x;
+  player.y = entry.y;
+  lastDepthChange = entry.lastDepthChange;
+  room.destroyAttachedDarts();
+  player.view.removeFromParent();
+  room.view.destroy({ children: true });
+  room = new Room(room.level, player);
+  world.addChildAt(room.view, 0);
 }
