@@ -7,8 +7,13 @@ import playerSheetData from "../assets/generated/player.json";
 import playerSheetUrl from "../assets/generated/player.png?url";
 import { Input } from "./input";
 import { calcMimicTier, canMove } from "./mimic";
-import { Projectile } from "./projectile";
 import {
+  LAUNCHER_FIRE_INTERVAL,
+  LAUNCHER_FIRING_DURATION,
+  Projectile,
+} from "./launcher";
+import {
+  findLauncherFiringTileId,
   findTileIdWithFacing,
   getTileFacing,
   getTileTexture,
@@ -114,9 +119,9 @@ export class Player extends Walker {
         this.cooldown === 0
       ) {
         room.addProjectile(
-          new Projectile(this.x, this.y, this.lastMovedFacing),
+          new Projectile(this.x, this.y, this.lastMovedFacing, true),
         );
-        this.cooldown = 120;
+        this.cooldown = LAUNCHER_FIRE_INTERVAL;
       }
     }
 
@@ -131,7 +136,14 @@ export class Player extends Walker {
     this.mimicSprite.visible = this.mimicTarget != null;
 
     if (this.mimicTarget != null) {
-      this.mimicSprite.texture = getTileTexture(this.mimicTarget);
+      const isLauncherFiring =
+        hasTileTag(this.mimicTarget, TileTagName.Launcher) &&
+        this.cooldown > LAUNCHER_FIRE_INTERVAL - LAUNCHER_FIRING_DURATION;
+      this.mimicSprite.texture = getTileTexture(
+        isLauncherFiring
+          ? findLauncherFiringTileId(this.mimicTarget)
+          : this.mimicTarget,
+      );
       this.mimicSprite.scale.x = this.getMimicFacing() === Facing.West ? -1 : 1;
       const tileRadius = this.getDetectionTileRadius(room);
       debugOverlay.circle(this.x, this.y, tileRadius * room.tileSize, {

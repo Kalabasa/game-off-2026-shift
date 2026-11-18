@@ -29,6 +29,7 @@ export enum TileTagName {
   LongTable = "LongTable",
   DiningChair = "DiningChair",
   Launcher = "Launcher",
+  LauncherFiring = "LauncherFiring",
   Suit = "Suit",
   Foldable = "Foldable",
   Plant = "Plant",

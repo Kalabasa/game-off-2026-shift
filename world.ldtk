@@ -655,9 +655,9 @@
 				{ "enumValueId": "Floor", "tileIds": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14] },
 				{ "enumValueId": "DeskChair", "tileIds": [104,105,106] },
 				{ "enumValueId": "Desk", "tileIds": [80,81,82,89,90,97,98] },
-				{ "enumValueId": "FacingNorth", "tileIds": [97,104,108,112,116,173] },
-				{ "enumValueId": "FacingSouth", "tileIds": [80,81,105,109,113,117,165,166,172] },
-				{ "enumValueId": "FacingEast", "tileIds": [106,110,114,118,174] },
+				{ "enumValueId": "FacingNorth", "tileIds": [97,104,108,112,116,173,181] },
+				{ "enumValueId": "FacingSouth", "tileIds": [80,81,105,109,113,117,165,166,172,180] },
+				{ "enumValueId": "FacingEast", "tileIds": [106,110,114,118,174,182] },
 				{ "enumValueId": "FacingWest", "tileIds": [89,90,98,131,139] },
 				{ "enumValueId": "MimicTarget", "tileIds": [85,104,105,106,108,109,110,112,113,114,116,117,118,128,172,173,174,176,177] },
 				{ "enumValueId": "Walkable", "tileIds": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,152,153,161,162,168,169,170] },
@@ -735,7 +735,8 @@
 				{ "enumValueId": "HoleDown", "tileIds": [170] },
 				{ "enumValueId": "LongTable", "tileIds": [84,86,87,92,100] },
 				{ "enumValueId": "LoungeChair", "tileIds": [116,117,118] },
-				{ "enumValueId": "TV", "tileIds": [131,139] }
+				{ "enumValueId": "TV", "tileIds": [131,139] },
+				{ "enumValueId": "LauncherFiring", "tileIds": [180,181,182] }
 			],
 			"customData": [],
 			"savedSelections": [],
@@ -832,7 +833,8 @@
 		{ "id": "HoleDown", "tileRect": { "tilesetUid": 9, "x": 32, "y": 336, "w": 16, "h": 16 }, "color": 16217634 },
 		{ "id": "LongTable", "tileRect": { "tilesetUid": 9, "x": 64, "y": 192, "w": 16, "h": 16 }, "color": 2513986 },
 		{ "id": "LoungeChair", "tileRect": { "tilesetUid": 9, "x": 80, "y": 224, "w": 16, "h": 16 }, "color": 1578021 },
-		{ "id": "TV", "tileRect": { "tilesetUid": 9, "x": 48, "y": 256, "w": 16, "h": 16 }, "color": 15251350 }
+		{ "id": "TV", "tileRect": { "tilesetUid": 9, "x": 48, "y": 256, "w": 16, "h": 16 }, "color": 15251350 },
+		{ "id": "LauncherFiring", "tileRect": { "tilesetUid": 9, "x": 64, "y": 352, "w": 16, "h": 16 }, "color": 1199753 }
 	], "iconTilesetUid": 9, "externalRelPath": null, "externalFileChecksum": null, "tags": [] }], "externalEnums": [], "levelFields": [] },
 	"levels": [
 		{
@@ -2440,64 +2442,6 @@
 							],
 							"__worldX": 2440,
 							"__worldY": 24
-						},
-						{
-							"__identifier": "Player",
-							"__grid": [6,0],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 0, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "880ae920-bde0-11f1-b4bd-7782c12f535b",
-							"width": 10,
-							"height": 10,
-							"defUid": 8,
-							"px": [104,8],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [
-								"Launcher",
-								"Suit",
-								"DeskChair",
-								"Foldable",
-								"Table",
-								"Plant",
-								"Crate",
-								"DiningChair"
-							], "__tile": null, "defUid": 51, "realEditorValues": [
-								{
-									"id": "V_String",
-									"params": ["Launcher"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Suit"]
-								},
-								{
-									"id": "V_String",
-									"params": ["DeskChair"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Foldable"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Table"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Plant"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Crate"]
-								},
-								{
-									"id": "V_String",
-									"params": ["DiningChair"]
-								}
-							] }],
-							"__worldX": 2344,
-							"__worldY": 8
 						}
 					]
 				},
@@ -7037,6 +6981,64 @@
 							],
 							"__worldX": 2168,
 							"__worldY": 536
+						},
+						{
+							"__identifier": "Player",
+							"__grid": [1,8],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 0, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "880ae920-bde0-11f1-b4bd-7782c12f535b",
+							"width": 10,
+							"height": 10,
+							"defUid": 8,
+							"px": [24,136],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [
+								"Launcher",
+								"Suit",
+								"DeskChair",
+								"Foldable",
+								"Table",
+								"Plant",
+								"Crate",
+								"DiningChair"
+							], "__tile": null, "defUid": 51, "realEditorValues": [
+								{
+									"id": "V_String",
+									"params": ["Launcher"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Suit"]
+								},
+								{
+									"id": "V_String",
+									"params": ["DeskChair"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Foldable"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Table"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Plant"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Crate"]
+								},
+								{
+									"id": "V_String",
+									"params": ["DiningChair"]
+								}
+							] }],
+							"__worldX": 1944,
+							"__worldY": 520
 						}
 					]
 				},

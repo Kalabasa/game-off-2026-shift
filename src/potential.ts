@@ -74,6 +74,10 @@ export class PotentialField {
     return this.getCellAt(x, y)?.value ?? 0;
   }
 
+  getExposureAt(x: number, y: number): number {
+    return this.getCellAt(x, y)?.exposure ?? 0;
+  }
+
   getMaxProbabilityInTile(x: number, y: number): number {
     const tileSize = this.cellSize * FIELD_SCALE;
     const tx = Math.floor(x / tileSize);

@@ -22,7 +22,7 @@ import { smoothenPath } from "./path";
 import type { LayerInstance, Level, TilesetDefinition } from "./LdtkJson";
 import type { Player } from "./player";
 import { PotentialField } from "./potential";
-import type { Projectile } from "./projectile";
+import { Launchers, type Projectile } from "./launcher";
 import type { Dart } from "./dart";
 import { Tripwires } from "./tripwire";
 import { Particles } from "./particles";
@@ -121,6 +121,13 @@ export function findTileIdWithFacing(tileId: number, facing: Facing): number {
   return facingTileId ?? tileId;
 }
 
+export function findLauncherFiringTileId(launcherTileId: number): number {
+  const facing = getTileFacing(launcherTileId);
+  return [...tileIdsByTagName.get(TileTagName.LauncherFiring)!].find(
+    (id) => getTileFacing(id) === facing,
+  )!;
+}
+
 export class Room {
   readonly view = new Container();
   readonly tileSize: number;
@@ -129,6 +136,7 @@ export class Room {
   private readonly darts: Dart[] = [];
   readonly field: PotentialField;
   private readonly tripwires: Tripwires;
+  private readonly launchers: Launchers;
   readonly particles = new Particles();
   private readonly ghosts = new Ghosts();
   private readonly cols: number;
@@ -225,6 +233,9 @@ export class Room {
     this.tripwires = new Tripwires(
       this.furnitureSprites.filter((sprite) => this.isTripwire(sprite.x, sprite.y)),
     );
+    this.launchers = new Launchers(
+      this.furnitureSprites.filter((sprite) => this.hasTag(sprite.x, sprite.y, TileTagName.Launcher)),
+    );
 
     this.stairAndHoleSprites = this.furnitureSprites.filter(
       (sprite) =>
@@ -284,6 +295,7 @@ export class Room {
 
   update() {
     for (const enemy of this.enemies) enemy.update(this);
+    this.launchers.update(this);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       if (this.projectiles[i].update(this)) {
         this.projectiles[i].view.destroy();
@@ -322,6 +334,8 @@ export class Room {
     this.particles.render();
     for (const dart of this.darts) dart.render();
     for (const projectile of this.projectiles) projectile.render();
+    this.launchers.render(this);
+
     for (const sprite of this.spriteView.children) sprite.zIndex = sprite.y;
 
     for (const sprite of this.tunnelLowerHalfSprites) sprite.zIndex = -Infinity;
