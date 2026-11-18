@@ -37,7 +37,6 @@ export class PotentialField {
     scheduled: [],
   };
   private readonly propgtInterval: number;
-  private seenTarget: { x: number; y: number } | null = null;
   private time = 0;
   private lastSeenTime = 0;
 
@@ -69,10 +68,6 @@ export class PotentialField {
         this.cells[cy][cx].walkable = walkable;
       }
     }
-  }
-
-  getSeenTarget() {
-    return this.seenTarget;
   }
 
   getProbabilityAt(x: number, y: number): number {
@@ -114,26 +109,18 @@ export class PotentialField {
     this.getCellAt(x, y)!.value += value;
   }
 
-  update(enemies: Enemy[], player: Player, room: Room) {
+  update(enemies: Enemy[], player: Player) {
     this.forEachCell((cell) => (cell.exposure = 0));
-    let seen = null as { x: number; y: number } | null;
-    const playerCell = this.getCellAt(player.x, player.y);
-    const detectionRadius = player.getDetectionTileRadius(room) * room.tileSize;
-
     for (const enemy of enemies) {
-      const visible =
-        Math.hypot(enemy.x - player.x, enemy.y - player.y) <= detectionRadius;
       for (const { x, y, exposure } of enemy.getFov()) {
         const cell = this.getCellAt(x, y)!;
         cell.exposure = Math.min(cell.exposure + exposure, 1);
-        if (visible && cell === playerCell) seen = { x, y };
       }
     }
 
-    this.seenTarget = seen;
     this.time++;
 
-    if (seen) {
+    if (enemies.some((enemy) => enemy.isPlayerSeen())) {
       this.collapse(player.x, player.y);
       return;
     }
@@ -143,6 +130,10 @@ export class PotentialField {
       this.propagate(enemies);
     }
     this.applyExposure();
+
+    if (enemies.some((enemy) => enemy.isPlayerInVision())) {
+      this.add(player.x, player.y, 0.1);
+    }
   }
 
   collapse(x: number, y: number) {

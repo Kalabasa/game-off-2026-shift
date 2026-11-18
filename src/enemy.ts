@@ -32,6 +32,7 @@ export const MIN_TARGET_P = 1e-4;
 const WALK_FRAME_DISTANCE = 14;
 const AIM_REACHABLE_TILE_RANGE = 3;
 const AIM_PLAYER_IN_VISION_TIME = 30;
+const GRACE_TIME = 8;
 const AIM_TIME = 60;
 const BEEP_INTERVAL = 6;
 const BEEP_MAX_PITCH_OFFSET = 2;
@@ -166,14 +167,14 @@ export class Enemy extends Walker {
     this.isAiming = false;
 
     this.renderLineOfSights(room);
-    this.updateAlertState(room, player);
-    this.alertIcon.update();
     if (this.seesPlayer(room, player)) {
       this.playerInVisionTime++;
       this.lastSeenPlayerPosition = { x: player.x, y: player.y };
     } else {
       this.playerInVisionTime = 0;
     }
+    this.updateAlertState(room);
+    this.alertIcon.update();
     if (!this.target) this.acquireTarget(room);
 
     if (this.pause > 0) {
@@ -237,6 +238,14 @@ export class Enemy extends Walker {
     return this.alertState;
   }
 
+  isPlayerInVision() {
+    return this.playerInVisionTime > 0;
+  }
+
+  isPlayerSeen() {
+    return this.playerInVisionTime > GRACE_TIME;
+  }
+
   getTargetAnchor() {
     return this.target?.anchor ?? null;
   }
@@ -296,8 +305,8 @@ export class Enemy extends Walker {
     }
   }
 
-  private updateAlertState(room: Room, player: Player) {
-    const alertState = this.getNextAlertState(room, player);
+  private updateAlertState(room: Room) {
+    const alertState = this.getNextAlertState(room);
     if (alertState === this.alertState) return;
 
     this.alertState = alertState;
@@ -310,12 +319,12 @@ export class Enemy extends Walker {
       : null;
   }
 
-  private getNextAlertState(room: Room, player: Player): AlertState {
+  private getNextAlertState(room: Room): AlertState {
     const maxProb = room.field.getMaxProbability();
     if (maxProb < MIN_TARGET_P * 0.9) return AlertState.Idle;
     if (
       (this.alertState === AlertState.Alert && maxProb >= 0.03) ||
-      this.seesPlayer(room, player)
+      this.isPlayerSeen()
     ) {
       return AlertState.Alert;
     } else {

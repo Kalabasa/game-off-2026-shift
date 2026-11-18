@@ -205,7 +205,7 @@ export class Room {
         this.darts.splice(i, 1);
       }
     }
-    this.field.update(this.enemies, this.player, this);
+    this.field.update(this.enemies, this.player);
     this.tripwires.update(this, this.player);
     this.particles.update();
   }
