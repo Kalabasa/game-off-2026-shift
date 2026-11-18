@@ -2,7 +2,7 @@ import {
   Color,
   Filter,
   GlProgram,
-  type Graphics,
+  Graphics,
   type Texture,
 } from "pixi.js";
 import { TileTagName } from "./constants";
@@ -14,7 +14,36 @@ const VISION_FLOOR_COLOR = new Color({ r: 38, g: 37, b: 47, a: 1 });
 const VISION_HIGHLIGHT_COLOR = new Color({ r: 255, g: 224, b: 96, a: 1 });
 const VISION_SHADOW_COLOR = new Color({ r: 14, g: 16, b: 41, a: 1 });
 
-export class VisionFilter extends Filter {
+export class Vision {
+  readonly view: Graphics;
+  private readonly filter: VisionFilter;
+  private detectionRadius: number | null = null;
+
+  constructor(visionMask: Texture) {
+    this.filter = new VisionFilter(visionMask);
+    this.view = new Graphics({ filters: this.filter });
+  }
+
+  render(room: Room) {
+    const targetDetectionRadius =
+      room.player.getDetectionTileRadius(room) * room.tileSize;
+    if (this.detectionRadius == null) {
+      this.detectionRadius = targetDetectionRadius;
+    } else {
+      this.detectionRadius +=
+        (targetDetectionRadius - this.detectionRadius) * 0.1;
+    }
+
+    drawVision(this.view, room, this.detectionRadius);
+    this.filter.setPlayerDetectionRadius(
+      room.player.x,
+      room.player.y,
+      this.detectionRadius,
+    );
+  }
+}
+
+class VisionFilter extends Filter {
   constructor(visionMask: Texture) {
     super({
       glProgram: GlProgram.from({
@@ -50,17 +79,22 @@ export class VisionFilter extends Filter {
           uniform vec4 uFloorColor;
           uniform vec4 uHighlightColor;
           uniform vec4 uShadowColor;
+          uniform vec2 uPlayerPosition;
+          uniform float uDetectionRadius;
 
           void main() {
             float coverage = texture(uTexture, vTextureCoord).a;
             vec4 mask = texelFetch(uVisionMask, ivec2(vPosition), 0);
-            if (mask.a == 0.0) {
+            bool isFloor = mask == vec4(1.0);
+            bool isInDetectionRadius =
+              distance(vPosition, uPlayerPosition) <= uDetectionRadius;
+            bool isStripe = (int(vPosition.x) + int(vPosition.y)) % 4 < 2;
+            if (mask.a == 0.0 || (isFloor && !isInDetectionRadius && !isStripe)) {
               finalColor = vec4(0.0);
               return;
             }
 
             float brightness = dot(mask.rgb, vec3(0.299, 0.587, 0.114));
-            bool isFloor = mask == vec4(1.0);
             bool isHighlight = brightness >= uMinBrightness;
             vec4 color = isFloor
               ? uFloorColor
@@ -81,14 +115,22 @@ export class VisionFilter extends Filter {
             value: VISION_SHADOW_COLOR.toArray(),
             type: "vec4<f32>",
           },
+          uPlayerPosition: { value: [0, 0], type: "vec2<f32>" },
+          uDetectionRadius: { value: 0, type: "f32" },
         },
         uVisionMask: visionMask.source,
       },
     });
   }
+
+  setPlayerDetectionRadius(x: number, y: number, detectionRadius: number) {
+    const { uniforms } = this.resources.visionUniforms;
+    uniforms.uPlayerPosition = [x, y];
+    uniforms.uDetectionRadius = detectionRadius;
+  }
 }
 
-export function drawVision(g: Graphics, room: Room) {
+function drawVision(g: Graphics, room: Room, detectionRadius: number) {
   g.clear();
   const cellSize = room.field.cellSize;
   const viewRadius = VIEW_TILE_RADIUS * room.tileSize;
@@ -177,6 +219,11 @@ export function drawVision(g: Graphics, room: Room) {
 
     g.poly(points).fill("#FFFFFF");
   }
+
+  g.circle(room.player.x, room.player.y, detectionRadius - 0.5).stroke({
+    width: 1,
+    color: "#FFFFFF",
+  });
 }
 
 function castViewRay(

@@ -1,6 +1,12 @@
-import { Assets, Container, Sprite, Spritesheet, type SpritesheetData, type Texture } from "pixi.js";
+import {
+  Assets,
+  Container,
+  Sprite,
+  Spritesheet,
+  type SpritesheetData,
+  type Texture,
+} from "pixi.js";
 import { Facing, TileTagName } from "./constants";
-import { debugOverlay } from "./debug";
 import { Walker } from "./walker";
 import { findEmptySlot, type Hud } from "./hud";
 import playerSheetData from "../assets/generated/player.json";
@@ -145,11 +151,6 @@ export class Player extends Walker {
           : this.mimicTarget,
       );
       this.mimicSprite.scale.x = this.getMimicFacing() === Facing.West ? -1 : 1;
-      const tileRadius = this.getDetectionTileRadius(room);
-      debugOverlay.circle(this.x, this.y, tileRadius * room.tileSize, {
-        label: `detection radius ${tileRadius}`,
-        color: tileRadius === 0.75 ? "#40FF40" : "#FF4040",
-      });
     }
   }
 
@@ -179,11 +180,8 @@ export class Player extends Walker {
   }
 
   getDetectionTileRadius(room: Room) {
-    if (this.mimicTarget == null) {
-      return Infinity;
-    } else {
-      return [100, 6.25, 3.25, 0.75][calcMimicTier(room, this)];
-    }
+    const tier = this.mimicTarget == null ? 0 : calcMimicTier(room, this);
+    return [24, 6.25, 3.25, 0.75][tier];
   }
 
   protected override canWalk(room: Room, x: number, y: number): boolean {
