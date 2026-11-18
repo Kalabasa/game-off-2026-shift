@@ -30,6 +30,9 @@ import {
 export const PLAYER_SIZE = 10;
 export const PLAYER_SPEED = 1.0;
 const EAT_DURATION = 60;
+const WALK_FRAME_DISTANCE = 8;
+
+const DIRECTIONS = ["south", "southeast", "east", "northeast", "north"];
 
 const PLAYER_SHEET = new Spritesheet(
   await Assets.load<Texture>({
@@ -40,16 +43,32 @@ const PLAYER_SHEET = new Spritesheet(
 );
 await PLAYER_SHEET.parse();
 
+const dieTag = playerSheetData.meta.frameTags.find(
+  (tag) => tag.name === "die",
+)!;
+const frameData = playerSheetData.frames as Record<string, { duration: number }>;
+const DIE_FRAMES = Array.from(
+  { length: dieTag.to - dieTag.from + 1 },
+  (_, i) => {
+    const name = `die-${i}`;
+    return {
+      texture: PLAYER_SHEET.textures[name],
+      duration: frameData[name].duration,
+    };
+  },
+);
+
 export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
   protected readonly moveFactor = 0.7;
   readonly view = new Container();
   private readonly body = new Sprite({
-    texture: PLAYER_SHEET.textures["idle-0"],
+    texture: PLAYER_SHEET.textures["idle-south-0"],
     anchor: { x: 0.5, y: 0.67 },
   });
   private readonly mimicSprite = new Sprite({ anchor: 0.5 });
   alive = true;
+  private deadFrames = 0;
 
   constructor(
     x: number,
@@ -70,6 +89,9 @@ export class Player extends Walker {
   private mimicTarget: number | undefined;
   private cooldown = 0;
   private lastMovedFacing = Facing.East;
+  private faceAngle = Math.PI / 2;
+  private isWalking = false;
+  private walkDistance = 0;
   private previousState = {
     x: 0,
     y: 0,
@@ -93,12 +115,15 @@ export class Player extends Walker {
       cooldown: this.cooldown,
     };
     super.update(room);
+    this.isWalking = false;
 
     if (!this.alive) {
+      this.deadFrames++;
       this.eating = undefined;
       this.stopMimic();
       return;
     }
+    this.deadFrames = 0;
 
     if (this.cooldown > 0) this.cooldown--;
 
@@ -140,11 +165,37 @@ export class Player extends Walker {
     if (this.mimicTarget != null && !canMove(this.mimicTarget)) return;
     const d = Input.getDirection();
     this.move(d.x * PLAYER_SPEED, d.y * PLAYER_SPEED);
+
+    if (!d.x && !d.y) return;
+    this.faceAngle = Math.atan2(d.y, d.x);
+    this.isWalking = true;
+    this.walkDistance += PLAYER_SPEED;
   }
 
   render(room: Room) {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
-    this.body.texture = PLAYER_SHEET.textures[this.alive ? "idle-0" : "dead-0"];
+    const eastwardAngle = Math.atan2(
+      Math.sin(this.faceAngle),
+      Math.abs(Math.cos(this.faceAngle)),
+    );
+    const direction =
+      DIRECTIONS[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
+    const walkFrame = Math.floor(this.walkDistance / WALK_FRAME_DISTANCE) % 2;
+    if (!this.alive) {
+      const elapsedMs = (this.deadFrames * 1000) / 60;
+      let frameEndMs = 0;
+      const dieFrame = DIE_FRAMES.find(({ duration }) => {
+        frameEndMs += duration;
+        return elapsedMs < frameEndMs;
+      });
+      this.body.texture = dieFrame?.texture ?? PLAYER_SHEET.textures["dead-0"];
+    } else {
+      this.body.texture = this.isWalking
+        ? PLAYER_SHEET.textures[`walk-${direction}-${walkFrame}`]
+        : PLAYER_SHEET.textures[`idle-${direction}-0`];
+    }
+    const isWestward = Math.cos(this.faceAngle) < -Math.sin(Math.PI / 8);
+    this.body.scale.x = isWestward ? -1 : 1;
     this.body.visible = this.mimicTarget == null;
     this.mimicSprite.visible = this.mimicTarget != null;
 

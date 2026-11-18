@@ -105,7 +105,7 @@ function checkExit() {
   }
 
   if (room.enemies.some((enemy) => enemy.getAlertState() >= AlertState.Alert)) {
-    blackFrames = 60;
+    blackFrames = 72;
   }
 
   player.x += worldX - next.worldX;
@@ -161,17 +161,19 @@ app.ticker.add((t) => {
 
 function renderTransitionSurface() {
   transitionSurface.visible = !!transition || blackFrames > 0;
+  const steps = 4;
   if (transition) {
     const framesToNearestEnd = Math.min(
       transition.frames,
       60 - transition.frames,
     );
-    const steps = 4;
     const step = Math.ceil((framesToNearestEnd / 30) * steps);
     const gray = step / steps;
     transitionSurface.tint = [gray, gray, gray];
   } else {
-    transitionSurface.tint = "white";
+    const step = Math.ceil(Math.min(blackFrames / 12, 1) * steps);
+    const gray = step / steps;
+    transitionSurface.tint = [gray, gray, gray];
   }
 }
 
@@ -192,7 +194,7 @@ function update() {
     return;
   }
   if (!player.alive) deadFrames++;
-  if (deadFrames >= 90 / (1 + deaths)) {
+  if (deadFrames >= 120 / (1 + deaths * 0.5)) {
     deadFrames = 0;
     deaths++;
     transition = { frames: 0, swapRoom: restartRoom };
