@@ -7,6 +7,7 @@ import {
   type SpritesheetData,
   type Texture,
 } from "pixi.js";
+import { RED } from "./colors";
 import { Sound } from "@pixi/sound";
 import { Walker } from "./walker";
 import { Dart } from "./dart";
@@ -303,7 +304,7 @@ export class Enemy extends Walker {
         if (t < startT || Math.random() > 0.8) continue;
         this.aimLineView
           .rect(Math.round(this.x + dx * t), Math.round(this.y + dy * t), 1, 1)
-          .fill({ color: "#FF008B", alpha: Math.random() });
+          .fill({ color: RED, alpha: Math.random() });
       }
     }
   }

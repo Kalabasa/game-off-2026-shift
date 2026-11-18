@@ -1,4 +1,5 @@
 import { Container, Graphics, Text } from "pixi.js";
+import { DEBUG } from "./colors";
 
 class DebugOverlay {
   readonly view = new Container();
@@ -14,7 +15,7 @@ class DebugOverlay {
     y1: number,
     x2: number,
     y2: number,
-    { label, color = "#FFFF00" }: { label?: string; color?: string } = {},
+    { label, color = DEBUG }: { label?: string; color?: string } = {},
   ) {
     this.graphics.moveTo(x1, y1).lineTo(x2, y2).stroke({ color, width: 1 });
     if (label) {
@@ -31,7 +32,7 @@ class DebugOverlay {
   point(
     x: number,
     y: number,
-    { label, color = "#FFFF00" }: { label?: string; color?: string } = {},
+    { label, color = DEBUG }: { label?: string; color?: string } = {},
   ) {
     this.graphics.circle(x, y, 1.5).fill(color);
     if (label) this.drawLabel(x, y, 0, label, color);
@@ -41,7 +42,7 @@ class DebugOverlay {
     x: number,
     y: number,
     radius: number,
-    { label, color = "#FFFF00" }: { label?: string; color?: string } = {},
+    { label, color = DEBUG }: { label?: string; color?: string } = {},
   ) {
     this.graphics.circle(x, y, radius).stroke({ color, width: 1 });
     if (label) this.drawLabel(x, y - radius, 0, label, color);

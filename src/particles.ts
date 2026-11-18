@@ -1,4 +1,5 @@
 import { Graphics } from "pixi.js";
+import { WHITE } from "./colors";
 
 const TRAIL_MIN_SPACING = 2;
 const TRAIL_MAX_SPACING = 7;
@@ -54,7 +55,7 @@ export class Particles {
         ay: (-dirY + dirX) * accel,
         dampenFactor: TRAIL_DAMPEN_FACTOR,
         life: randomBetween(TRAIL_MIN_LIFE, TRAIL_MAX_LIFE),
-        color: "#FFFFFF",
+        color: WHITE,
       });
     }
   }
@@ -70,7 +71,7 @@ export class Particles {
         ay: 0,
         dampenFactor: SPARK_DAMPEN_FACTOR,
         life: randomBetween(SPARK_MIN_LIFE, SPARK_MAX_LIFE),
-        color: "#FFFFFF",
+        color: WHITE,
       });
     }
   }

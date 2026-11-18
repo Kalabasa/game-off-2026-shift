@@ -8,6 +8,7 @@ import {
   type SpritesheetData,
   Texture,
 } from "pixi.js";
+import { FLOOR, PLAYER, PLAYER_DARK } from "./colors";
 import { Facing, TileTagName } from "./constants";
 import { Walker } from "./walker";
 import { findEmptySlot, type Hud } from "./hud";
@@ -53,9 +54,7 @@ const TRANSFORMING_FRAMES = getTagFrames("transforming");
 const TRANSFORM_DURATION_MS = sumFrameDurations(TRANSFORM_FRAMES);
 const TRANSFORMING_DURATION_MS = sumFrameDurations(TRANSFORMING_FRAMES);
 
-const PLAYER_COLORS = findColorsByBrightness(
-  getImageData(new Texture({ source: PLAYER_SHEET.textureSource })),
-);
+const PLAYER_COLORS = [PLAYER, PLAYER_DARK, FLOOR];
 const recoloredTexturesByKey = new Map<string, Texture>();
 
 export class Player extends Walker {
@@ -227,12 +226,17 @@ export class Player extends Walker {
       const tileId = isLauncherFiring
         ? findLauncherFiringTileId(this.mimicTarget)
         : this.mimicTarget;
+      const isSuit = hasTileTag(this.mimicTarget, TileTagName.Suit);
+      const texture = isSuit
+        ? PLAYER_SHEET.textures[`suit-walk-${direction}-${walkFrame}`]
+        : getTileTexture(tileId);
       const tier = calcMimicTier(room, this);
       this.mimicSprite.texture =
-        tier === 3
-          ? getTileTexture(tileId)
-          : getRecoloredTileTexture(tileId, tier);
-      this.mimicSprite.scale.x = this.getMimicFacing() === Facing.West ? -1 : 1;
+        tier === 3 ? texture : getRecoloredTexture(texture, tier);
+      const isMimicFlipped = isSuit
+        ? isWestward
+        : this.getMimicFacing() === Facing.West;
+      this.mimicSprite.scale.x = isMimicFlipped ? -1 : 1;
 
       const breathMs = 4000 / 2 ** (3 - tier);
       const isBreathingIn = performance.now() % breathMs >= breathMs / 2;
@@ -432,12 +436,15 @@ function findFrameAt<Frame extends { duration: number }>(
   });
 }
 
-function getRecoloredTileTexture(tileId: number, restoredColorCount: number) {
-  const key = `${tileId}-${restoredColorCount}`;
+function getRecoloredTexture(
+  originalTexture: Texture,
+  restoredColorCount: number,
+) {
+  const key = `${originalTexture.uid}-${restoredColorCount}`;
   const recoloredTexture = recoloredTexturesByKey.get(key);
   if (recoloredTexture) return recoloredTexture;
 
-  const imageData = getImageData(getTileTexture(tileId));
+  const imageData = getImageData(originalTexture);
   const colors = findColorsByBrightness(imageData);
   const { data } = imageData;
   for (let i = 0; i < data.length; i += 4) {

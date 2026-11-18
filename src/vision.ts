@@ -5,14 +5,15 @@ import {
   Graphics,
   type Texture,
 } from "pixi.js";
+import { VISION, FLOOR, VISION_LIGHT, WHITE } from "./colors";
 import { TileTagName } from "./constants";
 import { VIEW_ANGLE, VIEW_TILE_RADIUS, type Enemy } from "./enemy";
 import type { Room } from "./room";
 
 export const VISION_MIN_BRIGHTNESS = 0.32;
-const VISION_FLOOR_COLOR = new Color({ r: 38, g: 37, b: 47, a: 1 });
-const VISION_HIGHLIGHT_COLOR = new Color({ r: 255, g: 224, b: 96, a: 1 });
-export const VISION_SHADOW_COLOR = new Color({ r: 14, g: 16, b: 41, a: 1 });
+const VISION_FLOOR_COLOR = new Color(VISION);
+const VISION_HIGHLIGHT_COLOR = new Color(VISION_LIGHT);
+export const VISION_SHADOW_COLOR = new Color(FLOOR);
 
 export class Vision {
   readonly view: Graphics;
@@ -217,12 +218,12 @@ function drawVision(g: Graphics, room: Room, detectionRadius: number) {
       points.push(castViewRay(room, enemy, apex, start));
     }
 
-    g.poly(points).fill("#FFFFFF");
+    g.poly(points).fill(WHITE);
   }
 
   g.circle(room.player.x, room.player.y, detectionRadius - 0.5).stroke({
     width: 1,
-    color: "#FFFFFF",
+    color: WHITE,
   });
 }
 

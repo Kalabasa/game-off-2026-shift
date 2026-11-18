@@ -6,6 +6,7 @@ import {
   Sprite,
   Texture,
 } from "pixi.js";
+import { BLACK } from "./colors";
 import { EntityName, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { AlertState } from "./enemy";
@@ -18,7 +19,7 @@ import { findMimicTargetWithTag, Room } from "./room";
 const app = new Application();
 await app.init({
   resizeTo: window,
-  background: "#000000",
+  background: BLACK,
   useBackBuffer: true,
 });
 document.body.appendChild(app.canvas);

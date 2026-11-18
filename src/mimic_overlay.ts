@@ -8,11 +8,12 @@ import {
   type Texture,
   type TextureSource,
 } from "pixi.js";
+import { PLAYER, WHITE } from "./colors";
 import { calcMimicTier, findContributingTileCenters } from "./mimic";
 import type { Room } from "./room";
 import { VISION_MIN_BRIGHTNESS, VISION_SHADOW_COLOR } from "./vision";
 
-const CONTRIBUTING_TILE_COLOR = new Color({ r: 0, g: 249, b: 163, a: 1 });
+const CONTRIBUTING_TILE_COLOR = new Color(PLAYER);
 const HIGHLIGHT_DURATION = 60;
 const HIGHLIGHT_WIDTH = 0.3;
 const SPARKLE_SIZE = 2;
@@ -132,7 +133,7 @@ export class ContributingTiles {
 
           this.fillView
             .rect(left + bandColumns[0], top + row, bandColumns.length, 1)
-            .fill("#FFFFFF");
+            .fill(WHITE);
         }
       }
 

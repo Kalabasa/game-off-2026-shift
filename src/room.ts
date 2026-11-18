@@ -8,6 +8,7 @@ import {
   Texture,
   type Renderer,
 } from "pixi.js";
+import { WHITE } from "./colors";
 import {
   EnemyFieldName,
   EntityName,
@@ -188,7 +189,7 @@ export class Room {
         if (this.layoutValues[ty * this.cols + tx] !== LayoutValue.Floor) continue;
         this.floorMask
           .rect(tx * this.tileSize, ty * this.tileSize, this.tileSize, this.tileSize)
-          .fill("#FFFFFF");
+          .fill(WHITE);
       }
     }
     this.wallView = drawWalls(grid);

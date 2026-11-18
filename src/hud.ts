@@ -1,4 +1,5 @@
 import { Container, Graphics, Sprite } from "pixi.js";
+import { WHITE } from "./colors";
 import { Input } from "./input";
 import { getTileTexture } from "./room";
 
@@ -92,7 +93,7 @@ export class Hud {
     const selected = this.slotSprites[this.selectedSlot];
     this.selection
       .rect(selected.x - 9, selected.y - 9, 18, 18)
-      .stroke("#FFFFFF");
+      .stroke(WHITE);
   }
 
   private openMenu(x: number, y: number, menu: Menu) {
