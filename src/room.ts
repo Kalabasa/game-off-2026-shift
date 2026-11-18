@@ -365,6 +365,7 @@ export class Room {
     const exemptViews = [
       ...this.enemies.map((enemy) => enemy.view),
       ...this.darts.map((dart) => dart.view),
+      ...(this.player.alive ? [] : [this.player.view]),
       ...this.furnitureSprites.filter((sprite) =>
         this.isTripwire(sprite.x, sprite.y),
       ),
