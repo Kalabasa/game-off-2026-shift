@@ -1,10 +1,12 @@
 import {
   Assets,
+  CanvasSource,
+  Color,
   Container,
   Sprite,
   Spritesheet,
   type SpritesheetData,
-  type Texture,
+  Texture,
 } from "pixi.js";
 import { Facing, TileTagName } from "./constants";
 import { Walker } from "./walker";
@@ -49,6 +51,11 @@ const TRANSFORM_FRAMES = getTagFrames("transform");
 const TRANSFORMING_FRAMES = getTagFrames("transforming");
 const TRANSFORM_DURATION_MS = sumFrameDurations(TRANSFORM_FRAMES);
 const TRANSFORMING_DURATION_MS = sumFrameDurations(TRANSFORMING_FRAMES);
+
+const PLAYER_COLORS = findColorsByBrightness(
+  getImageData(new Texture({ source: PLAYER_SHEET.textureSource })),
+);
+const recoloredTexturesByTileId = new Map<number, Texture>();
 
 export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
@@ -200,7 +207,7 @@ export class Player extends Walker {
       const isLauncherFiring =
         hasTileTag(this.mimicTarget, TileTagName.Launcher) &&
         this.cooldown > LAUNCHER_FIRE_INTERVAL - LAUNCHER_FIRING_DURATION;
-      this.mimicSprite.texture = getTileTexture(
+      this.mimicSprite.texture = getRecoloredTileTexture(
         isLauncherFiring
           ? findLauncherFiringTileId(this.mimicTarget)
           : this.mimicTarget,
@@ -370,4 +377,60 @@ function findFrameAt<Frame extends { duration: number }>(
     frameEndMs += duration;
     return elapsedMs < frameEndMs;
   });
+}
+
+function getRecoloredTileTexture(tileId: number) {
+  const recoloredTexture = recoloredTexturesByTileId.get(tileId);
+  if (recoloredTexture) return recoloredTexture;
+
+  const imageData = getImageData(getTileTexture(tileId));
+  const colors = findColorsByBrightness(imageData);
+  const { data } = imageData;
+  for (let i = 0; i < data.length; i += 4) {
+    if (!data[i + 3]) continue;
+    const color = new Color(data.subarray(i, i + 3)).toNumber();
+    const playerColor =
+      PLAYER_COLORS[Math.min(colors.indexOf(color), PLAYER_COLORS.length - 1)];
+    data.set(new Color(playerColor).toUint8RgbArray(), i);
+  }
+
+  const canvas = new OffscreenCanvas(imageData.width, imageData.height);
+  canvas.getContext("2d")!.putImageData(imageData, 0, 0);
+  const texture = new Texture({
+    source: new CanvasSource({ resource: canvas, scaleMode: "nearest" }),
+  });
+  recoloredTexturesByTileId.set(tileId, texture);
+  return texture;
+}
+
+function getImageData(texture: Texture) {
+  const { source, frame } = texture;
+  const canvas = new OffscreenCanvas(frame.width, frame.height);
+  const context = canvas.getContext("2d")!;
+  context.drawImage(
+    source.resource as CanvasImageSource,
+    frame.x,
+    frame.y,
+    frame.width,
+    frame.height,
+    0,
+    0,
+    frame.width,
+    frame.height,
+  );
+  return context.getImageData(0, 0, frame.width, frame.height);
+}
+
+function findColorsByBrightness(imageData: ImageData) {
+  const { data } = imageData;
+  const colors = new Set<number>();
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3]) colors.add(new Color(data.subarray(i, i + 3)).toNumber());
+  }
+  return [...colors].sort((a, b) => getBrightness(b) - getBrightness(a));
+}
+
+function getBrightness(color: number) {
+  const [r, g, b] = new Color(color).toUint8RgbArray();
+  return 0.299 * r + 0.587 * g + 0.114 * b;
 }
