@@ -140,6 +140,7 @@ export class Room {
   private readonly layoutValues: number[];
   private readonly visionMask: RenderTexture;
   private readonly floorMask = new Graphics();
+  private readonly wallView: Container;
   private readonly vision: Graphics;
   private readonly spriteView = new Container({ sortableChildren: true });
   private readonly furnitureSprites: Sprite[];
@@ -179,6 +180,7 @@ export class Room {
           .fill("#FFFFFF");
       }
     }
+    this.wallView = drawWalls(grid);
     this.pathfindingGrid = this.createPathfindingGrid();
 
     for (const layer of layers) {
@@ -270,7 +272,7 @@ export class Room {
           (t) => !isWall(grid, t.px[0] / this.tileSize, t.px[1] / this.tileSize),
         ),
       ),
-      drawWalls(grid),
+      this.wallView,
       this.spriteView,
       this.vision,
       ...this.enemies.map((e) => e.aimLineView),
@@ -335,6 +337,11 @@ export class Room {
 
   renderVisionMask(renderer: Renderer) {
     renderer.render({ container: this.floorMask, target: this.visionMask });
+    renderer.render({
+      container: this.wallView,
+      target: this.visionMask,
+      clear: false,
+    });
 
     const exemptViews = [
       ...this.enemies.map((enemy) => enemy.view),

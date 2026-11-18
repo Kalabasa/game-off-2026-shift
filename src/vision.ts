@@ -218,33 +218,48 @@ function castViewRay(
 
   let distance = 0;
   let isInsideHighlightable = false;
-  while (distance < maxDistance) {
-    const isOpaque = isOpaqueCell(room, cx, cy);
-    const isHighlightable = room.hasTag(
-      (cx + 0.5) * cellSize,
-      (cy + 0.5) * cellSize,
-      TileTagName.Highlightable,
-    );
-    if (isOpaque && !isHighlightable) break;
-    if (!isOpaque && isInsideHighlightable) break;
-    isInsideHighlightable = isOpaque;
+  let isRowStep = false;
+  let wallEndDistance = Infinity;
+  while (distance < Math.min(maxDistance, wallEndDistance)) {
+    const cellCenter = { x: (cx + 0.5) * cellSize, y: (cy + 0.5) * cellSize };
+    const isWall = room.isWall(cellCenter.x, cellCenter.y);
+    if (wallEndDistance !== Infinity) {
+      if (!isWall) break;
+    } else {
+      const isOpaque = isOpaqueCell(room, cx, cy);
+      const isHighlightable = room.hasTag(
+        cellCenter.x,
+        cellCenter.y,
+        TileTagName.Highlightable,
+      );
+      if (isOpaque && !isHighlightable) {
+        if (!isWall) break;
+        const wallDepth = isRowStep && stepY < 0 ? 6 : 2;
+        const faceDirection = isRowStep ? direction.y : direction.x;
+        wallEndDistance = distance + wallDepth / Math.abs(faceDirection);
+      }
+      if (!isOpaque && isInsideHighlightable) break;
+      isInsideHighlightable = isOpaque;
+    }
 
     if (distanceToNextColumn < distanceToNextRow) {
       distance = distanceToNextColumn;
       distanceToNextColumn += columnDistance;
       cx += stepX;
+      isRowStep = false;
     } else {
       distance = distanceToNextRow;
       distanceToNextRow += rowDistance;
       cy += stepY;
+      isRowStep = true;
     }
   }
 
-  const rayDistance = Math.min(distance, maxDistance);
+  const rayDistance = Math.min(distance, wallEndDistance, maxDistance);
   return {
     x: enemy.x + direction.x * rayDistance,
     y: enemy.y + direction.y * rayDistance,
-    isBlocked: distance < maxDistance,
+    isBlocked: rayDistance < maxDistance,
   };
 }
 
