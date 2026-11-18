@@ -486,7 +486,7 @@ export class Enemy extends Walker {
       deltaAngle(this.faceAngle, Math.atan2(next.y - this.y, next.x - this.x)),
     );
 
-    if (isNewPath && turnAmount > Math.PI * 0.5) {
+    if (isNewPath && turnAmount > Math.PI * 0.4) {
       this.pause = Math.max(this.pause, turnPause);
       return;
     }
