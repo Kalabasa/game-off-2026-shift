@@ -1,4 +1,4 @@
-import { Graphics } from "pixi.js";
+import { Color, Graphics } from "pixi.js";
 import { AlertState, ICONS_SHEET, MIN_TARGET_P } from "./enemy";
 import type { Room } from "./room";
 
@@ -13,7 +13,7 @@ interface Footstep {
 }
 
 export class Ghosts {
-  readonly view = new Graphics();
+  readonly view = new Graphics({ blendMode: "add" });
   private readonly footsteps = new WeakMap<
     { x: number; y: number },
     Footstep[]
@@ -60,6 +60,7 @@ export class Ghosts {
     ];
 
     this.view.clear();
+    const seconds = performance.now() / 1000;
     const occupiedTiles = new Set<string>();
     for (const { texture, x, y, angle } of icons) {
       const tileCenter = room.getTileCenter(x, y);
@@ -71,11 +72,18 @@ export class Ghosts {
         continue;
       }
       occupiedTiles.add(tileKey);
+
+      const diagonalTileDist = (x + y) / Math.SQRT2 / room.tileSize;
+      const wave =
+        0.6 -
+        0.4 * Math.cos(Math.PI * seconds - (2 * Math.PI * diagonalTileDist) / 8);
+      const brightness = Math.round(wave * 5) / 5;
+      const tint = new Color([brightness, brightness, brightness]);
       this.view
         .save()
         .rotateTransform(angle)
         .translateTransform(x, y)
-        .texture(texture, "#ffffff", -texture.width / 2, -texture.height / 2)
+        .texture(texture, tint, -texture.width / 2, -texture.height / 2)
         .restore();
     }
   }
