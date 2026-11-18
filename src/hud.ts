@@ -45,6 +45,10 @@ export class Hud {
     return !!this.menu;
   }
 
+  isTransformMenuOpen() {
+    return !!this.menu && !this.menu.isReplaceMenu;
+  }
+
   selectEmptySlot(mimicMemory: readonly (number | undefined)[]) {
     const emptySlot = findEmptySlot(mimicMemory);
     if (emptySlot == null) return undefined;

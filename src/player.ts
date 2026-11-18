@@ -43,20 +43,12 @@ const PLAYER_SHEET = new Spritesheet(
 );
 await PLAYER_SHEET.parse();
 
-const dieTag = playerSheetData.meta.frameTags.find(
-  (tag) => tag.name === "die",
-)!;
 const frameData = playerSheetData.frames as Record<string, { duration: number }>;
-const DIE_FRAMES = Array.from(
-  { length: dieTag.to - dieTag.from + 1 },
-  (_, i) => {
-    const name = `die-${i}`;
-    return {
-      texture: PLAYER_SHEET.textures[name],
-      duration: frameData[name].duration,
-    };
-  },
-);
+const DIE_FRAMES = getTagFrames("die");
+const TRANSFORM_FRAMES = getTagFrames("transform");
+const TRANSFORMING_FRAMES = getTagFrames("transforming");
+const TRANSFORM_DURATION_MS = sumFrameDurations(TRANSFORM_FRAMES);
+const TRANSFORMING_DURATION_MS = sumFrameDurations(TRANSFORMING_FRAMES);
 
 export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
@@ -88,6 +80,7 @@ export class Player extends Walker {
   );
   private mimicTarget: number | undefined;
   private cooldown = 0;
+  private transformMenuOpenMs = 0;
   private lastMovedFacing = Facing.East;
   private faceAngle = Math.PI / 2;
   private isWalking = false;
@@ -182,13 +175,17 @@ export class Player extends Walker {
       DIRECTIONS[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
     const walkFrame = Math.floor(this.walkDistance / WALK_FRAME_DISTANCE) % 2;
     if (!this.alive) {
-      const elapsedMs = (this.deadFrames * 1000) / 60;
-      let frameEndMs = 0;
-      const dieFrame = DIE_FRAMES.find(({ duration }) => {
-        frameEndMs += duration;
-        return elapsedMs < frameEndMs;
-      });
+      const dieFrame = findFrameAt(DIE_FRAMES, (this.deadFrames * 1000) / 60);
       this.body.texture = dieFrame?.texture ?? PLAYER_SHEET.textures["dead-0"];
+    } else if (this.hud.isTransformMenuOpen()) {
+      const elapsedMs = performance.now() - this.transformMenuOpenMs;
+      const transformFrame =
+        findFrameAt(TRANSFORM_FRAMES, elapsedMs) ??
+        findFrameAt(
+          TRANSFORMING_FRAMES,
+          (elapsedMs - TRANSFORM_DURATION_MS) % TRANSFORMING_DURATION_MS,
+        )!;
+      this.body.texture = transformFrame.texture;
     } else {
       this.body.texture = this.isWalking
         ? PLAYER_SHEET.textures[`walk-${direction}-${walkFrame}`]
@@ -270,6 +267,7 @@ export class Player extends Walker {
     if (this.isMimicking()) {
       this.stopMimic();
     } else if (this.mimicMemory.some((t) => t != null)) {
+      this.transformMenuOpenMs = performance.now();
       this.hud.openTransformMenu(this.x, this.y, this.mimicMemory, (slot) =>
         this.startMimic(room, slot),
       );
@@ -344,4 +342,32 @@ export class Player extends Walker {
   private stopMimic() {
     this.mimicTarget = undefined;
   }
+}
+
+function getTagFrames(tagName: string) {
+  const tag = playerSheetData.meta.frameTags.find(
+    (tag) => tag.name === tagName,
+  )!;
+  return Array.from({ length: tag.to - tag.from + 1 }, (_, i) => {
+    const name = `${tagName}-${i}`;
+    return {
+      texture: PLAYER_SHEET.textures[name],
+      duration: frameData[name].duration,
+    };
+  });
+}
+
+function sumFrameDurations(frames: { duration: number }[]) {
+  return frames.reduce((sum, { duration }) => sum + duration, 0);
+}
+
+function findFrameAt<Frame extends { duration: number }>(
+  frames: Frame[],
+  elapsedMs: number,
+) {
+  let frameEndMs = 0;
+  return frames.find(({ duration }) => {
+    frameEndMs += duration;
+    return elapsedMs < frameEndMs;
+  });
 }
