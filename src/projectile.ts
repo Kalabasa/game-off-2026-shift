@@ -18,6 +18,9 @@ export class Projectile {
   }
 
   update(room: Room): boolean {
+    const { pxWid, pxHei } = room.level;
+    if (this.x < 0 || this.y < 0 || this.x >= pxWid || this.y >= pxHei) return true;
+
     const nx = this.x + this.dx;
     const ny = this.y + this.dy;
     if (!room.isWalkable(nx, ny)) {
