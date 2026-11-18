@@ -17,6 +17,7 @@ const HIGHLIGHT_DURATION = 60;
 const HIGHLIGHT_WIDTH = 0.3;
 const SPARKLE_SIZE = 2;
 const SPARKLE_DURATION = 20;
+const SPARKLE_FRAME_COUNT = 3;
 const SPARKLE_PIXELS = [
   { column: 4, row: 3 },
   { column: 12, row: 5 },
@@ -146,8 +147,12 @@ export class ContributingTiles {
             (highlight.frames - bandPassedFrame) / SPARKLE_DURATION;
           if (sparkleProgress < 0 || sparkleProgress >= 1) continue;
 
+          const sparkleFrame = Math.floor(
+            sparkleProgress * SPARKLE_FRAME_COUNT,
+          );
           const armLength = Math.round(
-            SPARKLE_SIZE * Math.sin(sparkleProgress * Math.PI),
+            SPARKLE_SIZE *
+              Math.sin((sparkleFrame / (SPARKLE_FRAME_COUNT - 1)) * Math.PI),
           );
           const x = left + column;
           const y = top + row;
