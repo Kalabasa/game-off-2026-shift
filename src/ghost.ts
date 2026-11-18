@@ -10,6 +10,7 @@ interface Footstep {
   x: number;
   y: number;
   angle: number;
+  steps: number;
 }
 
 export class Ghosts {
@@ -43,6 +44,7 @@ export class Ghosts {
           texture: GHOST_ALERT_ICON,
           ...room.getTileCenter(anchor.x, anchor.y),
           angle: 0,
+          steps: 0,
         })),
       ...ghosts
         .filter(({ alertState }) => alertState === AlertState.Sus)
@@ -50,19 +52,21 @@ export class Ghosts {
           texture: GHOST_SUS_ICON,
           ...room.getTileCenter(anchor.x, anchor.y),
           angle: 0,
+          steps: 0,
         })),
-      ...footsteps.map(({ x, y, angle }) => ({
+      ...footsteps.map(({ x, y, angle, steps }) => ({
         texture: FOOTSTEP_ICON,
         x,
         y,
         angle,
+        steps,
       })),
     ];
 
     this.view.clear();
     const seconds = performance.now() / 1000;
     const occupiedTiles = new Set<string>();
-    for (const { texture, x, y, angle } of icons) {
+    for (const { texture, x, y, angle, steps } of icons) {
       const tileCenter = room.getTileCenter(x, y);
       const tileKey = `${tileCenter.x},${tileCenter.y}`;
       if (
@@ -73,10 +77,8 @@ export class Ghosts {
       }
       occupiedTiles.add(tileKey);
 
-      const diagonalTileDist = (x + y) / Math.SQRT2 / room.tileSize;
       const wave =
-        0.6 -
-        0.4 * Math.cos(Math.PI * seconds - (2 * Math.PI * diagonalTileDist) / 8);
+        0.6 - 0.4 * Math.cos(Math.PI * seconds - (2 * Math.PI * steps) / 8);
       const brightness = Math.round(wave * 5) / 5;
       const tint = new Color([brightness, brightness, brightness]);
       this.view
@@ -101,6 +103,7 @@ export class Ghosts {
           x: to.x,
           y: to.y,
           angle: Math.atan2(to.y - from.y, to.x - from.x),
+          steps: i,
         });
       }
     }
