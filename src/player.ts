@@ -113,7 +113,7 @@ export class Player extends Walker {
         hasTileTag(this.mimicTarget, TileTagName.Launcher) &&
         this.cooldown === 0
       ) {
-        room.projectiles.push(
+        room.addProjectile(
           new Projectile(this.x, this.y, this.lastMovedFacing),
         );
         this.cooldown = 120;

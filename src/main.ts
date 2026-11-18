@@ -26,7 +26,7 @@ const player = new Player(
 );
 let room = new Room(start.level, player);
 const world = new Container();
-world.addChild(room.view, player.view);
+world.addChild(room.view);
 
 const worldTexture = RenderTexture.create({ width: room.level.pxWid, height: room.level.pxHei, scaleMode: "nearest" });
 screen.addChild(new Sprite(worldTexture));
@@ -70,6 +70,7 @@ function checkExit() {
 
   player.x += worldX - next.worldX;
   player.y += worldY - next.worldY;
+  player.view.removeFromParent();
   room.view.destroy({ children: true });
   room = new Room(next, player);
   if (depth !== worldDepth) {

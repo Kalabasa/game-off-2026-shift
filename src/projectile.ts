@@ -1,7 +1,9 @@
+import { Graphics } from "pixi.js";
 import type { Facing } from "./constants";
 import type { Room } from "./room";
 
 export class Projectile {
+  readonly view = new Graphics().rect(-1, -1, 2, 2).fill("#FFFFFF");
   private readonly dx: number;
   private readonly dy: number;
 
@@ -25,5 +27,9 @@ export class Projectile {
     this.x = nx;
     this.y = ny;
     return false;
+  }
+
+  render() {
+    this.view.position.set(Math.round(this.x), Math.round(this.y));
   }
 }

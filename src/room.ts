@@ -106,9 +106,8 @@ export class Room {
   private readonly originalTileIds: Set<number>;
   private readonly layoutValues: number[];
   private readonly vision = new Graphics();
-  private readonly projectileView = new Graphics();
-  private readonly dartView = new Container();
-  private readonly furnitureView: Container;
+  private readonly spriteView = new Container({ sortableChildren: true });
+  private readonly furnitureSprites: Container[];
 
   constructor(
     readonly level: Level,
@@ -169,11 +168,16 @@ export class Room {
       }
     }
     this.field = new PotentialField(this);
-    this.furnitureView = this.drawTiles(furniture);
+    this.furnitureSprites = [...this.drawTiles(furniture).children];
     this.tripwires = new Tripwires(
-      this.furnitureView.children.filter((sprite) => this.isTripwire(sprite.x, sprite.y)),
+      this.furnitureSprites.filter((sprite) => this.isTripwire(sprite.x, sprite.y)),
     );
 
+    this.spriteView.addChild(
+      ...this.furnitureSprites,
+      player.view,
+      ...this.enemies.map((e) => e.view),
+    );
     this.view.addChild(
       this.drawTiles(
         grid,
@@ -182,22 +186,22 @@ export class Room {
         ),
       ),
       drawWalls(grid),
-      this.furnitureView,
-      this.ghosts.view,
       this.vision,
-      ...this.enemies.map((e) => e.view),
+      this.spriteView,
       ...this.enemies.map((e) => e.aimLineView),
-      ...this.enemies.map((e) => e.alertIcon.view),
-      this.dartView,
       this.particles.view,
-      this.projectileView,
+      this.ghosts.view,
+      ...this.enemies.map((e) => e.alertIcon.view),
     );
   }
 
   update() {
     for (const enemy of this.enemies) enemy.update(this);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
-      if (this.projectiles[i].update(this)) this.projectiles.splice(i, 1);
+      if (this.projectiles[i].update(this)) {
+        this.projectiles[i].view.destroy();
+        this.projectiles.splice(i, 1);
+      }
     }
     for (let i = this.darts.length - 1; i >= 0; i--) {
       if (this.darts[i].update()) {
@@ -217,12 +221,13 @@ export class Room {
     this.tripwires.render();
     this.particles.render();
     for (const dart of this.darts) dart.render();
-    this.projectileView.clear();
-    for (const p of this.projectiles) {
-      this.projectileView
-        .rect(Math.round(p.x) - 1, Math.round(p.y) - 1, 2, 2)
-        .fill("#FFFFFF");
-    }
+    for (const projectile of this.projectiles) projectile.render();
+    for (const sprite of this.spriteView.children) sprite.zIndex = sprite.y;
+  }
+
+  addProjectile(projectile: Projectile) {
+    this.projectiles.push(projectile);
+    this.spriteView.addChild(projectile.view);
   }
 
   addDart(dart: Dart) {
@@ -230,7 +235,7 @@ export class Room {
     if (dart.isAttached) {
       this.player.view.addChild(dart.view);
     } else {
-      this.dartView.addChild(dart.view);
+      this.spriteView.addChild(dart.view);
     }
   }
 
@@ -326,7 +331,11 @@ export class Room {
 
   removeTile(x: number, y: number) {
     this.tileIds[this.getTileIndex(x, y)!] = -1;
-    this.findFurnitureSprite(x, y)?.destroy();
+    const sprite = this.findFurnitureSprite(x, y);
+    if (sprite) {
+      this.furnitureSprites.splice(this.furnitureSprites.indexOf(sprite), 1);
+      sprite.destroy();
+    }
     const { tx, ty } = this.getTile(x, y);
     const walkable = this.isWalkable(x, y);
     this.pathfindingGrid.setWalkableAt(tx, ty, walkable);
@@ -335,7 +344,7 @@ export class Room {
 
   findFurnitureSprite(x: number, y: number) {
     const center = this.getTileCenter(x, y);
-    return this.furnitureView.children.find(
+    return this.furnitureSprites.find(
       (sprite) => sprite.x === center.x && sprite.y === center.y,
     );
   }
