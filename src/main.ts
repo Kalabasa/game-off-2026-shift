@@ -192,6 +192,7 @@ function update() {
   }
   if (hud.isMenuOpen()) {
     hud.update();
+    player.mimicGraphics.update();
     return;
   }
   if (!player.alive) deadFrames++;
