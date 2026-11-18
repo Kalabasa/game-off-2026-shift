@@ -249,11 +249,21 @@ export class Room {
 
   renderVisionMask(renderer: Renderer) {
     renderer.render({ container: this.floorMask, target: this.visionMask });
+
+    const exemptViews = [
+      ...this.enemies.map((enemy) => enemy.view),
+      ...this.darts.map((dart) => dart.view),
+      ...this.furnitureSprites.filter((sprite) =>
+        this.isTripwire(sprite.x, sprite.y),
+      ),
+    ];
+    for (const view of exemptViews) view.blendMode = "erase";
     renderer.render({
       container: this.spriteView,
       target: this.visionMask,
       clear: false,
     });
+    for (const view of exemptViews) view.blendMode = "normal";
   }
 
   addProjectile(projectile: Projectile) {

@@ -1,8 +1,17 @@
-import { Filter, GlProgram, type Graphics, type Texture } from "pixi.js";
+import {
+  Color,
+  Filter,
+  GlProgram,
+  type Graphics,
+  type Texture,
+} from "pixi.js";
+import { TileTagName } from "./constants";
 import { VIEW_ANGLE, VIEW_TILE_RADIUS, type Enemy } from "./enemy";
 import type { Room } from "./room";
 
 const VISION_MIN_BRIGHTNESS = 0.32;
+const VISION_FLOOR_COLOR = new Color({ r: 38, g: 37, b: 47, a: 1 });
+const VISION_HIGHLIGHT_COLOR = new Color({ r: 255, g: 224, b: 96, a: 1 });
 
 export class VisionFilter extends Filter {
   constructor(visionMask: Texture) {
@@ -37,24 +46,33 @@ export class VisionFilter extends Filter {
           uniform sampler2D uTexture;
           uniform sampler2D uVisionMask;
           uniform float uMinBrightness;
+          uniform vec4 uFloorColor;
+          uniform vec4 uHighlightColor;
 
           void main() {
-            vec4 color = texture(uTexture, vTextureCoord);
+            float coverage = texture(uTexture, vTextureCoord).a;
             vec4 mask = texelFetch(uVisionMask, ivec2(vPosition), 0);
-            if (mask == vec4(1.0)) {
-              finalColor = color * 0.1;
+            if (mask.a == 0.0) {
+              finalColor = vec4(0.0);
               return;
             }
 
             float brightness = dot(mask.rgb, vec3(0.299, 0.587, 0.114));
-            float isVisible = step(uMinBrightness, brightness);
-            finalColor = color * isVisible;
+            bool isFloor = mask == vec4(1.0);
+            bool isHighlight = !isFloor && brightness >= uMinBrightness;
+            vec4 color = isHighlight ? uHighlightColor : uFloorColor;
+            finalColor = vec4(color.rgb * color.a, color.a) * coverage;
           }
         `,
       }),
       resources: {
         visionUniforms: {
           uMinBrightness: { value: VISION_MIN_BRIGHTNESS, type: "f32" },
+          uFloorColor: { value: VISION_FLOOR_COLOR.toArray(), type: "vec4<f32>" },
+          uHighlightColor: {
+            value: VISION_HIGHLIGHT_COLOR.toArray(),
+            type: "vec4<f32>",
+          },
         },
         uVisionMask: visionMask.source,
       },
@@ -149,7 +167,7 @@ export function drawVision(g: Graphics, room: Room) {
       points.push(castViewRay(room, enemy, apex, start));
     }
 
-    g.poly(points).fill("#FFE060");
+    g.poly(points).fill("#FFFFFF");
   }
 }
 
@@ -191,7 +209,18 @@ function castViewRay(
     direction.y !== 0 ? (nextRowY - enemy.y) / direction.y : Infinity;
 
   let distance = 0;
-  while (distance < maxDistance && !isOpaqueCell(room, cx, cy)) {
+  let isInsideHighlightable = false;
+  while (distance < maxDistance) {
+    const isOpaque = isOpaqueCell(room, cx, cy);
+    const isHighlightable = room.hasTag(
+      (cx + 0.5) * cellSize,
+      (cy + 0.5) * cellSize,
+      TileTagName.Highlightable,
+    );
+    if (isOpaque && !isHighlightable) break;
+    if (!isOpaque && isInsideHighlightable) break;
+    isInsideHighlightable = isOpaque;
+
     if (distanceToNextColumn < distanceToNextRow) {
       distance = distanceToNextColumn;
       distanceToNextColumn += columnDistance;
