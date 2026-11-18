@@ -18,6 +18,7 @@ import type { Projectile } from "./projectile";
 import type { Dart } from "./dart";
 import { Tripwires } from "./tripwire";
 import { Particles } from "./particles";
+import { Ghosts } from "./ghost";
 import { drawVision } from "./vision";
 
 const finder = new PF.BiAStarFinder({
@@ -96,6 +97,7 @@ export class Room {
   readonly field: PotentialField;
   readonly tripwires: Tripwires;
   readonly particles = new Particles();
+  readonly ghosts = new Ghosts();
   private readonly cols: number;
   private readonly rows: number;
   private readonly pathfindingGrid: PF.Grid;
@@ -181,7 +183,7 @@ export class Room {
       ),
       drawWalls(grid),
       this.furnitureView,
-      this.field.overlay,
+      this.ghosts.view,
       this.vision,
       ...this.enemies.map((e) => e.view),
       ...this.enemies.map((e) => e.aimLineView),
@@ -210,7 +212,7 @@ export class Room {
 
   render() {
     for (const enemy of this.enemies) enemy.render(this);
-    this.field.draw();
+    this.ghosts.render(this);
     drawVision(this.vision, this);
     this.tripwires.render();
     this.particles.render();
@@ -297,6 +299,47 @@ export class Room {
         steps.has(this.pathfindingGrid.getNodeAt(tx, ty))
       );
     };
+  }
+
+  findPathsToFurthermostPoints(x: number, y: number, maxSteps: number) {
+    const { tx, ty } = this.getTile(x, y);
+    const start = this.pathfindingGrid.getNodeAt(tx, ty);
+    const steps = new Map([[start, 0]]);
+    const parents = new Map<PF.Node, PF.Node>();
+    const nodes = [start];
+    for (const node of nodes) {
+      const nodeSteps = steps.get(node)!;
+      if (nodeSteps === maxSteps) continue;
+      for (const neighbor of this.pathfindingGrid.getNeighbors(
+        node,
+        PF.DiagonalMovement.OnlyWhenNoObstacles,
+      )) {
+        if (steps.has(neighbor)) continue;
+        steps.set(neighbor, nodeSteps + 1);
+        parents.set(neighbor, node);
+        nodes.push(neighbor);
+      }
+    }
+
+    const { width, height } = this.pathfindingGrid;
+    const ends = nodes.filter(
+      (node) =>
+        node.x === 0 ||
+        node.y === 0 ||
+        node.x === width - 1 ||
+        node.y === height - 1 ||
+        (steps.get(node) === maxSteps &&
+          this.pathfindingGrid
+            .getNeighbors(node, PF.DiagonalMovement.OnlyWhenNoObstacles)
+            .some((neighbor) => !steps.has(neighbor))),
+    );
+    return ends.map((end) => {
+      const path: { x: number; y: number }[] = [];
+      for (let node: PF.Node | undefined = end; node; node = parents.get(node)) {
+        path.unshift(this.getCenterByTile(node.x, node.y));
+      }
+      return path;
+    });
   }
 
   getTileIdAt(x: number, y: number): number {

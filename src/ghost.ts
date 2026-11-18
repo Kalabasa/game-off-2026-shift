@@ -1,0 +1,103 @@
+import { Graphics } from "pixi.js";
+import { AlertState, ICONS_SHEET, MIN_TARGET_P } from "./enemy";
+import type { Room } from "./room";
+
+const GHOST_ALERT_ICON = ICONS_SHEET.textures["ghost-alert-0"];
+const GHOST_SUS_ICON = ICONS_SHEET.textures["ghost-sus-0"];
+const FOOTSTEP_ICON = ICONS_SHEET.textures["ghost-footstep-0"];
+
+interface Footstep {
+  x: number;
+  y: number;
+  angle: number;
+}
+
+export class Ghosts {
+  readonly view = new Graphics();
+  private readonly footsteps = new WeakMap<
+    { x: number; y: number },
+    Footstep[]
+  >();
+
+  render(room: Room) {
+    const ghosts = room.enemies.flatMap((enemy) => {
+      const alertState = enemy.getAlertState();
+      const anchor = enemy.getTargetAnchor();
+      return anchor && alertState !== AlertState.Idle
+        ? [{ alertState, anchor }]
+        : [];
+    });
+    const footsteps = ghosts
+      .flatMap(({ anchor }) =>
+        this.getFootsteps(room, anchor).map((footstep) => ({
+          ...footstep,
+          dist: Math.hypot(footstep.x - anchor.x, footstep.y - anchor.y),
+        })),
+      )
+      .sort((a, b) => a.dist - b.dist);
+
+    const icons = [
+      ...ghosts
+        .filter(({ alertState }) => alertState === AlertState.Alert)
+        .map(({ anchor }) => ({
+          texture: GHOST_ALERT_ICON,
+          ...room.getTileCenter(anchor.x, anchor.y),
+          angle: 0,
+        })),
+      ...ghosts
+        .filter(({ alertState }) => alertState === AlertState.Sus)
+        .map(({ anchor }) => ({
+          texture: GHOST_SUS_ICON,
+          ...room.getTileCenter(anchor.x, anchor.y),
+          angle: 0,
+        })),
+      ...footsteps.map(({ x, y, angle }) => ({
+        texture: FOOTSTEP_ICON,
+        x,
+        y,
+        angle,
+      })),
+    ];
+
+    this.view.clear();
+    const occupiedTiles = new Set<string>();
+    for (const { texture, x, y, angle } of icons) {
+      const tileCenter = room.getTileCenter(x, y);
+      const tileKey = `${tileCenter.x},${tileCenter.y}`;
+      if (occupiedTiles.has(tileKey)) continue;
+      if (room.field.getMaxProbabilityInTile(x, y) <= MIN_TARGET_P) continue;
+      occupiedTiles.add(tileKey);
+      this.view
+        .save()
+        .rotateTransform(angle)
+        .translateTransform(x, y)
+        .texture(texture, "#ffffff", -texture.width / 2, -texture.height / 2)
+        .restore();
+    }
+  }
+
+  private getFootsteps(room: Room, anchor: { x: number; y: number }) {
+    const cachedFootsteps = this.footsteps.get(anchor);
+    if (cachedFootsteps) return cachedFootsteps;
+
+    const footsteps = new Map<string, Footstep>();
+    for (const path of room.findPathsToFurthermostPoints(
+      anchor.x,
+      anchor.y,
+      4,
+    )) {
+      for (let i = 1; i < Math.min(path.length, 4); i++) {
+        const from = path[i - 1];
+        const to = path[i];
+        footsteps.set(`${to.x},${to.y}`, {
+          x: to.x,
+          y: to.y,
+          angle: Math.atan2(to.y - from.y, to.x - from.x),
+        });
+      }
+    }
+    const anchorFootsteps = [...footsteps.values()];
+    this.footsteps.set(anchor, anchorFootsteps);
+    return anchorFootsteps;
+  }
+}

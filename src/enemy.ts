@@ -28,7 +28,7 @@ const VIEW_ANGLE = Math.PI * 0.2;
 const NEAR_TILE_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
-const MIN_TARGET_P = 1e-4;
+export const MIN_TARGET_P = 1e-4;
 const WALK_FRAME_DISTANCE = 14;
 const AIM_REACHABLE_TILE_RANGE = 3;
 const AIM_PLAYER_IN_VISION_TIME = 30;
@@ -47,7 +47,7 @@ const ENEMY_SHEET = new Spritesheet(
 );
 await ENEMY_SHEET.parse();
 
-const ICONS_SHEET = new Spritesheet(
+export const ICONS_SHEET = new Spritesheet(
   await Assets.load<Texture>({
     src: iconsSheetUrl,
     data: { scaleMode: "nearest" },
@@ -62,7 +62,7 @@ const CLATTER_SOUND = Sound.from({ url: clatterUrl, preload: true });
 const HIT_SOUND = Sound.from({ url: hitUrl, preload: true });
 const BEEP_SOUND = Sound.from({ url: beepUrl, preload: true, volume: 0.01 });
 
-enum AlertState {
+export enum AlertState {
   Idle = 0,
   Sus = 1,
   Alert = 2,
@@ -233,6 +233,14 @@ export class Enemy extends Walker {
     }
   }
 
+  getAlertState() {
+    return this.alertState;
+  }
+
+  getTargetAnchor() {
+    return this.target?.anchor ?? null;
+  }
+
   getFov(): { x: number; y: number; exposure: number }[] {
     return this.los
       .filter(({ fov }) => fov)
@@ -286,25 +294,6 @@ export class Enemy extends Walker {
           .fill({ color: "#FF008B", alpha: Math.random() });
       }
     }
-
-    if (this.target) {
-      const { x, y } = this.target;
-      const { stopTileRange } = ALERT_BEHAVIORS[this.alertState];
-      const dist = Math.hypot(x - this.x, y - this.y);
-      const lineStartDist = 0.5 * room.tileSize;
-      if (dist > lineStartDist) {
-        debugOverlay.line(
-          this.x + ((x - this.x) * lineStartDist) / dist,
-          this.y + ((y - this.y) * lineStartDist) / dist,
-          x,
-          y,
-        );
-      }
-      if (stopTileRange)
-        debugOverlay.circle(x, y, stopTileRange * room.tileSize);
-    }
-
-    for (const { x, y } of this.path ?? []) debugOverlay.point(x, y);
   }
 
   private updateAlertState(room: Room, player: Player) {
@@ -402,20 +391,15 @@ export class Enemy extends Walker {
   }
 
   private retarget(room: Room, target: Target) {
-    const isTargetStale =
-      room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P;
-    let isReachable = (_x: number, _y: number) => true;
-    if (!isTargetStale) {
-      isReachable = room.createReachableCheck(
-        target.anchor.x,
-        target.anchor.y,
-        4,
-      );
-    }
+    const isReachable = room.createReachableCheck(
+      target.anchor.x,
+      target.anchor.y,
+      4,
+    );
 
     const betterTarget = findHighestScoringCell(
       room,
-      room.field.getProbabilityAt(target.x, target.y) * 1.05,
+      room.field.getProbabilityAt(target.x, target.y) * 1.1,
       (p, x, y) => p,
       (x, y) =>
         isReachable(x, y) && !this.isVisibleFromCloserEnemyTargets(room, x, y),
@@ -447,7 +431,12 @@ export class Enemy extends Walker {
     const { stopTileRange, stopPause, turnPause } =
       ALERT_BEHAVIORS[this.alertState];
 
-    if (this.alertState !== AlertState.Idle) this.retarget(room, target);
+    const isTargetStale =
+      room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P;
+
+    if (this.alertState !== AlertState.Idle && !isTargetStale) {
+      this.retarget(room, target);
+    }
 
     const isNewPath = !this.path;
     this.path ??= room.findPath(this.x, this.y, target.x, target.y);
@@ -459,7 +448,7 @@ export class Enemy extends Walker {
     // reached target?
     if (
       !this.path.length ||
-      (isInStopRange && this.canSee(room, target.x, target.y))
+      (isTargetStale && isInStopRange && this.canSee(room, target.x, target.y))
     ) {
       this.target = null;
       this.path = null;

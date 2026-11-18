@@ -7643,7 +7643,7 @@
 					"entityInstances": [
 						{
 							"__identifier": "Enemy",
-							"__grid": [3,3],
+							"__grid": [4,6],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
 							"__tile": { "tilesetUid": 76, "x": 0, "y": 0, "w": 16, "h": 16 },
@@ -7652,22 +7652,16 @@
 							"width": 10,
 							"height": 10,
 							"defUid": 5,
-							"px": [56,56],
+							"px": [72,104],
 							"fieldInstances": [
 								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 7, "realEditorValues": [] },
 								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [
-									{ "cx": 3, "cy": 6 },
 									{ "cx": 6, "cy": 6 },
 									{ "cx": 8, "cy": 2 },
 									{ "cx": 10, "cy": 2 },
 									{ "cx": 7, "cy": 3 },
-									{ "cx": 7, "cy": 5 },
-									{ "cx": 4, "cy": 6 }
+									{ "cx": 7, "cy": 5 }
 								], "__tile": null, "defUid": 18, "realEditorValues": [
-									{
-										"id": "V_String",
-										"params": ["3,6"]
-									},
 									{
 										"id": "V_String",
 										"params": ["6,6"]
@@ -7687,15 +7681,11 @@
 									{
 										"id": "V_String",
 										"params": ["7,5"]
-									},
-									{
-										"id": "V_String",
-										"params": ["4,6"]
 									}
 								] }
 							],
-							"__worldX": 2296,
-							"__worldY": 248
+							"__worldX": 2312,
+							"__worldY": 296
 						},
 						{
 							"__identifier": "Enemy",

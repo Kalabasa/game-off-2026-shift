@@ -1,4 +1,3 @@
-import { Graphics } from "pixi.js";
 import type { Enemy } from "./enemy";
 import { TileTagName } from "./constants";
 import { PLAYER_SPEED, type Player } from "./player";
@@ -27,7 +26,6 @@ interface Cell {
 }
 
 export class PotentialField {
-  readonly overlay = new Graphics();
   readonly cellSize: number;
   private readonly cells: Cell[][];
   // fake cell to represent out of room bounds probabilities
@@ -81,6 +79,19 @@ export class PotentialField {
     return this.getCellAt(x, y)?.value ?? 0;
   }
 
+  getMaxProbabilityInTile(x: number, y: number): number {
+    const tileSize = this.cellSize * FIELD_SCALE;
+    const tx = Math.floor(x / tileSize);
+    const ty = Math.floor(y / tileSize);
+    let maxP = 0;
+    for (let cy = ty * FIELD_SCALE; cy < (ty + 1) * FIELD_SCALE; cy++) {
+      for (let cx = tx * FIELD_SCALE; cx < (tx + 1) * FIELD_SCALE; cx++) {
+        maxP = Math.max(maxP, this.cells[cy][cx].value);
+      }
+    }
+    return maxP;
+  }
+
   getMaxProbability(): number {
     let maxP = 0;
     this.forEachCell((cell) => {
@@ -132,21 +143,6 @@ export class PotentialField {
       this.propagate(enemies);
     }
     this.applyExposure();
-  }
-
-  draw() {
-    this.overlay.clear();
-    this.forEachCell((cell, cx, cy) => {
-      if (!cell.value) return;
-      this.overlay
-        .rect(
-          cx * this.cellSize,
-          cy * this.cellSize,
-          this.cellSize,
-          this.cellSize,
-        )
-        .fill({ color: "#ff0000", alpha: Math.pow(cell.value, 0.25) * 0.8 });
-    });
   }
 
   collapse(x: number, y: number) {
