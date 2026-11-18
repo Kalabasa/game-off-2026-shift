@@ -124,7 +124,7 @@ export class PotentialField {
 
     this.time++;
 
-    if (enemies.some((enemy) => enemy.isPlayerRecognized())) {
+    if (!player.alive || enemies.some((enemy) => enemy.isPlayerRecognized())) {
       this.collapse(player.x, player.y);
       return;
     }

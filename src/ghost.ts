@@ -21,6 +21,11 @@ export class Ghosts {
   >();
 
   render(room: Room) {
+    if (!room.player.alive) {
+      this.view.clear();
+      return;
+    }
+
     const ghosts = room.enemies.flatMap((enemy) => {
       const alertState = enemy.getAlertState();
       const anchor = enemy.getTargetAnchor();

@@ -121,6 +121,7 @@ function checkExit() {
   world.addChildAt(room.view, 0);
   fit();
   entry = { x: player.x, y: player.y, lastDepthChange };
+  deaths = 0;
 }
 
 function getDepthChange() {

@@ -495,7 +495,10 @@ export class Enemy extends Walker {
     }
 
     this.turnTo(next.x, next.y);
-    if (Math.abs(turnAmount) < 0.35 * Math.PI) {
+    if (
+      Math.abs(turnAmount) < 0.35 * Math.PI &&
+      !(isInLosRange && !room.player.alive)
+    ) {
       this.followPath(this.path);
     }
   }
