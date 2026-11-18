@@ -2,10 +2,11 @@ import PF from "pathfinding";
 import {
   Container,
   Graphics,
+  Rectangle,
   RenderTexture,
   Sprite,
+  Texture,
   type Renderer,
-  type Texture,
 } from "pixi.js";
 import {
   EnemyFieldName,
@@ -43,6 +44,8 @@ const tileIdsByTagName = new Map(
   tileset.enumTags.map((tag) => [tag.enumValueId, new Set(tag.tileIds)]),
 );
 const texturesByTileId = new Map<number, Texture>();
+const lowerHalfTexturesByTileId = new Map<number, Texture>();
+const upperHalfTexturesByTileId = new Map<number, Texture>();
 for (const tag of tileset.enumTags) {
   if (tag.enumValueId.startsWith(TileTagName.Facing)) {
     const facing =
@@ -57,6 +60,29 @@ for (const tag of tileset.enumTags) {
       tileId,
       getTilesetTexture(getTileRect(tileset, tileId)),
     );
+  }
+  if (tag.enumValueId === TileTagName.Tunnel || tag.enumValueId === TileTagName.TunnelExit) {
+    for (const tileId of tag.tileIds) {
+      const { source, frame } = texturesByTileId.get(tileId)!;
+      lowerHalfTexturesByTileId.set(
+        tileId,
+        new Texture({
+          source,
+          frame: new Rectangle(frame.x, frame.y + frame.height / 2, frame.width, frame.height / 2),
+          orig: new Rectangle(0, 0, frame.width, frame.height),
+          trim: new Rectangle(0, frame.height / 2, frame.width, frame.height / 2),
+        }),
+      );
+      upperHalfTexturesByTileId.set(
+        tileId,
+        new Texture({
+          source,
+          frame: new Rectangle(frame.x, frame.y, frame.width, frame.height / 2),
+          orig: new Rectangle(0, 0, frame.width, frame.height),
+          trim: new Rectangle(0, 0, frame.width, frame.height / 2),
+        }),
+      );
+    }
   }
 }
 
@@ -116,7 +142,9 @@ export class Room {
   private readonly floorMask = new Graphics();
   private readonly vision: Graphics;
   private readonly spriteView = new Container({ sortableChildren: true });
-  private readonly furnitureSprites: Container[];
+  private readonly furnitureSprites: Sprite[];
+  private readonly tunnelLengths: { sprites: Sprite[]; revealedFrames: number | null }[] = [];
+  private readonly tunnelLowerHalfSprites: Sprite[] = [];
 
   constructor(
     readonly level: Level,
@@ -195,8 +223,35 @@ export class Room {
       this.furnitureSprites.filter((sprite) => this.isTripwire(sprite.x, sprite.y)),
     );
 
+    const tunnelSprites = this.furnitureSprites.filter((sprite) => this.isTunnel(sprite.x, sprite.y));
+    for (const sprite of tunnelSprites) {
+      if (this.tunnelLengths.some(({ sprites }) => sprites.includes(sprite))) continue;
+      const sprites = [sprite];
+      for (const tunnelSprite of sprites) {
+        sprites.push(
+          ...tunnelSprites.filter(
+            (other) =>
+              !sprites.includes(other) &&
+              Math.abs(other.x - tunnelSprite.x) + Math.abs(other.y - tunnelSprite.y) === this.tileSize,
+          ),
+        );
+      }
+      this.tunnelLengths.push({ sprites, revealedFrames: null });
+    }
+    for (const sprite of tunnelSprites) {
+      if (this.getFacingAt(sprite.x, sprite.y) !== Facing.South) continue;
+      const tileId = this.getTileIdAt(sprite.x, sprite.y);
+      const lowerHalfSprite = new Sprite(lowerHalfTexturesByTileId.get(tileId)!);
+      lowerHalfSprite.anchor.set(0.5);
+      lowerHalfSprite.position.copyFrom(sprite.position);
+      lowerHalfSprite.scale.copyFrom(sprite.scale);
+      this.tunnelLowerHalfSprites.push(lowerHalfSprite);
+      sprite.texture = upperHalfTexturesByTileId.get(tileId)!;
+    }
+
     this.spriteView.addChild(
       ...this.furnitureSprites,
+      ...this.tunnelLowerHalfSprites,
       player.view,
       ...this.enemies.map((e) => e.view),
     );
@@ -234,6 +289,19 @@ export class Room {
     this.field.update(this.enemies, this.player);
     this.tripwires.update(this, this.player);
     this.particles.update();
+
+    const playerTileCenter = this.getTileCenter(this.player.x, this.player.y);
+    for (const tunnelLength of this.tunnelLengths) {
+      if (tunnelLength.revealedFrames != null) {
+        tunnelLength.revealedFrames++;
+      } else if (
+        tunnelLength.sprites.some(
+          (sprite) => sprite.x === playerTileCenter.x && sprite.y === playerTileCenter.y,
+        )
+      ) {
+        tunnelLength.revealedFrames = 0;
+      }
+    }
   }
 
   render() {
@@ -245,6 +313,15 @@ export class Room {
     for (const dart of this.darts) dart.render();
     for (const projectile of this.projectiles) projectile.render();
     for (const sprite of this.spriteView.children) sprite.zIndex = sprite.y;
+
+    for (const sprite of this.tunnelLowerHalfSprites) sprite.zIndex = -Infinity;
+    for (const { sprites, revealedFrames } of this.tunnelLengths) {
+      const progress = Math.min((revealedFrames ?? 0) / 60, 1);
+      for (const sprite of sprites) {
+        sprite.alpha = Math.floor(progress * 3) / 3;
+        sprite.zIndex = -Infinity;
+      }
+    }
   }
 
   renderVisionMask(renderer: Renderer) {
@@ -409,6 +486,10 @@ export class Room {
     return this.hasTag(x, y, TileTagName.Tripwire);
   }
 
+  isTunnel(x: number, y: number): boolean {
+    return this.hasTag(x, y, TileTagName.Tunnel) || this.hasTag(x, y, TileTagName.TunnelExit);
+  }
+
   isWalkable(x: number, y: number): boolean {
     if (this.getTileIndex(x, y) === undefined) return true;
     if (this.getTileIdAt(x, y) !== -1) {
@@ -468,7 +549,7 @@ export class Room {
     tiles = [...layer.autoLayerTiles, ...layer.gridTiles],
   ) {
     const s = layer.__gridSize;
-    const view = new Container();
+    const view = new Container<Sprite>();
     for (const t of tiles) {
       const sprite = new Sprite(
         getTilesetTexture({

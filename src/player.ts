@@ -185,6 +185,8 @@ export class Player extends Walker {
 
     if (room.hasTag(x, y, TileTagName.Tunnel)) return true;
     if (room.hasTag(x, y, TileTagName.TunnelExit)) {
+      const tileCenter = room.getTileCenter(this.x, this.y);
+      if (tileCenter.x === x && tileCenter.y === y) return true;
       return room
         .getTileCentersInRect(
           this.x - this.width / 2,
@@ -192,11 +194,7 @@ export class Player extends Walker {
           this.width,
           this.height,
         )
-        .some(
-          (c) =>
-            (c.x === x && c.y === y) ||
-            room.hasTag(c.x, c.y, TileTagName.Tunnel),
-        );
+        .some((c) => room.hasTag(c.x, c.y, TileTagName.Tunnel));
     }
     return super.canWalk(room, x, y);
   }
