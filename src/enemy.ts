@@ -322,8 +322,12 @@ export class Enemy extends Walker {
   }
 
   private getNextAlertState(room: Room, player: Player): AlertState {
-    if (room.field.getMaxProbability() < MIN_TARGET_P) return AlertState.Idle;
-    if (this.alertState === AlertState.Alert || this.seesPlayer(room, player)) {
+    const maxProb = room.field.getMaxProbability();
+    if (maxProb < MIN_TARGET_P * 0.9) return AlertState.Idle;
+    if (
+      (this.alertState === AlertState.Alert && maxProb >= 0.03) ||
+      this.seesPlayer(room, player)
+    ) {
       return AlertState.Alert;
     } else {
       return AlertState.Sus;
@@ -402,18 +406,11 @@ export class Enemy extends Walker {
       room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P;
     let isReachable = (_x: number, _y: number) => true;
     if (!isTargetStale) {
-      const isReachableFromAnchor = room.createReachableCheck(
+      isReachable = room.createReachableCheck(
         target.anchor.x,
         target.anchor.y,
-        6,
+        4,
       );
-      const isReachableFromTarget = room.createReachableCheck(
-        target.x,
-        target.y,
-        2,
-      );
-      isReachable = (x, y) =>
-        isReachableFromAnchor(x, y) || isReachableFromTarget(x, y);
     }
 
     const betterTarget = findHighestScoringCell(
