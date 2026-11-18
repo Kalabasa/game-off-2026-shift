@@ -56,7 +56,7 @@ const TRANSFORMING_DURATION_MS = sumFrameDurations(TRANSFORMING_FRAMES);
 const PLAYER_COLORS = findColorsByBrightness(
   getImageData(new Texture({ source: PLAYER_SHEET.textureSource })),
 );
-const recoloredTexturesByTileId = new Map<number, Texture>();
+const recoloredTexturesByKey = new Map<string, Texture>();
 
 export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
@@ -174,12 +174,13 @@ export class Player extends Walker {
 
     if (this.mimicTarget != null && !canMove(this.mimicTarget)) return;
     const d = Input.getDirection();
-    this.move(d.x * PLAYER_SPEED, d.y * PLAYER_SPEED);
+    const speed = this.mimicTarget == null ? PLAYER_SPEED : PLAYER_SPEED / 2;
+    this.move(d.x * speed, d.y * speed);
 
     if (!d.x && !d.y) return;
     this.faceAngle = Math.atan2(d.y, d.x);
     this.isWalking = true;
-    this.walkDistance += PLAYER_SPEED;
+    this.walkDistance += speed;
   }
 
   render(room: Room) {
@@ -223,12 +224,23 @@ export class Player extends Walker {
       const isLauncherFiring =
         hasTileTag(this.mimicTarget, TileTagName.Launcher) &&
         this.cooldown > LAUNCHER_FIRE_INTERVAL - LAUNCHER_FIRING_DURATION;
-      this.mimicSprite.texture = getRecoloredTileTexture(
-        isLauncherFiring
-          ? findLauncherFiringTileId(this.mimicTarget)
-          : this.mimicTarget,
-      );
+      const tileId = isLauncherFiring
+        ? findLauncherFiringTileId(this.mimicTarget)
+        : this.mimicTarget;
+      const tier = calcMimicTier(room, this);
+      this.mimicSprite.texture =
+        tier === 3
+          ? getTileTexture(tileId)
+          : getRecoloredTileTexture(tileId, tier);
       this.mimicSprite.scale.x = this.getMimicFacing() === Facing.West ? -1 : 1;
+
+      const breathMs = 4000 / 2 ** (3 - tier);
+      const isBreathingIn = performance.now() % breathMs >= breathMs / 2;
+      const breathHeight = isBreathingIn ? 1 : 0;
+      const { height } = this.mimicSprite.texture.frame;
+      this.mimicSprite.scale.y = (height + breathHeight) / height;
+      const hopHeight = this.isWalking && walkFrame === 1 ? 1 : 0;
+      this.mimicSprite.position.y = -breathHeight / 2 - hopHeight;
     }
 
     if (this.morphStartMs == null) return;
@@ -265,7 +277,7 @@ export class Player extends Walker {
     const { x, y, mimicFacing, cooldown } = this.previousState;
     const hasFired = this.cooldown > cooldown;
     return (
-      Math.hypot(this.x - x, this.y - y) >= 0.5 ||
+      Math.hypot(this.x - x, this.y - y) >= 0.25 ||
       this.getMimicFacing() !== mimicFacing ||
       hasFired
     );
@@ -420,8 +432,9 @@ function findFrameAt<Frame extends { duration: number }>(
   });
 }
 
-function getRecoloredTileTexture(tileId: number) {
-  const recoloredTexture = recoloredTexturesByTileId.get(tileId);
+function getRecoloredTileTexture(tileId: number, restoredColorCount: number) {
+  const key = `${tileId}-${restoredColorCount}`;
+  const recoloredTexture = recoloredTexturesByKey.get(key);
   if (recoloredTexture) return recoloredTexture;
 
   const imageData = getImageData(getTileTexture(tileId));
@@ -429,9 +442,12 @@ function getRecoloredTileTexture(tileId: number) {
   const { data } = imageData;
   for (let i = 0; i < data.length; i += 4) {
     if (!data[i + 3]) continue;
-    const color = new Color(data.subarray(i, i + 3)).toNumber();
+    const colorIndex = colors.indexOf(
+      new Color(data.subarray(i, i + 3)).toNumber(),
+    );
+    if (colorIndex < restoredColorCount) continue;
     const playerColor =
-      PLAYER_COLORS[Math.min(colors.indexOf(color), PLAYER_COLORS.length - 1)];
+      PLAYER_COLORS[Math.min(colorIndex, PLAYER_COLORS.length - 1)];
     data.set(new Color(playerColor).toUint8RgbArray(), i);
   }
 
@@ -440,7 +456,7 @@ function getRecoloredTileTexture(tileId: number) {
   const texture = new Texture({
     source: new CanvasSource({ resource: canvas, scaleMode: "nearest" }),
   });
-  recoloredTexturesByTileId.set(tileId, texture);
+  recoloredTexturesByKey.set(key, texture);
   return texture;
 }
 
