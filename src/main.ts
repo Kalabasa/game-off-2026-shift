@@ -108,6 +108,7 @@ app.ticker.add((t) => {
   player.render(room);
   room.render();
   hud.render();
+  room.renderVisionMask(app.renderer);
   app.renderer.render({ container: world, target: worldTexture });
 });
 

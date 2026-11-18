@@ -23,8 +23,8 @@ import beepUrl from "../assets/beep.wav?url";
 import type { Player } from "./player";
 import type { Room } from "./room";
 
-const VIEW_TILE_RADIUS = 30;
-const VIEW_ANGLE = Math.PI * 0.2;
+export const VIEW_TILE_RADIUS = 30;
+export const VIEW_ANGLE = Math.PI * 0.2;
 const NEAR_TILE_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
@@ -248,6 +248,10 @@ export class Enemy extends Walker {
 
   getTargetAnchor() {
     return this.target?.anchor ?? null;
+  }
+
+  getFaceAngle() {
+    return this.faceAngle;
   }
 
   getFov(): { x: number; y: number; exposure: number }[] {

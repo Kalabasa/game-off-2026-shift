@@ -1,5 +1,12 @@
 import PF from "pathfinding";
-import { Container, Graphics, Sprite, type Texture } from "pixi.js";
+import {
+  Container,
+  Graphics,
+  RenderTexture,
+  Sprite,
+  type Renderer,
+  type Texture,
+} from "pixi.js";
 import {
   EnemyFieldName,
   EntityName,
@@ -19,7 +26,7 @@ import type { Dart } from "./dart";
 import { Tripwires } from "./tripwire";
 import { Particles } from "./particles";
 import { Ghosts } from "./ghost";
-import { drawVision } from "./vision";
+import { drawVision, VisionFilter } from "./vision";
 
 const finder = new PF.BiAStarFinder({
   diagonalMovement: PF.DiagonalMovement.OnlyWhenNoObstacles,
@@ -105,7 +112,9 @@ export class Room {
   private readonly tileIds: number[];
   private readonly originalTileIds: Set<number>;
   private readonly layoutValues: number[];
-  private readonly vision = new Graphics();
+  private readonly visionMask: RenderTexture;
+  private readonly floorMask = new Graphics();
+  private readonly vision: Graphics;
   private readonly spriteView = new Container({ sortableChildren: true });
   private readonly furnitureSprites: Container[];
 
@@ -128,6 +137,19 @@ export class Room {
       this.tileIds[i] = t.t;
     }
     this.originalTileIds = new Set(this.tileIds);
+    this.visionMask = RenderTexture.create({
+      width: level.pxWid,
+      height: level.pxHei,
+    });
+    this.vision = new Graphics({ filters: new VisionFilter(this.visionMask) });
+    for (let ty = 0; ty < this.rows; ty++) {
+      for (let tx = 0; tx < this.cols; tx++) {
+        if (this.layoutValues[ty * this.cols + tx] !== LayoutValue.Floor) continue;
+        this.floorMask
+          .rect(tx * this.tileSize, ty * this.tileSize, this.tileSize, this.tileSize)
+          .fill("#FFFFFF");
+      }
+    }
     this.pathfindingGrid = this.createPathfindingGrid();
 
     for (const layer of layers) {
@@ -186,8 +208,8 @@ export class Room {
         ),
       ),
       drawWalls(grid),
-      this.vision,
       this.spriteView,
+      this.vision,
       ...this.enemies.map((e) => e.aimLineView),
       this.particles.view,
       this.ghosts.view,
@@ -223,6 +245,15 @@ export class Room {
     for (const dart of this.darts) dart.render();
     for (const projectile of this.projectiles) projectile.render();
     for (const sprite of this.spriteView.children) sprite.zIndex = sprite.y;
+  }
+
+  renderVisionMask(renderer: Renderer) {
+    renderer.render({ container: this.floorMask, target: this.visionMask });
+    renderer.render({
+      container: this.spriteView,
+      target: this.visionMask,
+      clear: false,
+    });
   }
 
   addProjectile(projectile: Projectile) {
