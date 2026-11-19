@@ -518,6 +518,32 @@ export class Room {
     this.field.setWalkableAt(x, y, walkable);
   }
 
+  breakGlassInTrajectory(fromX: number, fromY: number, toX: number, toY: number) {
+    const brokenGlassTileId = [...tileIdsByTagName.get(TileTagName.BrokenGlass)!][0];
+    const dx = toX - fromX;
+    const dy = toY - fromY;
+    const pixelCount = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)));
+    for (let i = 0; i <= pixelCount; i++) {
+      const x = fromX + (dx * i) / pixelCount;
+      const y = fromY + (dy * i) / pixelCount;
+      if (!this.hasTag(x, y, TileTagName.Glass)) continue;
+
+      this.tileIds[this.getTileIndex(x, y)!] = brokenGlassTileId;
+      const sprite = this.findFurnitureSprite(x, y)!;
+      sprite.texture = getTileTexture(brokenGlassTileId);
+      this.drawnUnderObjectsSprites.push(sprite);
+
+      const { tx, ty } = this.getTile(x, y);
+      const walkable = this.isWalkable(x, y);
+      this.pathfindingGrid.setWalkableAt(tx, ty, walkable);
+      this.field.setWalkableAt(x, y, walkable);
+
+      const tileCenter = this.getTileCenter(x, y);
+      const dist = Math.hypot(dx, dy);
+      this.particles.addShatter(tileCenter.x, tileCenter.y, this.tileSize, dx / dist, dy / dist);
+    }
+  }
+
   findFurnitureSprite(x: number, y: number) {
     const center = this.getTileCenter(x, y);
     return this.furnitureSprites.find(

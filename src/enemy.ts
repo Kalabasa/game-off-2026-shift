@@ -320,6 +320,7 @@ export class Enemy extends Walker {
   private shoot(room: Room, x: number, y: number, isAttached: boolean) {
     GUNSHOT_SOUND.play();
     room.addDart(new Dart(x, y, this.x, this.y, isAttached));
+    room.breakGlassInTrajectory(this.x, this.y, x, y);
     room.particles.addTrail(this.x, this.y, x, y);
   }
 

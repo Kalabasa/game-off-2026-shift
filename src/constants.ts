@@ -49,6 +49,8 @@ export enum TileTagName {
   StairDown = "StairDown",
   HoleDown = "HoleDown",
   DrawnUnderObjects = "DrawnUnderObjects",
+  Glass = "Glass",
+  BrokenGlass = "BrokenGlass",
 }
 
 export enum EnemyFieldName {

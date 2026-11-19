@@ -15,6 +15,13 @@ const SPARK_DAMPEN_FACTOR = 0.8;
 const SPARK_MIN_LIFE = 10;
 const SPARK_MAX_LIFE = 20;
 
+const SHATTER_COUNT = 40;
+const SHATTER_SPEED = 1.5;
+const SHATTER_SPREAD = 1;
+const SHATTER_GRAVITY = 0.15;
+const SHATTER_DAMPEN_FACTOR = 0.85;
+const SHATTER_LIFE = 6;
+
 interface Particle {
   x: number;
   y: number;
@@ -71,6 +78,23 @@ export class Particles {
         ay: 0,
         dampenFactor: SPARK_DAMPEN_FACTOR,
         life: randomBetween(SPARK_MIN_LIFE, SPARK_MAX_LIFE),
+        color: WHITE,
+      });
+    }
+  }
+
+  addShatter(x: number, y: number, size: number, dirX: number, dirY: number) {
+    for (let i = 0; i < SHATTER_COUNT; i++) {
+      const speed = Math.random() * SHATTER_SPEED;
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * size,
+        y: y + (Math.random() - 0.5) * size,
+        vx: dirX * speed + (Math.random() * 2 - 1) * SHATTER_SPREAD,
+        vy: dirY * speed + (Math.random() * 2 - 1) * SHATTER_SPREAD,
+        ax: 0,
+        ay: SHATTER_GRAVITY,
+        dampenFactor: SHATTER_DAMPEN_FACTOR,
+        life: SHATTER_LIFE,
         color: WHITE,
       });
     }
