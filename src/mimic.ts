@@ -246,7 +246,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
     ],
     [
       new InRange([TileTagName.DiningChair, TileTagName.Foldable], 0.25),
-      ...blockRules,
+      new NoPathsBlocked(),
     ],
     [
       new InRange([TileTagName.DiningChair, TileTagName.Foldable], 0.25, {
