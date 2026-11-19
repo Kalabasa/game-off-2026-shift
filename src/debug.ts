@@ -48,6 +48,17 @@ class DebugOverlay {
     if (label) this.drawLabel(x, y - radius, 0, label, color);
   }
 
+  arc(
+    x: number,
+    y: number,
+    radius: number,
+    startAngle: number,
+    endAngle: number,
+    { color = DEBUG }: { color?: string } = {},
+  ) {
+    this.graphics.arc(x, y, radius, startAngle, endAngle).stroke({ color, width: 1 });
+  }
+
   clear() {
     this.graphics.clear();
     for (const child of this.labels.removeChildren()) child.destroy();

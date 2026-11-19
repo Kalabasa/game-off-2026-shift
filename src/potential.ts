@@ -1,5 +1,6 @@
 import type { Enemy } from "./enemy";
 import { TileTagName } from "./constants";
+import { debugOverlay, isDebugMode } from "./debug";
 import { PLAYER_SPEED, type Player } from "./player";
 import type { Room } from "./room";
 
@@ -20,6 +21,7 @@ const MOVES = [
 interface Cell {
   walkable: boolean;
   isStair: boolean;
+  isTripwire: boolean;
   exposure: number;
   value: number;
   scheduled: { time: number; delta: number }[];
@@ -32,6 +34,7 @@ export class PotentialField {
   private readonly outside: Cell = {
     walkable: true,
     isStair: false,
+    isTripwire: false,
     exposure: 0,
     value: 0,
     scheduled: [],
@@ -50,6 +53,7 @@ export class PotentialField {
           isStair:
             room.hasTag(x, y, TileTagName.StairUp) ||
             room.hasTag(x, y, TileTagName.StairDown),
+          isTripwire: room.isTripwire(x, y),
           exposure: 0,
           value: 0,
           scheduled: [],
@@ -149,6 +153,14 @@ export class PotentialField {
     this.lastRecognizedTime = this.time;
   }
 
+  render() {
+    if (!isDebugMode()) return;
+    this.forEachProbability((p, x, y) => {
+      const fraction = Math.max(0, 1 + Math.log10(p) / 6);
+      debugOverlay.arc(x, y, this.cellSize / 2 - 1, -Math.PI / 2, -Math.PI / 2 + fraction * 2 * Math.PI);
+    });
+  }
+
   private applyScheduledDeltas() {
     for (const cell of this.getAllCells()) {
       for (const s of cell.scheduled) {
@@ -170,7 +182,7 @@ export class PotentialField {
           cellDx,
           cellDy,
           cellDist,
-          weight: getMoveWeight(cellDx, cellDy, center, enemies),
+          weight: getMoveWeight(cellDx, cellDy, center, enemies, this.cellSize * FIELD_SCALE),
         }),
       );
       const totalWeight = moves.reduce((sum, m) => sum + m.weight, 1);
@@ -191,6 +203,7 @@ export class PotentialField {
     const next = this.cells[cy + cellDy]?.[cx + cellDx];
     if (!next) return !(cellDx && cellDy);
     if (!next.walkable || next.exposure !== 0) return false;
+    if (next.isTripwire && !this.cells[cy][cx].isTripwire) return false;
     if (!cellDx || !cellDy) return true;
     return this.cells[cy][cx + cellDx].walkable && this.cells[cy + cellDy][cx].walkable;
   }
@@ -234,16 +247,19 @@ function getMoveWeight(
   cellDy: number,
   c: { x: number; y: number },
   enemies: Enemy[],
+  tileSize: number,
 ): number {
   if (!cellDx && !cellDy) return 1;
   let weight = 1;
   for (const enemy of enemies) {
     const ex = enemy.x - c.x;
     const ey = enemy.y - c.y;
-    const dist = Math.hypot(ex, ey) ** 2;
+    const dist = Math.hypot(ex, ey);
     if (!dist) continue;
-    const toward = (cellDx * ex + cellDy * ey) / (Math.hypot(cellDx, cellDy) * dist);
-    weight *= 1 - 0.98 * Math.max(toward, 0);
+    const cos = (cellDx * ex + cellDy * ey) / (Math.hypot(cellDx, cellDy) * dist);
+    const falloff = Math.max(0, 1 - dist / (6 * tileSize));
+    weight *= 1 - 0.98 * Math.max(cos, 0) * falloff;
+    weight *= 1 + 2 * Math.max(-cos, 0) * falloff;
   }
   return weight;
 }

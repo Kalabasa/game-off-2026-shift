@@ -365,6 +365,7 @@ export class Room {
     for (const dart of this.darts) dart.render();
     for (const projectile of this.projectiles) projectile.render();
     this.launchers.render(this);
+    this.field.render();
 
     for (const sprite of this.spriteView.children) sprite.zIndex = sprite.y;
 
