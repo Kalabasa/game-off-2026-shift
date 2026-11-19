@@ -285,10 +285,15 @@ export class Guard extends Enemy {
     const postTileDist =
       Math.hypot(this.patrol[0].x - this.x, this.patrol[0].y - this.y) /
       room.tileSize;
-    const iconDelay =
-      alertState === AlertState.Idle
-        ? postTileDist * 10 + Math.random() * 30
-        : 0;
+    let iconDelay = 0;
+    if (alertState === AlertState.Idle) {
+      iconDelay = postTileDist * 10 + Math.random() * 30;
+    } else if (
+      alertState === AlertState.Sus &&
+      !this.isInFov(room, room.player.x, room.player.y)
+    ) {
+      iconDelay = ALERT_BEHAVIORS[alertState].enterPause + Math.random() * 30;
+    }
     this.alertIcon.show(alertState, iconDelay);
 
     this.acquireTarget(room);
