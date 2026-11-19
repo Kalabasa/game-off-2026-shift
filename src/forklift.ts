@@ -8,8 +8,10 @@ import {
   isAngleWestward,
   loadSpritesheet,
 } from "./animation";
-import { Facing, TileTagName } from "./constants";
-import { Enemy } from "./enemy";
+import { EntityName, Facing, TileTagName } from "./constants";
+import { deltaAngle, Enemy } from "./enemy";
+import { AlertState, Guard } from "./guard";
+import { project } from "./ldtk";
 import { getOppositeFacing, hasTileTag, type Room } from "./room";
 
 const FORKLIFT_SPEED = 0.2;
@@ -23,11 +25,14 @@ export class Forklift extends Enemy {
   protected readonly dampenFactor = 0.8;
   protected readonly moveFactor = 0.1;
   readonly view = new Sprite({ anchor: 0.5 });
+  private readonly carryingView = new Sprite({ anchor: 0.5 });
   private time = 0;
   private facing = Facing.South;
   private path: { x: number; y: number; facing: Facing }[] = [];
   private target: { x: number; y: number } | null = null;
   private isCarrying = false;
+  private operator: Guard | null = null;
+  private pause = 0;
 
   constructor(
     x: number,
@@ -37,15 +42,81 @@ export class Forklift extends Enemy {
     private readonly dropoff: { x: number; y: number },
   ) {
     super(x, y, width, height);
+    this.faceAngle = (this.facing * Math.PI) / 2;
+    this.view.addChild(this.carryingView);
   }
 
   update(room: Room) {
     super.update(room);
     this.time++;
-    this.faceAngle = (this.facing * Math.PI) / 2;
+
+    if (this.operator) {
+      const operatorTileCenter = room.getTileCenter(
+        this.operator.x,
+        this.operator.y,
+      );
+      const tileCenter = room.getTileCenter(this.x, this.y);
+      const isOperatorNear =
+        Math.abs(operatorTileCenter.x - tileCenter.x) <= room.tileSize &&
+        Math.abs(operatorTileCenter.y - tileCenter.y) <= room.tileSize;
+      if (this.operator.getAlertState() === AlertState.Idle && isOperatorNear) {
+        this.pause--;
+      } else {
+        this.pause = 80;
+      }
+      if (this.pause <= 0) {
+        room.removeGuard(this.operator);
+        this.operator = null;
+        this.pause = 150;
+      }
+      return;
+    }
+
+    if (
+      room
+        .getGuards()
+        .some((guard) => guard.getAlertState() === AlertState.Alert)
+    ) {
+      const operatorTileCenter = [
+        getClockwiseFacing(this.facing),
+        getCounterclockwiseFacing(this.facing),
+      ]
+        .map((sideFacing) =>
+          room.getTileCenterInFront(this.x, this.y, sideFacing),
+        )
+        .find((tileCenter) => room.isWalkable(tileCenter.x, tileCenter.y));
+      if (operatorTileCenter) {
+        const { width, height } = project.defs.entities.find(
+          (def) => def.identifier === EntityName.Guard,
+        )!;
+        this.operator = new Guard(
+          operatorTileCenter.x,
+          operatorTileCenter.y,
+          width,
+          height,
+          [],
+          [operatorTileCenter],
+        );
+        room.addGuard(this.operator);
+        this.los = [];
+        this.playerDetectedTime = 0;
+        return;
+      }
+    }
+
+    this.faceAngle +=
+      deltaAngle(this.faceAngle, (this.facing * Math.PI) / 2) * 0.03;
     this.updateVision(room);
 
-    while (this.path.length && Math.hypot(this.path[0].x - this.x, this.path[0].y - this.y) < 1) {
+    if (this.pause > 0) {
+      this.pause--;
+      return;
+    }
+
+    while (
+      this.path.length &&
+      Math.hypot(this.path[0].x - this.x, this.path[0].y - this.y) < 1
+    ) {
       this.path.shift();
     }
     const next = this.path[0];
@@ -60,6 +131,7 @@ export class Forklift extends Enemy {
 
     if (this.target) {
       const { x, y } = this.target;
+      this.target = null;
       if (this.isCarrying) {
         this.isCarrying = false;
       } else if (isCrateMimicAt(room, x, y)) {
@@ -70,29 +142,49 @@ export class Forklift extends Enemy {
           room.removeTile(x, y);
         }
         this.isCarrying = true;
+      } else {
+        return;
       }
-      this.target = null;
+      this.pause = 60;
       return;
     }
 
-    const found = findVehiclePath(room, this.x, this.y, this.facing, (x, y, facing) =>
-      this.isCarrying
-        ? x === this.dropoff.x && y === this.dropoff.y && facing === Facing.North
-        : room.hasTag(x, y, TileTagName.Crate) || isCrateMimicAt(room, x, y),
+    const found = findVehiclePath(
+      room,
+      this.x,
+      this.y,
+      this.facing,
+      (x, y, facing) =>
+        this.isCarrying
+          ? x === this.dropoff.x &&
+            y === this.dropoff.y &&
+            facing === Facing.North
+          : room.hasTag(x, y, TileTagName.Crate) || isCrateMimicAt(room, x, y),
     );
     if (!found) return;
     this.path = found.path;
     this.target = found.target;
   }
 
+  override isProvidingVision() {
+    return !this.operator;
+  }
+
   render() {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
     const faceAngle = (this.facing * Math.PI) / 2;
-    const { frame } = findLoopedFrameAt(
-      getTagFrames(FORKLIFT_SHEET, getDirection(faceAngle)),
-      (this.time * 1000) / 60,
-    );
-    this.view.texture = frame.texture;
+    const direction = getDirection(faceAngle);
+    const tagName = this.operator ? `unoccupied-${direction}` : direction;
+    const elapsedMs = (this.time * 1000) / 60;
+    this.view.texture = findLoopedFrameAt(
+      getTagFrames(FORKLIFT_SHEET, tagName, "base"),
+      elapsedMs,
+    ).frame.texture;
+    this.carryingView.texture = findLoopedFrameAt(
+      getTagFrames(FORKLIFT_SHEET, tagName, "carrying"),
+      elapsedMs,
+    ).frame.texture;
+    this.carryingView.visible = this.isCarrying;
     this.view.scale.x = isAngleWestward(faceAngle) ? -1 : 1;
   }
 }
@@ -114,7 +206,14 @@ function findVehiclePath(
     target: { x: number; y: number } | null;
   }
   const open: Move[] = [
-    { ...room.getTileCenter(x, y), facing, corner: null, cost: 0, parent: null, target: null },
+    {
+      ...room.getTileCenter(x, y),
+      facing,
+      corner: null,
+      cost: 0,
+      parent: null,
+      target: null,
+    },
   ];
   const visited = new Set<string>();
   while (open.length) {
@@ -125,7 +224,8 @@ function findVehiclePath(
       const path: { x: number; y: number; facing: Facing }[] = [];
       for (let pathMove = move; pathMove.parent; pathMove = pathMove.parent) {
         path.unshift({ x: pathMove.x, y: pathMove.y, facing: pathMove.facing });
-        if (pathMove.corner) path.unshift({ ...pathMove.corner, facing: pathMove.parent.facing });
+        if (pathMove.corner)
+          path.unshift({ ...pathMove.corner, facing: pathMove.parent.facing });
       }
       return { path, target: move.target };
     }
@@ -135,7 +235,11 @@ function findVehiclePath(
     visited.add(key);
 
     const forward = room.getTileCenterInFront(move.x, move.y, move.facing);
-    const backward = room.getTileCenterInFront(move.x, move.y, getOppositeFacing(move.facing));
+    const backward = room.getTileCenterInFront(
+      move.x,
+      move.y,
+      getOppositeFacing(move.facing),
+    );
     const fork = room.getTileCenterInFront(forward.x, forward.y, move.facing);
     const nextMoves = [
       {
@@ -146,15 +250,41 @@ function findVehiclePath(
         cost: 1,
         target: isTarget(fork.x, fork.y, move.facing) ? fork : null,
       },
-      { ...backward, facing: move.facing, corner: null, clearance: [backward], cost: 2, target: null },
-      ...[getClockwiseFacing(move.facing), getCounterclockwiseFacing(move.facing)].flatMap((sideFacing) => {
+      {
+        ...backward,
+        facing: move.facing,
+        corner: null,
+        clearance: [backward],
+        cost: 2,
+        target: null,
+      },
+      ...[
+        getClockwiseFacing(move.facing),
+        getCounterclockwiseFacing(move.facing),
+      ].flatMap((sideFacing) => {
         const turnFacing = getOppositeFacing(sideFacing);
         const side = room.getTileCenterInFront(move.x, move.y, sideFacing);
-        const forwardEnd = room.getTileCenterInFront(forward.x, forward.y, sideFacing);
+        const forwardEnd = room.getTileCenterInFront(
+          forward.x,
+          forward.y,
+          sideFacing,
+        );
         const forkSwing = room.getTileCenterInFront(fork.x, fork.y, sideFacing);
-        const backwardEnd = room.getTileCenterInFront(backward.x, backward.y, sideFacing);
-        const backwardFork = room.getTileCenterInFront(backward.x, backward.y, turnFacing);
-        const backwardForkSwing = room.getTileCenterInFront(move.x, move.y, turnFacing);
+        const backwardEnd = room.getTileCenterInFront(
+          backward.x,
+          backward.y,
+          sideFacing,
+        );
+        const backwardFork = room.getTileCenterInFront(
+          backward.x,
+          backward.y,
+          turnFacing,
+        );
+        const backwardForkSwing = room.getTileCenterInFront(
+          move.x,
+          move.y,
+          turnFacing,
+        );
         return [
           {
             ...forwardEnd,
@@ -168,7 +298,13 @@ function findVehiclePath(
             ...backwardEnd,
             facing: turnFacing,
             corner: backward,
-            clearance: [backward, side, backwardEnd, backwardFork, backwardForkSwing],
+            clearance: [
+              backward,
+              side,
+              backwardEnd,
+              backwardFork,
+              backwardForkSwing,
+            ],
             cost: 2,
             target: null,
           },

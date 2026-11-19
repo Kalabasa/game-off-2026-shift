@@ -233,6 +233,7 @@ function drawVision(
   const cellSize = room.field.cellSize;
   const viewRadius = VIEW_TILE_RADIUS * room.tileSize;
   for (const enemy of room.enemies) {
+    if (!enemy.isProvidingVision()) continue;
     if (isDebugMode()) {
       for (const { x, y } of enemy.getFov()) {
         g.rect(x - cellSize / 2, y - cellSize / 2, cellSize, cellSize).fill(WHITE);
@@ -309,6 +310,7 @@ function drawVision(
   }
 
   for (const enemy of room.enemies) {
+    if (!enemy.isProvidingVision()) continue;
     const enemyPosition = { x: Math.round(enemy.x), y: Math.round(enemy.y) };
     const circlePoints: { x: number; y: number }[] = [];
     for (let i = 0; i < 32; i++) {

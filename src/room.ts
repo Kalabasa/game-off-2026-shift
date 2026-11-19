@@ -447,6 +447,20 @@ export class Room {
     return this.enemies.filter((enemy) => enemy instanceof Guard);
   }
 
+  addGuard(guard: Guard) {
+    this.enemies.push(guard);
+    this.spriteView.addChild(guard.view);
+    this.view.addChildAt(guard.aimLineView, this.view.getChildIndex(this.particles.view));
+    this.view.addChild(guard.alertIcon.view);
+  }
+
+  removeGuard(guard: Guard) {
+    this.enemies.splice(this.enemies.indexOf(guard), 1);
+    guard.view.destroy();
+    guard.aimLineView.destroy();
+    guard.alertIcon.view.destroy();
+  }
+
   getTileCenter(x: number, y: number) {
     const { tx, ty } = this.getTile(x, y);
     return this.getCenterByTile(tx, ty);

@@ -20,6 +20,10 @@ export abstract class Enemy extends Walker {
 
   abstract render(room: Room): void;
 
+  isProvidingVision() {
+    return true;
+  }
+
   isDetectingPlayer() {
     return this.playerDetectedTime > 0;
   }

@@ -21,10 +21,11 @@ export async function loadSpritesheet(url: string, data: object) {
 export function getTagFrames(
   sheet: Spritesheet,
   tagName: string,
+  layerName?: string,
 ): FrameObject[] {
   const tag = sheet.data.meta.frameTags!.find((tag) => tag.name === tagName)!;
   return Array.from({ length: tag.to - tag.from + 1 }, (_, i) => {
-    const name = `${tagName}-${i}`;
+    const name = layerName ? `${layerName}-${tagName}-${i}` : `${tagName}-${i}`;
     const { duration } = sheet.data.frames[name] as SpritesheetFrameData & {
       duration: number;
     };

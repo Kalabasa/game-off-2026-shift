@@ -33,13 +33,16 @@ function exportAsepriteFiles(): Plugin {
 
 function exportAsepriteFile(file: string) {
   const name = basename(file, ".aseprite");
+  const isSplit = name.endsWith(".split");
+  const outputName = basename(name, ".split");
   execFileSync(ASEPRITE_PATH, [
     "-b",
+    ...(isSplit ? ["--split-layers"] : []),
     file,
     "--sheet",
-    join(GENERATED_ASSETS_DIR, `${name}.png`),
+    join(GENERATED_ASSETS_DIR, `${outputName}.png`),
     "--data",
-    join(GENERATED_ASSETS_DIR, `${name}.json`),
+    join(GENERATED_ASSETS_DIR, `${outputName}.json`),
     "--format",
     "json-hash",
     "--sheet-type",
@@ -48,6 +51,6 @@ function exportAsepriteFile(file: string) {
     "--merge-duplicates",
     "--list-tags",
     "--filename-format",
-    "{tag}-{tagframe}",
+    isSplit ? "{layer}-{tag}-{tagframe}" : "{tag}-{tagframe}",
   ]);
 }
