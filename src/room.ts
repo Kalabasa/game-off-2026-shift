@@ -569,6 +569,12 @@ export class Room {
     this.field.setWalkableAt(x, y, walkable);
   }
 
+  removeUnwalkableTiles(x: number, y: number) {
+    while (!this.isWalkable(x, y) && !this.isTunnel(x, y) && this.getTileIdAt(x, y) !== -1) {
+      this.removeTile(x, y);
+    }
+  }
+
   breakGlassInTrajectory(fromX: number, fromY: number, toX: number, toY: number) {
     const brokenGlassTileId = [...tileIdsByTagName.get(TileTagName.BrokenGlass)!][0];
     const dx = toX - fromX;
