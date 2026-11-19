@@ -98,6 +98,19 @@ export class Vision {
       this.detectionRadius,
     );
   }
+
+  isVisibleToEnemy(room: Room, enemy: Enemy, x: number, y: number) {
+    const faceAngle = enemy.getFaceAngle();
+    const apexOffset = (0.75 / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
+    const apex = {
+      x: enemy.x - Math.cos(faceAngle) * apexOffset,
+      y: enemy.y - Math.sin(faceAngle) * apexOffset,
+    };
+
+    const angle = Math.atan2(y - enemy.y, x - enemy.x);
+    const rayEnd = castViewRay(room, enemy, apex, angle, this.wallEdges);
+    return Math.hypot(rayEnd.x - enemy.x, rayEnd.y - enemy.y) >= Math.hypot(x - enemy.x, y - enemy.y);
+  }
 }
 
 class VisionFilter extends Filter {

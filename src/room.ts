@@ -150,7 +150,7 @@ export class Room {
   private readonly drawnUnderObjectsMask: RenderTexture;
   private readonly floorMask: Container;
   private readonly wallView: Container;
-  private readonly vision: Vision;
+  readonly vision: Vision;
   private readonly contributingTiles: ContributingTiles;
   private readonly spriteView = new Container({ sortableChildren: true });
   private readonly furnitureSprites: Sprite[];

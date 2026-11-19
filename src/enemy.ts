@@ -329,7 +329,10 @@ export class Enemy extends Walker {
       return false;
     }
 
-    return this.isInFov(room, player.x, player.y);
+    if (!this.isInFov(room, player.x, player.y)) return false;
+
+    const detectionPoint = player.getDetectionPoint();
+    return room.vision.isVisibleToEnemy(room, this, detectionPoint.x, detectionPoint.y);
   }
 
   private playerCantEscapeAim(room: Room, player: Player): boolean {

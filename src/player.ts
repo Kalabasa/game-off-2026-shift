@@ -31,6 +31,7 @@ import {
 
 export const PLAYER_SIZE = 10;
 export const PLAYER_SPEED = 1.0;
+const DETECTION_POINT_DISTANCE = PLAYER_SIZE / 2;
 const EAT_DURATION = 60;
 
 const PLAYER_SHEET = await loadSpritesheet(playerSheetUrl, playerSheetData);
@@ -244,6 +245,13 @@ export class Player extends Walker {
   getDetectionTileRadius(room: Room) {
     const tier = this.mimicTarget == null ? 0 : calcMimicTier(room, this);
     return [24, 6.25, 3.25, 0.75][tier];
+  }
+
+  getDetectionPoint() {
+    return {
+      x: this.x + Math.cos(this.faceAngle) * DETECTION_POINT_DISTANCE,
+      y: this.y + Math.sin(this.faceAngle) * DETECTION_POINT_DISTANCE,
+    };
   }
 
   protected override canWalk(room: Room, x: number, y: number): boolean {
