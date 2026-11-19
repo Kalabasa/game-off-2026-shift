@@ -14,7 +14,7 @@ import { Hud } from "./hud";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
 import { Player, PLAYER_SIZE } from "./player";
-import { findMimicTargetWithTag, Room } from "./room";
+import { findMimicTargetWithTag, hasTileTag, Room } from "./room";
 
 const app = new Application();
 await app.init({
@@ -74,7 +74,12 @@ function fit() {
 }
 
 let lastDepthChange = 0;
-let entry = { x: player.x, y: player.y, lastDepthChange };
+let entry = {
+  x: player.x,
+  y: player.y,
+  lastDepthChange,
+  mimicTarget: undefined as number | undefined,
+};
 let deadFrames = 0;
 let deaths = 0;
 let transition: { frames: number; swapRoom: () => void } | undefined;
@@ -121,7 +126,18 @@ function checkExit() {
   }
   world.addChildAt(room.view, 0);
   fit();
-  entry = { x: player.x, y: player.y, lastDepthChange };
+
+  const mimicTarget = player.getMimicTarget();
+  const isFoldedInTunnel =
+    mimicTarget != null &&
+    hasTileTag(mimicTarget, TileTagName.Foldable) &&
+    room.isTunnel(player.x, player.y);
+  entry = {
+    x: player.x,
+    y: player.y,
+    lastDepthChange,
+    mimicTarget: isFoldedInTunnel ? mimicTarget : undefined,
+  };
   deaths = 0;
 }
 
@@ -210,8 +226,10 @@ function update() {
 
 function restartRoom() {
   player.alive = true;
-  player.x = entry.x;
-  player.y = entry.y;
+  const tileCenter = room.getTileCenter(entry.x, entry.y);
+  player.x = tileCenter.x;
+  player.y = tileCenter.y;
+  player.setMimicTarget(entry.mimicTarget);
   lastDepthChange = entry.lastDepthChange;
   room.destroyAttachedDarts();
   player.view.removeFromParent();

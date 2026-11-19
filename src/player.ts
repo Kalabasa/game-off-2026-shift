@@ -215,6 +215,10 @@ export class Player extends Walker {
     return this.mimicTarget;
   }
 
+  setMimicTarget(mimicTarget: number | undefined) {
+    this.mimicTarget = mimicTarget;
+  }
+
   getMimicFacing() {
     const isFlippedEast =
       this.lastMovedFacing === Facing.West &&
@@ -262,6 +266,8 @@ export class Player extends Walker {
   }
 
   private toggleMimic(room: Room) {
+    if (room.isTunnel(this.x, this.y)) return;
+
     if (this.isMimicking()) {
       this.stopMimic();
       this.mimicGraphics.startReverseMorph();
