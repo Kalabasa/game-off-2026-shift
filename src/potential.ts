@@ -1,4 +1,4 @@
-import type { Guard } from "./guard";
+import type { Enemy } from "./enemy";
 import { TileTagName } from "./constants";
 import { PLAYER_SPEED, type Player } from "./player";
 import type { Room } from "./room";
@@ -113,7 +113,7 @@ export class PotentialField {
     this.getCellAt(x, y)!.value += value;
   }
 
-  update(enemies: Guard[], player: Player) {
+  update(enemies: Enemy[], player: Player) {
     this.forEachCell((cell) => (cell.exposure = 0));
     for (const enemy of enemies) {
       for (const { x, y, exposure } of enemy.getFov()) {
@@ -158,7 +158,7 @@ export class PotentialField {
     }
   }
 
-  private propagate(enemies: Guard[]) {
+  private propagate(enemies: Enemy[]) {
     this.forEachCell((cell, cx, cy) => {
       const remaining =
         cell.value +
@@ -233,7 +233,7 @@ function getMoveWeight(
   cellDx: number,
   cellDy: number,
   c: { x: number; y: number },
-  enemies: Guard[],
+  enemies: Enemy[],
 ): number {
   if (!cellDx && !cellDy) return 1;
   let weight = 1;

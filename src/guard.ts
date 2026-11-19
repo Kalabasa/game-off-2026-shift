@@ -1,4 +1,3 @@
-import { Mrpas } from "mrpas";
 import { Graphics, Sprite, type Texture } from "pixi.js";
 import {
   findLoopedFrameAt,
@@ -9,7 +8,7 @@ import {
 } from "./animation";
 import { RED } from "./colors";
 import { Sound } from "@pixi/sound";
-import { Walker } from "./walker";
+import { deltaAngle, Enemy, forEachVisibleCellCenter, getCellCenterAt } from "./enemy";
 import { Dart } from "./dart";
 import guardSheetData from "../assets/generated/guard.json";
 import guardSheetUrl from "../assets/generated/guard.png?url";
@@ -23,15 +22,9 @@ import beepUrl from "../assets/beep.wav?url";
 import type { Player } from "./player";
 import type { Room } from "./room";
 
-export const VIEW_TILE_RADIUS = 30;
-export const VIEW_ANGLE = Math.PI * 0.2;
-const NEAR_TILE_RADIUS = 3;
-const NEAR_EXPOSURE = 0.85;
-const FAR_EXPOSURE = 1e-15;
 export const MIN_TARGET_P = 1e-4;
 const AIM_REACHABLE_TILE_RANGE = 3;
 const AIM_PLAYER_DETECTED_TIME = 30;
-const RECOGNIZE_TIME = 12;
 const AIM_TIME = 60;
 const BEEP_INTERVAL = 6;
 const BEEP_MAX_PITCH_OFFSET = 2;
@@ -101,7 +94,7 @@ const ALERT_BEHAVIORS: Record<
   },
 };
 
-export class Guard extends Walker {
+export class Guard extends Enemy {
   protected readonly dampenFactor = 0.8;
   protected readonly moveFactor = 0.1;
   readonly view = new Sprite({
@@ -110,12 +103,10 @@ export class Guard extends Walker {
   });
   readonly aimLineView = new Graphics();
   readonly alertIcon = new AlertIcon();
-  private los: { x: number; y: number; exposure: number; fov: boolean }[] = [];
   private alertState = AlertState.Idle;
   private target: Target | null = null;
   private path: { x: number; y: number }[] | null = null;
   private pause = 0;
-  private faceAngle: number;
   private faceVelocity = 0;
   private isWalking = false;
   private walkDistance = 0;
@@ -123,8 +114,6 @@ export class Guard extends Walker {
     (Math.random() * 2 - 1) * BEEP_MAX_PITCH_OFFSET;
   private isAiming = false;
   private aimTime = 0;
-  private playerDetectedTime = 0;
-  private lastDetectedPlayerPosition: { x: number; y: number } | null = null;
 
   constructor(
     x: number,
@@ -148,13 +137,7 @@ export class Guard extends Walker {
     this.isWalking = false;
     this.isAiming = false;
 
-    this.renderLineOfSights(room);
-    if (this.detectsPlayer(room, player)) {
-      this.playerDetectedTime++;
-      this.lastDetectedPlayerPosition = { x: player.x, y: player.y };
-    } else if (!this.isInFov(room, player.x, player.y)) {
-      this.playerDetectedTime = 0;
-    }
+    this.updateVision(room);
     this.updateAlertState(room);
     this.alertIcon.update();
     if (!this.target) this.acquireTarget(room);
@@ -221,26 +204,8 @@ export class Guard extends Walker {
     return this.alertState;
   }
 
-  isDetectingPlayer() {
-    return this.playerDetectedTime > 0;
-  }
-
-  isPlayerRecognized() {
-    return this.playerDetectedTime > RECOGNIZE_TIME;
-  }
-
   getTargetAnchor() {
     return this.target?.anchor ?? null;
-  }
-
-  getFaceAngle() {
-    return this.faceAngle;
-  }
-
-  getFov(): { x: number; y: number; exposure: number }[] {
-    return this.los
-      .filter(({ fov }) => fov)
-      .map(({ x, y, exposure }) => ({ x, y, exposure }));
   }
 
   render(room: Room) {
@@ -325,19 +290,6 @@ export class Guard extends Walker {
     room.particles.addTrail(this.x, this.y, x, y);
   }
 
-  private detectsPlayer(room: Room, player: Player): boolean {
-    if (player.won) return false;
-    const detectionRadius = player.getDetectionTileRadius(room) * room.tileSize;
-    if (Math.hypot(player.x - this.x, player.y - this.y) > detectionRadius) {
-      return false;
-    }
-
-    if (!this.isInFov(room, player.x, player.y)) return false;
-
-    const detectionPoint = player.getDetectionPoint();
-    return room.vision.isVisibleToEnemy(room, this, detectionPoint.x, detectionPoint.y);
-  }
-
   private playerCantEscapeAim(room: Room, player: Player): boolean {
     const isReachable = createReachableCheck(
       room,
@@ -367,13 +319,6 @@ export class Guard extends Walker {
       }
     }
     return true;
-  }
-
-  private isInFov(room: Room, x: number, y: number): boolean {
-    const cellCenter = getCellCenterAt(room, x, y);
-    return this.getFov().some(
-      (c) => c.x === cellCenter.x && c.y === cellCenter.y,
-    );
   }
 
   private acquireTarget(room: Room) {
@@ -513,43 +458,6 @@ export class Guard extends Walker {
     }
   }
 
-  private renderLineOfSights(room: Room) {
-    const s = room.tileSize;
-    this.los = [];
-    forEachVisibleCellCenter(room, this.x, this.y, ({ x, y }) => {
-      const tileDx = (x - this.x) / s;
-      const tileDy = (y - this.y) / s;
-      const tileDist = Math.hypot(tileDx, tileDy);
-      this.los.push({
-        x,
-        y,
-        exposure: getExposure(tileDist),
-        fov: tileDist <= 1 || this.isInViewCone(tileDx, tileDy),
-      });
-    });
-  }
-
-  private isInViewCone(tileDx: number, tileDy: number): boolean {
-    if (
-      tileDx * tileDx + tileDy * tileDy >=
-      VIEW_TILE_RADIUS * VIEW_TILE_RADIUS
-    ) {
-      return false;
-    }
-    if (
-      tileDx * Math.cos(this.faceAngle) + tileDy * Math.sin(this.faceAngle) <
-      0
-    ) {
-      return false;
-    }
-    const offset = 0.75 / Math.sin(VIEW_ANGLE / 2);
-    const angle = Math.atan2(
-      tileDy + Math.sin(this.faceAngle) * offset,
-      tileDx + Math.cos(this.faceAngle) * offset,
-    );
-    return Math.abs(deltaAngle(this.faceAngle, angle)) <= VIEW_ANGLE / 2;
-  }
-
   private followPath(path: { x: number; y: number }[]) {
     while (path.length) {
       const n = path[0];
@@ -592,14 +500,6 @@ function getPointAlongPath(
     point = node;
   }
   return point;
-}
-
-function getCellCenterAt(room: Room, x: number, y: number) {
-  const cellSize = room.field.cellSize;
-  return {
-    x: (Math.floor(x / cellSize) + 0.5) * cellSize,
-    y: (Math.floor(y / cellSize) + 0.5) * cellSize,
-  };
 }
 
 function createReachableCheck(
@@ -653,46 +553,6 @@ function getVisibleCellCenters(room: Room, x: number, y: number): Set<string> {
     cellCenters.add(`${cellCenter.x},${cellCenter.y}`),
   );
   return cellCenters;
-}
-
-function forEachVisibleCellCenter(
-  room: Room,
-  x: number,
-  y: number,
-  callback: (cellCenter: { x: number; y: number }) => void,
-) {
-  const cellSize = room.field.cellSize;
-  const isTransparentCell = (cx: number, cy: number) =>
-    room.isTransparent((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
-  const mrpas = new Mrpas(
-    room.level.pxWid / cellSize,
-    room.level.pxHei / cellSize,
-    isTransparentCell,
-  );
-  mrpas.compute(
-    Math.floor(x / cellSize),
-    Math.floor(y / cellSize),
-    (VIEW_TILE_RADIUS * room.tileSize) / cellSize,
-    (cx, cy) => {
-      if (!isTransparentCell(cx, cy)) return;
-      callback({ x: (cx + 0.5) * cellSize, y: (cy + 0.5) * cellSize });
-    },
-  );
-}
-
-function getExposure(tileDist: number): number {
-  if (tileDist <= NEAR_TILE_RADIUS) return NEAR_EXPOSURE;
-  const t =
-    (1 / tileDist - 1 / VIEW_TILE_RADIUS) /
-    (1 / NEAR_TILE_RADIUS - 1 / VIEW_TILE_RADIUS);
-  return FAR_EXPOSURE + (NEAR_EXPOSURE - FAR_EXPOSURE) * t;
-}
-
-function deltaAngle(a: number, b: number): number {
-  let delta = b - a;
-  while (delta < -Math.PI) delta += Math.PI * 2;
-  while (delta > Math.PI) delta -= Math.PI * 2;
-  return delta;
 }
 
 class AlertIcon {

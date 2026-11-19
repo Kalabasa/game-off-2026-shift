@@ -9,8 +9,8 @@ import {
   loadSpritesheet,
 } from "./animation";
 import { Facing, TileTagName } from "./constants";
+import { Enemy } from "./enemy";
 import { getOppositeFacing, hasTileTag, type Room } from "./room";
-import { Walker } from "./walker";
 
 const FORKLIFT_SPEED = 0.2;
 
@@ -19,7 +19,7 @@ const FORKLIFT_SHEET = await loadSpritesheet(
   forkliftSheetData,
 );
 
-export class Forklift extends Walker {
+export class Forklift extends Enemy {
   protected readonly dampenFactor = 0.8;
   protected readonly moveFactor = 0.1;
   readonly view = new Sprite({ anchor: 0.5 });
@@ -42,6 +42,8 @@ export class Forklift extends Walker {
   update(room: Room) {
     super.update(room);
     this.time++;
+    this.faceAngle = (this.facing * Math.PI) / 2;
+    this.updateVision(room);
 
     while (this.path.length && Math.hypot(this.path[0].x - this.x, this.path[0].y - this.y) < 1) {
       this.path.shift();

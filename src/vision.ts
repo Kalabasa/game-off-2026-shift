@@ -8,7 +8,7 @@ import {
 import { VISION, FLOOR, VISION_LIGHT, WHITE, RED } from "./colors";
 import { TileTagName } from "./constants";
 import { isDebugMode } from "./debug";
-import { VIEW_ANGLE, VIEW_TILE_RADIUS, type Guard } from "./guard";
+import { VIEW_ANGLE, VIEW_TILE_RADIUS, type Enemy } from "./enemy";
 import type { Room } from "./room";
 
 export const VISION_MIN_BRIGHTNESS = 0.32;
@@ -108,7 +108,7 @@ export class Vision {
     );
   }
 
-  isVisibleToEnemy(room: Room, enemy: Guard, x: number, y: number) {
+  isVisibleToEnemy(room: Room, enemy: Enemy, x: number, y: number) {
     const faceAngle = enemy.getFaceAngle();
     const apexOffset = (0.75 / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
     const apex = {

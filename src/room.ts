@@ -16,6 +16,7 @@ import {
   LayoutValue,
   TileTagName,
 } from "./constants";
+import type { Enemy } from "./enemy";
 import { Forklift } from "./forklift";
 import { Guard } from "./guard";
 import { getTilesetTexture, project } from "./ldtk";
@@ -133,8 +134,7 @@ export function findLauncherFiringTileId(launcherTileId: number): number {
 export class Room {
   readonly view = new Container();
   readonly tileSize: number;
-  readonly enemies: Guard[] = [];
-  private readonly forklifts: Forklift[] = [];
+  readonly enemies: Enemy[] = [];
   readonly projectiles: Projectile[] = [];
   private readonly darts: Dart[] = [];
   readonly field: PotentialField;
@@ -204,7 +204,7 @@ export class Room {
           const { cx: tx, cy: ty } = e.fieldInstances.find(
             (f) => f.__identifier === ForkliftFieldName.Dropoff,
           )!.__value as { cx: number; cy: number };
-          this.forklifts.push(
+          this.enemies.push(
             new Forklift(
               tileCenter.x,
               tileCenter.y,
@@ -303,7 +303,6 @@ export class Room {
       ...this.tunnelLowerHalfSprites,
       player.view,
       ...this.enemies.map((e) => e.view),
-      ...this.forklifts.map((forklift) => forklift.view),
     );
     this.view.addChild(
       this.drawTiles(
@@ -316,16 +315,15 @@ export class Room {
       this.spriteView,
       this.vision.view,
       this.contributingTiles.view,
-      ...this.enemies.map((e) => e.aimLineView),
+      ...this.getGuards().map((guard) => guard.aimLineView),
       this.particles.view,
       this.ghosts.view,
-      ...this.enemies.map((e) => e.alertIcon.view),
+      ...this.getGuards().map((guard) => guard.alertIcon.view),
     );
   }
 
   update() {
     for (const enemy of this.enemies) enemy.update(this);
-    for (const forklift of this.forklifts) forklift.update(this);
     this.launchers.update(this);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       if (this.projectiles[i].update(this)) {
@@ -359,7 +357,6 @@ export class Room {
 
   render() {
     for (const enemy of this.enemies) enemy.render(this);
-    for (const forklift of this.forklifts) forklift.render();
     this.ghosts.render(this);
     this.vision.render(this);
     this.contributingTiles.render(this);
