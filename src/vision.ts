@@ -7,6 +7,7 @@ import {
 } from "pixi.js";
 import { VISION, FLOOR, VISION_LIGHT, WHITE } from "./colors";
 import { TileTagName } from "./constants";
+import { isDebugMode } from "./debug";
 import { VIEW_ANGLE, VIEW_TILE_RADIUS, type Enemy } from "./enemy";
 import type { Room } from "./room";
 
@@ -200,6 +201,13 @@ function drawVision(
   const cellSize = room.field.cellSize;
   const viewRadius = VIEW_TILE_RADIUS * room.tileSize;
   for (const enemy of room.enemies) {
+    if (isDebugMode()) {
+      for (const { x, y } of enemy.getFov()) {
+        g.rect(x - cellSize / 2, y - cellSize / 2, cellSize, cellSize).fill(WHITE);
+      }
+      continue;
+    }
+
     const faceAngle = enemy.getFaceAngle();
     const apexOffset = (0.75 / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
     const apex = {
