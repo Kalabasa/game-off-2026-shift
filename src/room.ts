@@ -11,11 +11,13 @@ import {
   EnemyFieldName,
   EntityName,
   Facing,
+  ForkliftFieldName,
   LayerName,
   LayoutValue,
   TileTagName,
 } from "./constants";
 import { Enemy } from "./enemy";
+import { Forklift } from "./forklift";
 import { getTilesetTexture, project } from "./ldtk";
 import { smoothenPath } from "./path";
 import type { LayerInstance, Level, TilesetDefinition } from "./LdtkJson";
@@ -132,6 +134,7 @@ export class Room {
   readonly view = new Container();
   readonly tileSize: number;
   readonly enemies: Enemy[] = [];
+  private readonly forklifts: Forklift[] = [];
   readonly projectiles: Projectile[] = [];
   private readonly darts: Dart[] = [];
   readonly field: PotentialField;
@@ -196,6 +199,22 @@ export class Room {
 
     for (const layer of layers) {
       for (const e of layer.entityInstances) {
+        if (e.__identifier === EntityName.Forklift) {
+          const tileCenter = this.getTileCenter(e.px[0], e.px[1]);
+          const { cx: tx, cy: ty } = e.fieldInstances.find(
+            (f) => f.__identifier === ForkliftFieldName.Dropoff,
+          )!.__value as { cx: number; cy: number };
+          this.forklifts.push(
+            new Forklift(
+              tileCenter.x,
+              tileCenter.y,
+              this.tileSize,
+              this.tileSize,
+              this.getCenterByTile(tx, ty),
+            ),
+          );
+          continue;
+        }
         if (e.__identifier !== EntityName.Enemy) continue;
         const center = { x: e.px[0], y: e.px[1] };
 
@@ -284,6 +303,7 @@ export class Room {
       ...this.tunnelLowerHalfSprites,
       player.view,
       ...this.enemies.map((e) => e.view),
+      ...this.forklifts.map((forklift) => forklift.view),
     );
     this.view.addChild(
       this.drawTiles(
@@ -305,6 +325,7 @@ export class Room {
 
   update() {
     for (const enemy of this.enemies) enemy.update(this);
+    for (const forklift of this.forklifts) forklift.update(this);
     this.launchers.update(this);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       if (this.projectiles[i].update(this)) {
@@ -338,6 +359,7 @@ export class Room {
 
   render() {
     for (const enemy of this.enemies) enemy.render(this);
+    for (const forklift of this.forklifts) forklift.render();
     this.ghosts.render(this);
     this.vision.render(this);
     this.contributingTiles.render(this);
@@ -487,6 +509,91 @@ export class Room {
     });
   }
 
+  findVehiclePath(
+    x: number,
+    y: number,
+    facing: Facing,
+    isTarget: (x: number, y: number, facing: Facing) => boolean,
+  ) {
+    interface Move {
+      x: number;
+      y: number;
+      facing: Facing;
+      corner: { x: number; y: number } | null;
+      cost: number;
+      parent: Move | null;
+      target: { x: number; y: number } | null;
+    }
+    const open: Move[] = [
+      { ...this.getTileCenter(x, y), facing, corner: null, cost: 0, parent: null, target: null },
+    ];
+    const visited = new Set<string>();
+    while (open.length) {
+      const move = open.reduce((a, b) => (b.cost < a.cost ? b : a));
+      open.splice(open.indexOf(move), 1);
+      if (move.target) {
+        const path: { x: number; y: number; facing: Facing }[] = [];
+        for (let pathMove = move; pathMove.parent; pathMove = pathMove.parent) {
+          path.unshift({ x: pathMove.x, y: pathMove.y, facing: pathMove.facing });
+          if (pathMove.corner) path.unshift({ ...pathMove.corner, facing: pathMove.parent.facing });
+        }
+        return { path, target: move.target };
+      }
+
+      const key = `${move.x},${move.y},${move.facing}`;
+      if (visited.has(key)) continue;
+      visited.add(key);
+
+      const forward = this.getTileCenterInFront(move.x, move.y, move.facing);
+      const backward = this.getTileCenterInFront(move.x, move.y, getOppositeFacing(move.facing));
+      const fork = this.getTileCenterInFront(forward.x, forward.y, move.facing);
+      const nextMoves = [
+        {
+          ...forward,
+          facing: move.facing,
+          corner: null,
+          clearance: [forward],
+          cost: 1,
+          target: isTarget(fork.x, fork.y, move.facing) ? fork : null,
+        },
+        { ...backward, facing: move.facing, corner: null, clearance: [backward], cost: 2, target: null },
+        ...[getClockwiseFacing(move.facing), getCounterclockwiseFacing(move.facing)].flatMap((sideFacing) => {
+          const turnFacing = getOppositeFacing(sideFacing);
+          const side = this.getTileCenterInFront(move.x, move.y, sideFacing);
+          const forwardEnd = this.getTileCenterInFront(forward.x, forward.y, sideFacing);
+          const forkSwing = this.getTileCenterInFront(fork.x, fork.y, sideFacing);
+          const backwardEnd = this.getTileCenterInFront(backward.x, backward.y, sideFacing);
+          const backwardFork = this.getTileCenterInFront(backward.x, backward.y, turnFacing);
+          const backwardForkSwing = this.getTileCenterInFront(move.x, move.y, turnFacing);
+          return [
+            {
+              ...forwardEnd,
+              facing: sideFacing,
+              corner: forward,
+              clearance: [forward, side, forwardEnd, fork, forkSwing],
+              cost: 1,
+              target: null,
+            },
+            {
+              ...backwardEnd,
+              facing: turnFacing,
+              corner: backward,
+              clearance: [backward, side, backwardEnd, backwardFork, backwardForkSwing],
+              cost: 2,
+              target: null,
+            },
+          ];
+        }),
+      ];
+      for (const nextMove of nextMoves) {
+        if (visited.has(`${nextMove.x},${nextMove.y},${nextMove.facing}`)) continue;
+        if (!nextMove.clearance.every((tileCenter) => this.isWalkable(tileCenter.x, tileCenter.y))) continue;
+        open.push({ ...nextMove, cost: move.cost + nextMove.cost, parent: move });
+      }
+    }
+    return null;
+  }
+
   private findNodesWithinSteps(x: number, y: number, maxSteps: number) {
     const { tx, ty } = this.getTile(x, y);
     const start = this.pathfindingGrid.getNodeAt(tx, ty);
@@ -605,6 +712,10 @@ export class Room {
 
   hasTag(x: number, y: number, tagName: TileTagName): boolean {
     return hasTileTag(this.getTileIdAt(x, y), tagName);
+  }
+
+  countTilesWithTag(tagName: TileTagName): number {
+    return this.tileIds.filter((tileIds) => hasTileTag(tileIds.at(-1) ?? -1, tagName)).length;
   }
 
   hadTag(tagName: TileTagName): boolean {
@@ -754,7 +865,19 @@ function getTileRect(tileset: TilesetDefinition, tileId: number) {
 function flipFacing(facing: Facing, flip: number): Facing {
   const isHorizontal = facing === Facing.East || facing === Facing.West;
   if ((isHorizontal && flip & 1) || (!isHorizontal && flip & 2)) {
-    return (facing + 2) % 4;
+    return getOppositeFacing(facing);
   }
   return facing;
+}
+
+function getOppositeFacing(facing: Facing): Facing {
+  return (facing + 2) % 4;
+}
+
+function getClockwiseFacing(facing: Facing): Facing {
+  return (facing + 1) % 4;
+}
+
+function getCounterclockwiseFacing(facing: Facing): Facing {
+  return (facing + 3) % 4;
 }
