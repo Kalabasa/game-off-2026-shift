@@ -36,7 +36,6 @@ const EAT_DURATION = 60;
 const PLAYER_SHEET = await loadSpritesheet(playerSheetUrl, playerSheetData);
 const DIE_FRAMES = getTagFrames(PLAYER_SHEET, "die");
 const TRANSFORM_FRAMES = getTagFrames(PLAYER_SHEET, "transform");
-const TRANSFORMING_FRAMES = getTagFrames(PLAYER_SHEET, "transforming");
 
 export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
@@ -57,12 +56,7 @@ export class Player extends Walker {
     private readonly hud: Hud,
   ) {
     super(x, y, PLAYER_SIZE, PLAYER_SIZE);
-    this.mimicGraphics = new MimicGraphics(
-      hud,
-      this.body,
-      TRANSFORM_FRAMES,
-      TRANSFORMING_FRAMES,
-    );
+    this.mimicGraphics = new MimicGraphics(this.body, TRANSFORM_FRAMES);
     this.view.addChild(this.body, this.mimicGraphics.view);
     mimicMemory.forEach(
       (tileId) => (this.mimicMemory[findEmptySlot(this.mimicMemory)!] = tileId),
@@ -193,6 +187,7 @@ export class Player extends Walker {
     const isMimicFlipped = isSuit
       ? isWestward
       : this.getMimicFacing() === Facing.West;
+    const hopFrame = findLoopedFrameAt(walkFrames, walkMs * 3).frame;
     this.mimicGraphics.render({
       texture: isSuit
         ? findLoopedFrameAt(
@@ -202,7 +197,7 @@ export class Player extends Walker {
         : getTileTexture(tileId),
       isFlipped: isMimicFlipped,
       tier: calcMimicTier(room, this),
-      hopHeight: this.isWalking && walkFrames.indexOf(walkFrame) === 1 ? 1 : 0,
+      hopHeight: this.isWalking && walkFrames.indexOf(hopFrame) === 1 ? 1 : 0,
     });
   }
 
@@ -271,7 +266,6 @@ export class Player extends Walker {
       this.stopMimic();
       this.mimicGraphics.startReverseMorph();
     } else if (this.mimicMemory.some((t) => t != null)) {
-      this.mimicGraphics.startTransform();
       this.hud.openTransformMenu(
         room,
         this.x,

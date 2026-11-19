@@ -56,12 +56,20 @@ const transitionSurface = new Sprite({
 });
 screen.addChild(transitionSurface);
 
+const dimSurface = new Sprite({
+  texture: Texture.WHITE,
+  blendMode: "subtract",
+  tint: [0.15, 0.15, 0.15],
+});
+screen.addChild(dimSurface);
+
 screen.addChild(hud.view, debugOverlay.view);
 
 function fit() {
   const { pxWid, pxHei } = room.level;
   worldTexture.resize(pxWid, pxHei);
   transitionSurface.setSize(pxWid, pxHei);
+  dimSurface.setSize(pxWid, pxHei);
   const scale = Math.max(
     1,
     Math.floor(Math.min(app.screen.width / pxWid, app.screen.height / pxHei)),
@@ -171,6 +179,7 @@ app.ticker.add((t) => {
   player.render(room);
   room.render();
   renderTransitionSurface();
+  dimSurface.visible = hud.isMenuOpen();
   hud.render();
   room.renderVisionMask(app.renderer);
   app.renderer.render({ container: world, target: worldTexture });

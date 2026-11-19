@@ -1,5 +1,7 @@
-import { Container, Graphics, Sprite } from "pixi.js";
-import { WHITE } from "./colors";
+import { Container, Sprite } from "pixi.js";
+import mimicMenuSheetData from "../assets/generated/mimic_menu.json";
+import mimicMenuSheetUrl from "../assets/generated/mimic_menu.png?url";
+import { loadSpritesheet } from "./animation";
 import { Facing, TileTagName } from "./constants";
 import { Input } from "./input";
 import {
@@ -8,6 +10,11 @@ import {
   hasTileTag,
   Room,
 } from "./room";
+
+const MIMIC_MENU_SHEET = await loadSpritesheet(
+  mimicMenuSheetUrl,
+  mimicMenuSheetData,
+);
 
 type Menu = {
   facing: Facing;
@@ -22,13 +29,13 @@ export class Hud {
     { length: 8 },
     () => new Sprite({ anchor: 0.5 }),
   );
-  private readonly selection = new Graphics();
+  private readonly ring = new Sprite({ anchor: 0.5 });
   private menu: Menu | undefined;
   private selectedSlot: number | undefined;
   private readonly cursor = { x: 0, y: 0 };
 
   constructor() {
-    this.view.addChild(...this.slotSprites, this.selection);
+    this.view.addChild(this.ring, ...this.slotSprites);
   }
 
   openTransformMenu(
@@ -67,10 +74,6 @@ export class Hud {
     return !!this.menu;
   }
 
-  isTransformMenuOpen() {
-    return !!this.menu && !this.menu.isReplaceMenu;
-  }
-
   selectEmptySlot(mimicMemory: readonly (number | undefined)[]) {
     const emptySlot = findEmptySlot(mimicMemory);
     if (emptySlot == null) return undefined;
@@ -97,6 +100,13 @@ export class Hud {
     this.view.visible = this.isMenuOpen();
     if (!this.view.visible) return;
 
+    this.ring.texture =
+      MIMIC_MENU_SHEET.textures[
+        this.selectedSlot == null
+          ? "unselected-0"
+          : `selected-${this.selectedSlot}`
+      ];
+
     const { facing, mimicMemory: mimicTargets } = this.menu!;
     this.slotSprites.forEach((sprite, i) => {
       const mimicTarget = mimicTargets[i];
@@ -115,13 +125,6 @@ export class Hud {
         Math.round(Math.sin(angle) * 24),
       );
     });
-
-    this.selection.clear();
-    if (this.selectedSlot == null) return;
-    const selected = this.slotSprites[this.selectedSlot];
-    this.selection
-      .rect(selected.x - 9, selected.y - 9, 18, 18)
-      .stroke(WHITE);
   }
 
   private openMenu(room: Room, x: number, y: number, menu: Menu) {

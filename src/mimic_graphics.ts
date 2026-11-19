@@ -8,10 +8,9 @@ import {
   Texture,
   type Ticker,
 } from "pixi.js";
+import { findFrameAt } from "./animation";
 import { FLOOR, PLAYER, PLAYER_DARK } from "./colors";
-import type { Hud } from "./hud";
 
-const MORPH_DURATION = 24;
 const TICK = { deltaTime: 1 } as Ticker;
 
 const PLAYER_COLORS = [PLAYER, PLAYER_DARK, FLOOR];
@@ -30,49 +29,31 @@ export class MimicGraphics {
     }),
   );
   private frames = 0;
-  private transformStartFrame = 0;
   private morphStartFrame: number | undefined;
+  private morphEndFrame = 0;
   private isReverseMorph = false;
 
   constructor(
-    private readonly hud: Hud,
     private readonly body: Sprite,
     private readonly transformFrames: FrameObject[],
-    private readonly transformingFrames: FrameObject[],
   ) {
     this.transformSprite = new AnimatedSprite({
       textures: transformFrames,
       autoUpdate: false,
       loop: false,
       anchor: { x: 0.5, y: 0.67 },
-      onComplete: () => {
-        this.transformSprite.textures = transformingFrames;
-        this.transformSprite.loop = true;
-        this.transformSprite.play();
-      },
     });
-    this.view.addChild(
-      this.transformSprite,
-      this.mimicSprite,
-      this.morphSprite,
-    );
+    this.view.addChild(this.mimicSprite, this.morphSprite);
   }
 
   isTransforming() {
-    return this.hud.isTransformMenuOpen() || this.morphStartFrame != null;
-  }
-
-  startTransform() {
-    this.transformStartFrame = this.frames;
-    this.morphStartFrame = undefined;
-    this.transformSprite.textures = this.transformFrames;
-    this.transformSprite.loop = false;
-    this.transformSprite.play();
+    return this.morphStartFrame != null;
   }
 
   startMorph() {
     this.morphStartFrame = this.frames;
     this.isReverseMorph = false;
+    this.transformSprite.gotoAndPlay(0);
   }
 
   startReverseMorph() {
@@ -88,6 +69,7 @@ export class MimicGraphics {
     this.frames++;
     if (this.morphStartFrame != null && this.getMorphProgress() >= 1) {
       this.morphStartFrame = undefined;
+      this.morphEndFrame = this.frames;
     }
     if (this.isTransforming()) this.transformSprite.update(TICK);
   }
@@ -99,7 +81,6 @@ export class MimicGraphics {
     hopHeight: number;
   }) {
     this.transformSprite.scale.x = this.body.scale.x;
-    this.transformSprite.visible = this.hud.isTransformMenuOpen();
     this.mimicSprite.visible = !!mimic && this.morphStartFrame == null;
     this.morphSprite.visible = this.morphStartFrame != null;
 
@@ -110,7 +91,9 @@ export class MimicGraphics {
       this.mimicSprite.scale.x = isFlipped ? -1 : 1;
 
       const breathDuration = 240 / 2 ** (3 - tier);
-      const isBreathingIn = this.frames % breathDuration >= breathDuration / 2;
+      const isBreathingIn =
+      (this.frames - this.morphEndFrame) % breathDuration >=
+      breathDuration / 2;
       const breathHeight = isBreathingIn ? 1 : 0;
       const { height } = this.mimicSprite.texture.frame;
       this.mimicSprite.scale.y = (height + breathHeight) / height;
@@ -135,15 +118,19 @@ export class MimicGraphics {
   }
 
   private getMorphProgress() {
-    const stepFrames = (this.transformingFrames[0].time * 2 * 60) / 1000;
-    const firstStepFrame = this.isReverseMorph
-      ? this.morphStartFrame!
-      : this.transformStartFrame;
-    const elapsedSteps = Math.floor(
-      (this.frames - firstStepFrame) / stepFrames,
-    );
-    const stepStartFrame = firstStepFrame + elapsedSteps * stepFrames;
-    return Math.max(0, stepStartFrame - this.morphStartFrame!) / MORPH_DURATION;
+    const elapsedMs = ((this.frames - this.morphStartFrame!) * 1000) / 60;
+    const transformFrame = findFrameAt(this.transformFrames, elapsedMs);
+    if (!transformFrame) return 1;
+
+    const linearProgress =
+      this.transformFrames.indexOf(transformFrame) /
+      this.transformFrames.length;
+    if (this.isReverseMorph) return 1 - (1 - linearProgress) ** 2;
+
+    const easeInLength = 2 / 3;
+    return linearProgress < easeInLength
+      ? linearProgress ** 2 / easeInLength
+      : 1 - (1 - linearProgress) ** 2 / (1 - easeInLength);
   }
 }
 
