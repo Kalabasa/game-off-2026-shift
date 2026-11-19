@@ -8,7 +8,12 @@ import {
 } from "./animation";
 import { RED } from "./colors";
 import { Sound } from "@pixi/sound";
-import { deltaAngle, Enemy, forEachVisibleCellCenter, getCellCenterAt } from "./enemy";
+import {
+  deltaAngle,
+  Enemy,
+  forEachVisibleCellCenter,
+  getCellCenterAt,
+} from "./enemy";
 import { Dart } from "./dart";
 import guardSheetData from "../assets/generated/guard.json";
 import guardSheetUrl from "../assets/generated/guard.png?url";
@@ -73,7 +78,7 @@ const ALERT_BEHAVIORS: Record<
     stopTileRange: 0,
     stopPause: 240,
     turnPause: 240,
-    enterPause: 90,
+    enterPause: 180,
     turnRate: 0.003,
   },
   [AlertState.Sus]: {
@@ -276,7 +281,15 @@ export class Guard extends Enemy {
 
     this.alertState = alertState;
     this.pause = ALERT_BEHAVIORS[alertState].enterPause;
-    this.alertIcon.show(alertState);
+
+    const postTileDist =
+      Math.hypot(this.patrol[0].x - this.x, this.patrol[0].y - this.y) /
+      room.tileSize;
+    const iconDelay =
+      alertState === AlertState.Idle
+        ? postTileDist * 10 + Math.random() * 30
+        : 0;
+    this.alertIcon.show(alertState, iconDelay);
 
     this.acquireTarget(room);
     this.path = this.target
@@ -410,7 +423,8 @@ export class Guard extends Enemy {
     const tileCenter = room.getTileCenter(this.x, this.y);
     const targetTileCenter = room.getTileCenter(target.x, target.y);
     const isInTargetTile =
-      tileCenter.x === targetTileCenter.x && tileCenter.y === targetTileCenter.y;
+      tileCenter.x === targetTileCenter.x &&
+      tileCenter.y === targetTileCenter.y;
 
     // reached target?
     if (
@@ -574,15 +588,21 @@ class AlertIcon {
   private height = 0;
   private velocity = 0;
   private timeout = 0;
+  private delay = 0;
 
-  show(alertState: AlertState) {
+  show(alertState: AlertState, delay: number) {
     this.view.texture = ALERT_ICONS[alertState];
     this.height = 0;
     this.velocity = 1.5;
     this.timeout = 60;
+    this.delay = delay;
   }
 
   update() {
+    if (this.delay > 0) {
+      this.delay--;
+      return;
+    }
     if (this.timeout > 0) this.timeout--;
 
     this.velocity -= 0.15;
@@ -594,7 +614,7 @@ class AlertIcon {
   }
 
   render(x: number, y: number) {
-    this.view.visible = this.timeout > 0;
+    this.view.visible = this.delay <= 0 && this.timeout > 0;
     this.view.position.set(Math.round(x), Math.round(y - this.height));
   }
 }
