@@ -445,9 +445,14 @@ export class Enemy extends Walker {
       Math.hypot(target.x - this.x, target.y - this.y) <=
       stopTileRange * room.tileSize;
 
+    const tileCenter = room.getTileCenter(this.x, this.y);
+    const targetTileCenter = room.getTileCenter(target.x, target.y);
+    const isInTargetTile =
+      tileCenter.x === targetTileCenter.x && tileCenter.y === targetTileCenter.y;
+
     // reached target?
     if (
-      !this.path.length ||
+      (!this.path.length && isInTargetTile) ||
       (isTargetStale && isInStopRange && this.isInFov(room, target.x, target.y))
     ) {
       this.target = null;
@@ -457,6 +462,11 @@ export class Enemy extends Walker {
         if (this.facing.length) this.facing.push(this.facing.shift()!);
       }
       this.pause = Math.max(this.pause, stopPause);
+      return;
+    }
+
+    if (!this.path.length) {
+      this.turnTo(target.x, target.y);
       return;
     }
 
