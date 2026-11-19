@@ -1,4 +1,5 @@
 import type { Enemy } from "./enemy";
+import { PLAYER } from "./colors";
 import { TileTagName } from "./constants";
 import { debugOverlay, isDebugMode } from "./debug";
 import { PLAYER_SPEED, type Player } from "./player";
@@ -24,6 +25,7 @@ interface Cell {
   isTripwire: boolean;
   exposure: number;
   value: number;
+  error: number;
   scheduled: { time: number; delta: number }[];
 }
 
@@ -37,9 +39,10 @@ export class PotentialField {
     isTripwire: false,
     exposure: 0,
     value: 0,
+    error: 0,
     scheduled: [],
   };
-  private readonly propgtInterval: number;
+  private readonly propagateInterval: number;
   private time = 0;
   private lastRecognizedTime = 0;
 
@@ -56,11 +59,12 @@ export class PotentialField {
           isTripwire: room.isTripwire(x, y),
           exposure: 0,
           value: 0,
+          error: 0,
           scheduled: [],
         };
       }),
     );
-    this.propgtInterval = Math.round(this.cellSize / PLAYER_SPEED);
+    this.propagateInterval = Math.round(this.cellSize / PLAYER_SPEED);
   }
 
   setWalkableAt(x: number, y: number, walkable: boolean) {
@@ -114,7 +118,9 @@ export class PotentialField {
   }
 
   add(x: number, y: number, value: number) {
-    this.getCellAt(x, y)!.value += value;
+    const cell = this.getCellAt(x, y)!;
+    cell.value += value;
+    cell.error = 0;
   }
 
   update(enemies: Enemy[], player: Player) {
@@ -134,7 +140,7 @@ export class PotentialField {
     }
 
     this.applyScheduledDeltas();
-    if ((this.time - this.lastRecognizedTime - 1) % this.propgtInterval === 0) {
+    if ((this.time - this.lastRecognizedTime - 1) % this.propagateInterval === 0) {
       this.propagate(enemies);
     }
     this.applyExposure();
@@ -147,6 +153,7 @@ export class PotentialField {
   collapse(x: number, y: number) {
     for (const cell of this.getAllCells()) {
       cell.value = 0;
+      cell.error = 0;
       cell.scheduled = [];
     }
     this.getCellAt(x, y)!.value = 1;
@@ -157,14 +164,23 @@ export class PotentialField {
     if (!isDebugMode()) return;
     this.forEachProbability((p, x, y) => {
       const fraction = Math.max(0, 1 + Math.log10(p) / 6);
-      debugOverlay.arc(x, y, this.cellSize / 2 - 1, -Math.PI / 2, -Math.PI / 2 + fraction * 2 * Math.PI);
+      debugOverlay.arc(x, y, this.cellSize / 2 - 1, -Math.PI / 2, -Math.PI / 2 + fraction * 2 * Math.PI, { color: PLAYER });
     });
   }
 
   private applyScheduledDeltas() {
     for (const cell of this.getAllCells()) {
       for (const s of cell.scheduled) {
-        if (s.time <= this.time) cell.value += s.delta;
+        if (s.time > this.time) continue;
+        cell.value += s.delta;
+        if (s.delta > 0) {
+          const framesSincePropagate =
+            (s.time - this.lastRecognizedTime - 1) % this.propagateInterval;
+          const wait = framesSincePropagate
+            ? this.propagateInterval - framesSincePropagate
+            : 0;
+          cell.error += s.delta * wait;
+        }
       }
       cell.scheduled = cell.scheduled.filter((s) => s.time > this.time);
     }
@@ -175,7 +191,10 @@ export class PotentialField {
       const remaining =
         cell.value +
         cell.scheduled.reduce((sum, s) => sum + Math.min(s.delta, 0), 0);
+      const error = cell.error;
+      cell.error = 0;
       if (remaining <= 0) return;
+      const wait = error / remaining;
       const center = this.getCellCenter(cx, cy);
       const moves = MOVES.filter(([cellDx, cellDy]) => this.canMove(cx, cy, cellDx, cellDy)).map(
         ([cellDx, cellDy, cellDist]) => ({
@@ -188,7 +207,9 @@ export class PotentialField {
       const totalWeight = moves.reduce((sum, m) => sum + m.weight, 1);
       for (const { cellDx, cellDy, cellDist, weight } of moves) {
         const share = (remaining * weight) / totalWeight;
-        const time = this.time + Math.round(cellDist * this.propgtInterval);
+        const time =
+          this.time +
+          Math.max(0, Math.round(cellDist * this.propagateInterval - wait));
         cell.scheduled.push({ time, delta: -share });
         const next = this.cells[cy + cellDy]?.[cx + cellDx];
         (next && !next.isStair ? next : this.outside).scheduled.push({
@@ -212,6 +233,7 @@ export class PotentialField {
     let sum = 0;
     for (const cell of this.getAllCells()) {
       cell.value *= 1 - cell.exposure;
+      cell.error *= 1 - cell.exposure;
       for (const s of cell.scheduled) s.delta *= 1 - cell.exposure;
       sum +=
         cell.value + cell.scheduled.reduce((total, s) => total + s.delta, 0);
@@ -219,6 +241,7 @@ export class PotentialField {
     if (sum === 0) return;
     for (const cell of this.getAllCells()) {
       cell.value /= sum;
+      cell.error /= sum;
       for (const s of cell.scheduled) s.delta /= sum;
     }
   }

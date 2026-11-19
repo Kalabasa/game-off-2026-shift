@@ -15,6 +15,7 @@ import {
   getCellCenterAt,
 } from "./enemy";
 import { Dart } from "./dart";
+import { debugOverlay, isDebugMode } from "./debug";
 import guardSheetData from "../assets/generated/guard.json";
 import guardSheetUrl from "../assets/generated/guard.png?url";
 import iconsSheetData from "../assets/generated/icons.json";
@@ -144,6 +145,15 @@ export class Guard extends Enemy {
 
     this.updateVision(room);
     this.updateAlertState(room);
+    if (this.alertState === AlertState.Alert && this.playerDetectedTime === 1) {
+      const playerProb = room.field.getProbabilityAt(player.x, player.y);
+      if (
+        playerProb > 0 &&
+        playerProb < room.field.getMaxProbability() * 1e-9
+      ) {
+        this.alertIcon.show(AlertState.Alert, 0);
+      }
+    }
     this.alertIcon.update();
     if (!this.target) this.acquireTarget(room);
 
@@ -273,6 +283,10 @@ export class Guard extends Enemy {
           .fill({ color: RED, alpha: Math.random() });
       }
     }
+
+    if (isDebugMode() && this.target) {
+      debugOverlay.line(this.x, this.y, this.target.x, this.target.y);
+    }
   }
 
   private updateAlertState(room: Room) {
@@ -378,7 +392,7 @@ export class Guard extends Enemy {
 
     const betterTarget = findHighestScoringCell(
       room,
-      room.field.getProbabilityAt(target.x, target.y) * 1.1,
+      room.field.getProbabilityAt(target.x, target.y) * 1e2,
       (p, x, y) => p,
       (x, y) =>
         isReachable(x, y) && !this.isVisibleFromCloserGuardTargets(room, x, y),

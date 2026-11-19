@@ -56,7 +56,10 @@ class DebugOverlay {
     endAngle: number,
     { color = DEBUG }: { color?: string } = {},
   ) {
-    this.graphics.arc(x, y, radius, startAngle, endAngle).stroke({ color, width: 1 });
+    this.graphics
+      .moveTo(x + Math.cos(startAngle) * radius, y + Math.sin(startAngle) * radius)
+      .arc(x, y, radius, startAngle, endAngle)
+      .stroke({ color, width: 1 });
   }
 
   clear() {
