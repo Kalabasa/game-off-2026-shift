@@ -30,7 +30,7 @@ import {
 } from "./room";
 
 export const PLAYER_SIZE = 10;
-export const PLAYER_SPEED = 1.0;
+export const PLAYER_SPEED = 0.95;
 const EAT_DURATION = 60;
 
 const PLAYER_SHEET = await loadSpritesheet(playerSheetUrl, playerSheetData);
