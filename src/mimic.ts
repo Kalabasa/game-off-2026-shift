@@ -38,6 +38,7 @@ export function canMove(tileId: number): boolean {
     TileTagName.Table,
     TileTagName.DiningChair,
     TileTagName.LoungeChair,
+    TileTagName.OctoStatue,
   ].some((tagName) => hasTileTag(tileId, tagName));
 }
 
@@ -97,18 +98,29 @@ class InRange implements Rule {
 
   private findMatchingTileCenters(room: Room, player: Player) {
     const { x, y } = player;
+    const playerTileCenter = room.getTileCenter(x, y);
     const facing = player.getMimicFacing();
     const reach = (this.tileRange + 1) * room.tileSize;
     const { directionsFromMimic, directionsFromTile } = this.options;
 
     return room
-      .getTileCentersInRect(x - reach, y - reach, reach * 2, reach * 2)
+      .getTileCentersInRect(
+        playerTileCenter.x - reach,
+        playerTileCenter.y - reach,
+        reach * 2,
+        reach * 2,
+      )
       .filter(
         (tileCenter) =>
           this.tagNames.some((tagName) =>
             checkTile(room, tileCenter, tagName),
           ) &&
-          getTileGap(room, x, y, tileCenter) <= this.tileRange &&
+          getTileGap(
+            room,
+            playerTileCenter.x,
+            playerTileCenter.y,
+            tileCenter,
+          ) <= this.tileRange &&
           isInDirections(
             room,
             directionsFromMimic,
@@ -297,6 +309,7 @@ const tierRulesByTagName: Partial<Record<TileTagName, Rule[][]>> = {
       }),
     ],
   ],
+  [TileTagName.OctoStatue]: [[new InRange([TileTagName.OctoPedestal], -1)], [], []],
   [TileTagName.Suit]: [[]],
 };
 
@@ -324,10 +337,7 @@ function getTileGap(
   y: number,
   tileCenter: { x: number; y: number },
 ) {
-  return Math.max(
-    0,
-    Math.hypot(tileCenter.x - x, tileCenter.y - y) / room.tileSize - 1,
-  );
+  return Math.hypot(tileCenter.x - x, tileCenter.y - y) / room.tileSize - 1;
 }
 
 function isInDirections(

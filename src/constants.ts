@@ -37,6 +37,8 @@ export enum TileTagName {
   Crate = "Crate",
   LoungeChair = "LoungeChair",
   TV = "TV",
+  OctoStatue = "OctoStatue",
+  OctoPedestal = "OctoPedestal",
   Tunnel = "Tunnel",
   TunnelExit = "TunnelExit",
   Facing = "Facing",

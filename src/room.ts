@@ -142,8 +142,8 @@ export class Room {
   private readonly cols: number;
   private readonly rows: number;
   private readonly pathfindingGrid: PF.Grid;
-  private readonly facings: Facing[];
-  private readonly tileIds: number[];
+  private readonly facings: Facing[][];
+  private readonly tileIds: number[][];
   private readonly originalTileIds: Set<number>;
   private readonly layoutValues: number[];
   private readonly visionMask: RenderTexture;
@@ -168,15 +168,15 @@ export class Room {
     this.tileSize = grid.__gridSize;
     this.cols = grid.__cWid;
     this.rows = grid.__cHei;
-    this.facings = new Array(this.cols * this.rows).fill(Facing.East);
-    this.tileIds = new Array(this.cols * this.rows).fill(-1);
+    this.facings = Array.from({ length: this.cols * this.rows }, () => []);
+    this.tileIds = Array.from({ length: this.cols * this.rows }, () => []);
     this.layoutValues = grid.intGridCsv;
     for (const t of furniture.gridTiles) {
       const i = this.getTileIndex(t.px[0], t.px[1])!;
-      this.facings[i] = flipFacing(facingsByTileId.get(t.t) ?? Facing.East, t.f);
-      this.tileIds[i] = t.t;
+      this.facings[i].push(flipFacing(facingsByTileId.get(t.t) ?? Facing.East, t.f));
+      this.tileIds[i].push(t.t);
     }
-    this.originalTileIds = new Set(this.tileIds);
+    this.originalTileIds = new Set(this.tileIds.flat());
     this.visionMask = RenderTexture.create({
       width: level.pxWid,
       height: level.pxHei,
@@ -234,17 +234,26 @@ export class Room {
     this.field = new PotentialField(this);
     this.furnitureSprites = [...this.drawTiles(furniture).children];
     this.tripwires = new Tripwires(
-      this.furnitureSprites.filter((sprite) => this.isTripwire(sprite.x, sprite.y)),
+      this.furnitureSprites.filter(
+        (sprite) => this.isTopFurnitureSprite(sprite) && this.isTripwire(sprite.x, sprite.y),
+      ),
     );
     this.launchers = new Launchers(
-      this.furnitureSprites.filter((sprite) => this.hasTag(sprite.x, sprite.y, TileTagName.Launcher)),
+      this.furnitureSprites.filter(
+        (sprite) =>
+          this.isTopFurnitureSprite(sprite) && this.hasTag(sprite.x, sprite.y, TileTagName.Launcher),
+      ),
     );
 
-    this.drawnUnderObjectsSprites = this.furnitureSprites.filter((sprite) =>
-      this.hasTag(sprite.x, sprite.y, TileTagName.DrawnUnderObjects),
+    this.drawnUnderObjectsSprites = this.furnitureSprites.filter(
+      (sprite) =>
+        this.isTopFurnitureSprite(sprite) &&
+        this.hasTag(sprite.x, sprite.y, TileTagName.DrawnUnderObjects),
     );
 
-    const tunnelSprites = this.furnitureSprites.filter((sprite) => this.isTunnel(sprite.x, sprite.y));
+    const tunnelSprites = this.furnitureSprites.filter(
+      (sprite) => this.isTopFurnitureSprite(sprite) && this.isTunnel(sprite.x, sprite.y),
+    );
     for (const sprite of tunnelSprites) {
       if (this.tunnelLengths.some(({ sprites }) => sprites.includes(sprite))) continue;
       const sprites = [sprite];
@@ -360,8 +369,8 @@ export class Room {
       ...this.enemies.map((enemy) => enemy.view),
       ...this.darts.map((dart) => dart.view),
       ...(this.player.alive ? [] : [this.player.view]),
-      ...this.furnitureSprites.filter((sprite) =>
-        this.isTripwire(sprite.x, sprite.y),
+      ...this.furnitureSprites.filter(
+        (sprite) => this.isTopFurnitureSprite(sprite) && this.isTripwire(sprite.x, sprite.y),
       ),
     ];
     for (const view of exemptViews) view.blendMode = "erase";
@@ -502,15 +511,20 @@ export class Room {
 
   getTileIdAt(x: number, y: number): number {
     const i = this.getTileIndex(x, y);
-    return i === undefined ? -1 : this.tileIds[i];
+    return i === undefined ? -1 : (this.tileIds[i].at(-1) ?? -1);
   }
 
   removeTile(x: number, y: number) {
-    this.tileIds[this.getTileIndex(x, y)!] = -1;
+    const i = this.getTileIndex(x, y)!;
+    this.tileIds[i].pop();
+    this.facings[i].pop();
     const sprite = this.findFurnitureSprite(x, y);
     if (sprite) {
       this.furnitureSprites.splice(this.furnitureSprites.indexOf(sprite), 1);
       sprite.destroy();
+    }
+    if (this.hasTag(x, y, TileTagName.DrawnUnderObjects)) {
+      this.drawnUnderObjectsSprites.push(this.findFurnitureSprite(x, y)!);
     }
     const { tx, ty } = this.getTile(x, y);
     const walkable = this.isWalkable(x, y);
@@ -528,7 +542,8 @@ export class Room {
       const y = fromY + (dy * i) / pixelCount;
       if (!this.hasTag(x, y, TileTagName.Glass)) continue;
 
-      this.tileIds[this.getTileIndex(x, y)!] = brokenGlassTileId;
+      const tileIds = this.tileIds[this.getTileIndex(x, y)!];
+      tileIds[tileIds.length - 1] = brokenGlassTileId;
       const sprite = this.findFurnitureSprite(x, y)!;
       sprite.texture = getTileTexture(brokenGlassTileId);
       this.drawnUnderObjectsSprites.push(sprite);
@@ -546,13 +561,19 @@ export class Room {
 
   findFurnitureSprite(x: number, y: number) {
     const center = this.getTileCenter(x, y);
-    return this.furnitureSprites.find(
-      (sprite) => sprite.x === center.x && sprite.y === center.y,
-    );
+    return this.furnitureSprites
+      .filter((sprite) => sprite.x === center.x && sprite.y === center.y)
+      .at(-1);
+  }
+
+  private isTopFurnitureSprite(sprite: Sprite) {
+    return this.findFurnitureSprite(sprite.x, sprite.y) === sprite;
   }
 
   getFacingAt(x: number, y: number): Facing {
-    return this.facings[this.getTileIndex(x, y)!];
+    const i = this.getTileIndex(x, y);
+    if (i == null) return Facing.East;
+    return this.facings[i].at(-1) ?? Facing.East;
   }
 
   isTransparent(x: number, y: number): boolean {
