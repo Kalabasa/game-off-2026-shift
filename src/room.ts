@@ -509,91 +509,6 @@ export class Room {
     });
   }
 
-  findVehiclePath(
-    x: number,
-    y: number,
-    facing: Facing,
-    isTarget: (x: number, y: number, facing: Facing) => boolean,
-  ) {
-    interface Move {
-      x: number;
-      y: number;
-      facing: Facing;
-      corner: { x: number; y: number } | null;
-      cost: number;
-      parent: Move | null;
-      target: { x: number; y: number } | null;
-    }
-    const open: Move[] = [
-      { ...this.getTileCenter(x, y), facing, corner: null, cost: 0, parent: null, target: null },
-    ];
-    const visited = new Set<string>();
-    while (open.length) {
-      const move = open.reduce((a, b) => (b.cost < a.cost ? b : a));
-      open.splice(open.indexOf(move), 1);
-      if (move.target) {
-        const path: { x: number; y: number; facing: Facing }[] = [];
-        for (let pathMove = move; pathMove.parent; pathMove = pathMove.parent) {
-          path.unshift({ x: pathMove.x, y: pathMove.y, facing: pathMove.facing });
-          if (pathMove.corner) path.unshift({ ...pathMove.corner, facing: pathMove.parent.facing });
-        }
-        return { path, target: move.target };
-      }
-
-      const key = `${move.x},${move.y},${move.facing}`;
-      if (visited.has(key)) continue;
-      visited.add(key);
-
-      const forward = this.getTileCenterInFront(move.x, move.y, move.facing);
-      const backward = this.getTileCenterInFront(move.x, move.y, getOppositeFacing(move.facing));
-      const fork = this.getTileCenterInFront(forward.x, forward.y, move.facing);
-      const nextMoves = [
-        {
-          ...forward,
-          facing: move.facing,
-          corner: null,
-          clearance: [forward],
-          cost: 1,
-          target: isTarget(fork.x, fork.y, move.facing) ? fork : null,
-        },
-        { ...backward, facing: move.facing, corner: null, clearance: [backward], cost: 2, target: null },
-        ...[getClockwiseFacing(move.facing), getCounterclockwiseFacing(move.facing)].flatMap((sideFacing) => {
-          const turnFacing = getOppositeFacing(sideFacing);
-          const side = this.getTileCenterInFront(move.x, move.y, sideFacing);
-          const forwardEnd = this.getTileCenterInFront(forward.x, forward.y, sideFacing);
-          const forkSwing = this.getTileCenterInFront(fork.x, fork.y, sideFacing);
-          const backwardEnd = this.getTileCenterInFront(backward.x, backward.y, sideFacing);
-          const backwardFork = this.getTileCenterInFront(backward.x, backward.y, turnFacing);
-          const backwardForkSwing = this.getTileCenterInFront(move.x, move.y, turnFacing);
-          return [
-            {
-              ...forwardEnd,
-              facing: sideFacing,
-              corner: forward,
-              clearance: [forward, side, forwardEnd, fork, forkSwing],
-              cost: 1,
-              target: null,
-            },
-            {
-              ...backwardEnd,
-              facing: turnFacing,
-              corner: backward,
-              clearance: [backward, side, backwardEnd, backwardFork, backwardForkSwing],
-              cost: 2,
-              target: null,
-            },
-          ];
-        }),
-      ];
-      for (const nextMove of nextMoves) {
-        if (visited.has(`${nextMove.x},${nextMove.y},${nextMove.facing}`)) continue;
-        if (!nextMove.clearance.every((tileCenter) => this.isWalkable(tileCenter.x, tileCenter.y))) continue;
-        open.push({ ...nextMove, cost: move.cost + nextMove.cost, parent: move });
-      }
-    }
-    return null;
-  }
-
   private findNodesWithinSteps(x: number, y: number, maxSteps: number) {
     const { tx, ty } = this.getTile(x, y);
     const start = this.pathfindingGrid.getNodeAt(tx, ty);
@@ -746,7 +661,7 @@ export class Room {
     return grid;
   }
 
-  private getTileIndex(x: number, y: number): number | undefined {
+  getTileIndex(x: number, y: number): number | undefined {
     const { tx, ty } = this.getTile(x, y);
     if (tx < 0 || ty < 0 || tx >= this.cols || ty >= this.rows) return undefined;
     return ty * this.cols + tx;
@@ -870,14 +785,6 @@ function flipFacing(facing: Facing, flip: number): Facing {
   return facing;
 }
 
-function getOppositeFacing(facing: Facing): Facing {
+export function getOppositeFacing(facing: Facing): Facing {
   return (facing + 2) % 4;
-}
-
-function getClockwiseFacing(facing: Facing): Facing {
-  return (facing + 1) % 4;
-}
-
-function getCounterclockwiseFacing(facing: Facing): Facing {
-  return (facing + 3) % 4;
 }
