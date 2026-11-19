@@ -84,11 +84,11 @@ const ALERT_BEHAVIORS: Record<
     turnRate: 0.003,
   },
   [AlertState.Sus]: {
-    speed: 0.5,
+    speed: 0.6,
     stopTileRange: 12,
     stopPause: 0,
     turnPause: 60,
-    enterPause: 120,
+    enterPause: 60,
     turnRate: 0.003,
   },
   [AlertState.Alert]: {
@@ -96,7 +96,7 @@ const ALERT_BEHAVIORS: Record<
     stopTileRange: 6,
     stopPause: 0,
     turnPause: 15,
-    enterPause: 30,
+    enterPause: 20,
     turnRate: 0.005,
   },
 };
