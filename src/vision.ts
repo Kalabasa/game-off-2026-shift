@@ -5,7 +5,7 @@ import {
   Graphics,
   type Texture,
 } from "pixi.js";
-import { VISION, FLOOR, VISION_LIGHT, WHITE } from "./colors";
+import { VISION, FLOOR, VISION_LIGHT, WHITE, RED } from "./colors";
 import { TileTagName } from "./constants";
 import { isDebugMode } from "./debug";
 import { VIEW_ANGLE, VIEW_TILE_RADIUS, type Enemy } from "./enemy";
@@ -15,6 +15,7 @@ export const VISION_MIN_BRIGHTNESS = 0.32;
 const VISION_FLOOR_COLOR = new Color(VISION);
 const VISION_HIGHLIGHT_COLOR = new Color(VISION_LIGHT);
 export const VISION_SHADOW_COLOR = new Color(FLOOR);
+const VISION_WARNING_COLOR = new Color(RED);
 
 type Edge = { start: { x: number; y: number }; end: { x: number; y: number } };
 
@@ -91,10 +92,18 @@ export class Vision {
         (targetDetectionRadius - this.detectionRadius) * 0.1;
     }
 
-    drawVision(this.view, room, this.detectionRadius, this.wallEdges, this.wallVertices);
+    const detectionCenter = { x: Math.round(room.player.x), y: Math.round(room.player.y) };
+    drawVision(
+      this.view,
+      room,
+      detectionCenter,
+      this.detectionRadius,
+      this.wallEdges,
+      this.wallVertices,
+    );
     this.filter.setPlayerDetectionRadius(
-      room.player.x,
-      room.player.y,
+      detectionCenter.x,
+      detectionCenter.y,
       this.detectionRadius,
     );
   }
@@ -108,7 +117,7 @@ export class Vision {
     };
 
     const angle = Math.atan2(y - enemy.y, x - enemy.x);
-    const rayEnd = castViewRay(room, enemy, apex, angle, this.wallEdges);
+    const rayEnd = castViewRay(room, enemy, faceAngle, apex, angle, this.wallEdges);
     return Math.hypot(rayEnd.x - enemy.x, rayEnd.y - enemy.y) >= Math.hypot(x - enemy.x, y - enemy.y);
   }
 }
@@ -150,11 +159,14 @@ class VisionFilter extends Filter {
           uniform vec4 uFloorColor;
           uniform vec4 uHighlightColor;
           uniform vec4 uShadowColor;
+          uniform vec4 uWarningColor;
           uniform vec2 uPlayerPosition;
           uniform float uDetectionRadius;
 
           void main() {
-            float coverage = texture(uTexture, vTextureCoord).a;
+            vec4 texel = texture(uTexture, vTextureCoord);
+            float coverage = texel.a;
+            bool isWarning = texel.g < texel.a * 0.5;
             vec4 mask = texelFetch(uVisionMask, ivec2(vPosition), 0);
             bool isDrawnUnderObjects =
               texelFetch(uDrawnUnderObjectsMask, ivec2(vPosition), 0).a > 0.0;
@@ -168,9 +180,11 @@ class VisionFilter extends Filter {
 
             float brightness = dot(mask.rgb, vec3(0.299, 0.587, 0.114));
             bool isHighlight = brightness >= uMinBrightness;
-            vec4 color = isHighlight
-              ? uHighlightColor
-              : isDrawnUnderObjects ? uFloorColor : uShadowColor;
+            vec4 color = isWarning
+              ? uWarningColor
+              : isHighlight
+                ? uHighlightColor
+                : isDrawnUnderObjects ? uFloorColor : uShadowColor;
             finalColor = vec4(color.rgb * color.a, color.a) * coverage;
           }
         `,
@@ -185,6 +199,10 @@ class VisionFilter extends Filter {
           },
           uShadowColor: {
             value: VISION_SHADOW_COLOR.toArray(),
+            type: "vec4<f32>",
+          },
+          uWarningColor: {
+            value: VISION_WARNING_COLOR.toArray(),
             type: "vec4<f32>",
           },
           uPlayerPosition: { value: [0, 0], type: "vec2<f32>" },
@@ -206,6 +224,7 @@ class VisionFilter extends Filter {
 function drawVision(
   g: Graphics,
   room: Room,
+  detectionCenter: { x: number; y: number },
   detectionRadius: number,
   wallEdges: Edge[],
   wallVertices: { x: number; y: number }[],
@@ -221,11 +240,12 @@ function drawVision(
       continue;
     }
 
+    const enemyPosition = { x: Math.round(enemy.x), y: Math.round(enemy.y) };
     const faceAngle = enemy.getFaceAngle();
     const apexOffset = (0.75 / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
     const apex = {
-      x: enemy.x - Math.cos(faceAngle) * apexOffset,
-      y: enemy.y - Math.sin(faceAngle) * apexOffset,
+      x: enemyPosition.x - Math.cos(faceAngle) * apexOffset,
+      y: enemyPosition.y - Math.sin(faceAngle) * apexOffset,
     };
 
     const angles = [faceAngle - Math.PI / 2, faceAngle + Math.PI / 2];
@@ -241,111 +261,217 @@ function drawVision(
           );
         angles.push(
           Math.atan2(
-            apex.y + Math.sin(edgeAngle) * edgeLength - enemy.y,
-            apex.x + Math.cos(edgeAngle) * edgeLength - enemy.x,
+            apex.y + Math.sin(edgeAngle) * edgeLength - enemyPosition.y,
+            apex.x + Math.cos(edgeAngle) * edgeLength - enemyPosition.x,
           ),
         );
       }
     }
 
-    const vertices = [...wallVertices];
-    const isOpaqueNonWallCell = (cx: number, cy: number) =>
-      isOpaqueCell(room, cx, cy) &&
-      !room.isWall((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
-    for (let cy = 0; cy <= room.level.pxHei / cellSize; cy++) {
-      for (let cx = 0; cx <= room.level.pxWid / cellSize; cx++) {
-        const isTopLeftOpaque = isOpaqueNonWallCell(cx - 1, cy - 1);
-        const isTopRightOpaque = isOpaqueNonWallCell(cx, cy - 1);
-        const isBottomLeftOpaque = isOpaqueNonWallCell(cx - 1, cy);
-        const isBottomRightOpaque = isOpaqueNonWallCell(cx, cy);
-        const isHorizontalEdge =
-          isTopLeftOpaque === isTopRightOpaque &&
-          isBottomLeftOpaque === isBottomRightOpaque;
-        const isVerticalEdge =
-          isTopLeftOpaque === isBottomLeftOpaque &&
-          isTopRightOpaque === isBottomRightOpaque;
-        const isCorner = !isHorizontalEdge && !isVerticalEdge;
-        if (!isCorner) continue;
-
-        vertices.push({ x: cx * cellSize, y: cy * cellSize });
-      }
-    }
-
-    for (const vertex of vertices) {
-      const vertexDistance = Math.hypot(vertex.x - enemy.x, vertex.y - enemy.y);
-      if (vertexDistance > viewRadius) continue;
-
-      const vertexAngle = Math.atan2(vertex.y - enemy.y, vertex.x - enemy.x);
-      angles.push(vertexAngle - 1e-4, vertexAngle, vertexAngle + 1e-4);
-    }
-
-    const sortedAngles = angles
-      .map((angle) => Math.atan2(Math.sin(angle), Math.cos(angle)))
-      .sort((a, b) => a - b);
-    const rayEnds = sortedAngles.map((angle) =>
-      castViewRay(room, enemy, apex, angle, wallEdges),
+    const points = getRayPolygon(room, enemyPosition, viewRadius, angles, wallVertices, (angle) =>
+      castViewRay(room, enemyPosition, faceAngle, apex, angle, wallEdges),
     );
-
-    const points: { x: number; y: number }[] = [];
-    for (let i = 0; i < rayEnds.length; i++) {
-      const rayEnd = rayEnds[i];
-      points.push(rayEnd);
-      const nextRayEnd = rayEnds[(i + 1) % rayEnds.length];
-      if (rayEnd.isBlocked === nextRayEnd.isBlocked) continue;
-
-      let start = sortedAngles[i];
-      let end =
-        i + 1 < sortedAngles.length
-          ? sortedAngles[i + 1]
-          : sortedAngles[0] + Math.PI * 2;
-      for (let j = 0; j < 16; j++) {
-        const middle = (start + end) / 2;
-        const middleRayEnd = castViewRay(room, enemy, apex, middle, wallEdges);
-        if (middleRayEnd.isBlocked === rayEnd.isBlocked) {
-          start = middle;
-        } else {
-          end = middle;
-        }
-      }
-      points.push(castViewRay(room, enemy, apex, start, wallEdges));
-    }
-
     g.poly(points).fill(WHITE);
   }
 
-  g.circle(room.player.x, room.player.y, detectionRadius - 0.5).stroke({
+  const playerAngles: number[] = [];
+  for (let i = 0; i < 180; i++) playerAngles.push((i * Math.PI) / 90);
+  const playerPoints = getRayPolygon(
+    room,
+    detectionCenter,
+    detectionRadius,
+    playerAngles,
+    wallVertices,
+    (angle) => castRay(room, detectionCenter, angle, detectionRadius, wallEdges),
+  );
+
+  const smallerRadius = Math.max(0, detectionRadius - 2);
+  const playerPolygonPieces: { x: number; y: number }[][] = [];
+  for (let i = 0; i < playerPoints.length; i++) {
+    const piecePoints = [playerPoints[i], playerPoints[(i + 1) % playerPoints.length]];
+    const distances = piecePoints.map((point) =>
+      Math.hypot(point.x - detectionCenter.x, point.y - detectionCenter.y),
+    );
+    if (distances.every((distance) => distance <= smallerRadius)) continue;
+
+    const [outerPoints, innerPoints] = [true, false].map((isOuter) =>
+      piecePoints.map((point, j) => {
+        const angle = Math.atan2(point.y - detectionCenter.y, point.x - detectionCenter.x);
+        const distance = isOuter ? Math.max(distances[j], smallerRadius) : smallerRadius;
+        return {
+          x: detectionCenter.x + Math.cos(angle) * distance,
+          y: detectionCenter.y + Math.sin(angle) * distance,
+        };
+      }),
+    );
+    playerPolygonPieces.push([...outerPoints, ...innerPoints.reverse()]);
+  }
+
+  for (const enemy of room.enemies) {
+    const enemyPosition = { x: Math.round(enemy.x), y: Math.round(enemy.y) };
+    const circlePoints: { x: number; y: number }[] = [];
+    for (let i = 0; i < 32; i++) {
+      const angle = (i * Math.PI) / 16;
+      circlePoints.push({
+        x: enemyPosition.x + Math.cos(angle) * room.tileSize,
+        y: enemyPosition.y + Math.sin(angle) * room.tileSize,
+      });
+    }
+
+    for (const piecePoints of playerPolygonPieces) {
+      const warningPoints = clipPolygon(piecePoints, circlePoints);
+      if (warningPoints.length < 3) continue;
+
+      g.poly(warningPoints).fill(RED);
+    }
+  }
+
+  g.circle(detectionCenter.x, detectionCenter.y, detectionRadius - 0.5).stroke({
     width: 1,
     color: WHITE,
   });
 }
 
+function getRayPolygon(
+  room: Room,
+  origin: { x: number; y: number },
+  radius: number,
+  angles: number[],
+  wallVertices: { x: number; y: number }[],
+  castRayAt: (angle: number) => { x: number; y: number; isBlocked: boolean },
+): { x: number; y: number }[] {
+  const cellSize = room.field.cellSize;
+  const vertices = [...wallVertices];
+  const isOpaqueNonWallCell = (cx: number, cy: number) =>
+    isOpaqueCell(room, cx, cy) &&
+    !room.isWall((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
+  for (let cy = 0; cy <= room.level.pxHei / cellSize; cy++) {
+    for (let cx = 0; cx <= room.level.pxWid / cellSize; cx++) {
+      const isTopLeftOpaque = isOpaqueNonWallCell(cx - 1, cy - 1);
+      const isTopRightOpaque = isOpaqueNonWallCell(cx, cy - 1);
+      const isBottomLeftOpaque = isOpaqueNonWallCell(cx - 1, cy);
+      const isBottomRightOpaque = isOpaqueNonWallCell(cx, cy);
+      const isHorizontalEdge =
+        isTopLeftOpaque === isTopRightOpaque &&
+        isBottomLeftOpaque === isBottomRightOpaque;
+      const isVerticalEdge =
+        isTopLeftOpaque === isBottomLeftOpaque &&
+        isTopRightOpaque === isBottomRightOpaque;
+      const isCorner = !isHorizontalEdge && !isVerticalEdge;
+      if (!isCorner) continue;
+
+      vertices.push({ x: cx * cellSize, y: cy * cellSize });
+    }
+  }
+
+  const vertexAngles: number[] = [];
+  for (const vertex of vertices) {
+    const vertexDistance = Math.hypot(vertex.x - origin.x, vertex.y - origin.y);
+    if (vertexDistance > radius) continue;
+
+    const vertexAngle = Math.atan2(vertex.y - origin.y, vertex.x - origin.x);
+    vertexAngles.push(vertexAngle - 1e-4, vertexAngle, vertexAngle + 1e-4);
+  }
+
+  const sortedAngles = [...angles, ...vertexAngles]
+    .map((angle) => Math.atan2(Math.sin(angle), Math.cos(angle)))
+    .sort((a, b) => a - b);
+  const rayEnds = sortedAngles.map((angle) => castRayAt(angle));
+
+  const points: { x: number; y: number }[] = [];
+  for (let i = 0; i < rayEnds.length; i++) {
+    const rayEnd = rayEnds[i];
+    points.push(rayEnd);
+    const nextRayEnd = rayEnds[(i + 1) % rayEnds.length];
+    if (rayEnd.isBlocked === nextRayEnd.isBlocked) continue;
+
+    let start = sortedAngles[i];
+    let end =
+      i + 1 < sortedAngles.length
+        ? sortedAngles[i + 1]
+        : sortedAngles[0] + Math.PI * 2;
+    for (let j = 0; j < 16; j++) {
+      const middle = (start + end) / 2;
+      const middleRayEnd = castRayAt(middle);
+      if (middleRayEnd.isBlocked === rayEnd.isBlocked) {
+        start = middle;
+      } else {
+        end = middle;
+      }
+    }
+    points.push(castRayAt(start));
+  }
+  return points;
+}
+
+function clipPolygon(
+  points: { x: number; y: number }[],
+  convexPoints: { x: number; y: number }[],
+): { x: number; y: number }[] {
+  let clippedPoints = points;
+  for (let i = 0; i < convexPoints.length; i++) {
+    const edgeStart = convexPoints[i];
+    const edgeEnd = convexPoints[(i + 1) % convexPoints.length];
+    const getSide = (point: { x: number; y: number }) =>
+      (edgeEnd.x - edgeStart.x) * (point.y - edgeStart.y) -
+      (edgeEnd.y - edgeStart.y) * (point.x - edgeStart.x);
+
+    const inputPoints = clippedPoints;
+    clippedPoints = [];
+    for (let j = 0; j < inputPoints.length; j++) {
+      const point = inputPoints[j];
+      const nextPoint = inputPoints[(j + 1) % inputPoints.length];
+      const side = getSide(point);
+      const nextSide = getSide(nextPoint);
+      if (side >= 0) clippedPoints.push(point);
+      if (side >= 0 !== nextSide >= 0) {
+        const progress = side / (side - nextSide);
+        clippedPoints.push({
+          x: point.x + (nextPoint.x - point.x) * progress,
+          y: point.y + (nextPoint.y - point.y) * progress,
+        });
+      }
+    }
+  }
+  return clippedPoints;
+}
+
 function castViewRay(
   room: Room,
-  enemy: Enemy,
+  origin: { x: number; y: number },
+  faceAngle: number,
   apex: { x: number; y: number },
   angle: number,
   wallEdges: Edge[],
 ): { x: number; y: number; isBlocked: boolean } {
-  const direction = { x: Math.cos(angle), y: Math.sin(angle) };
-  const faceAngle = enemy.getFaceAngle();
-
   let viewDistance = 0;
   if (Math.cos(angle - faceAngle) >= 0) {
     const edgeAngles = [faceAngle - VIEW_ANGLE / 2, faceAngle + VIEW_ANGLE / 2];
     const edgeDistances = edgeAngles.map((edgeAngle) => {
       const distance =
-        ((apex.x - enemy.x) * Math.sin(edgeAngle) -
-          (apex.y - enemy.y) * Math.cos(edgeAngle)) /
+        ((apex.x - origin.x) * Math.sin(edgeAngle) -
+          (apex.y - origin.y) * Math.cos(edgeAngle)) /
         Math.sin(edgeAngle - angle);
       return distance >= 0 ? distance : Infinity;
     });
     viewDistance = Math.min(VIEW_TILE_RADIUS * room.tileSize, ...edgeDistances);
   }
   const maxDistance = Math.max(room.tileSize, viewDistance);
+  return castRay(room, origin, angle, maxDistance, wallEdges);
+}
+
+function castRay(
+  room: Room,
+  origin: { x: number; y: number },
+  angle: number,
+  maxDistance: number,
+  wallEdges: Edge[],
+): { x: number; y: number; isBlocked: boolean } {
+  const direction = { x: Math.cos(angle), y: Math.sin(angle) };
 
   const cellSize = room.field.cellSize;
-  let cx = Math.floor(enemy.x / cellSize);
-  let cy = Math.floor(enemy.y / cellSize);
+  let cx = Math.floor(origin.x / cellSize);
+  let cy = Math.floor(origin.y / cellSize);
   const stepX = Math.sign(direction.x);
   const stepY = Math.sign(direction.y);
   const columnDistance = Math.abs(cellSize / direction.x);
@@ -353,9 +479,9 @@ function castViewRay(
   const nextColumnX = (direction.x > 0 ? cx + 1 : cx) * cellSize;
   const nextRowY = (direction.y > 0 ? cy + 1 : cy) * cellSize;
   let distanceToNextColumn =
-    direction.x !== 0 ? (nextColumnX - enemy.x) / direction.x : Infinity;
+    direction.x !== 0 ? (nextColumnX - origin.x) / direction.x : Infinity;
   let distanceToNextRow =
-    direction.y !== 0 ? (nextRowY - enemy.y) / direction.y : Infinity;
+    direction.y !== 0 ? (nextRowY - origin.y) / direction.y : Infinity;
 
   let wallDistance = Infinity;
   for (const { start, end } of wallEdges) {
@@ -364,8 +490,8 @@ function castViewRay(
     const denominator = direction.x * edgeDy - direction.y * edgeDx;
     if (denominator === 0) continue;
 
-    const startDx = start.x - enemy.x;
-    const startDy = start.y - enemy.y;
+    const startDx = start.x - origin.x;
+    const startDy = start.y - origin.y;
     const edgeDistance = (startDx * edgeDy - startDy * edgeDx) / denominator;
     const edgeProgress = (startDx * direction.y - startDy * direction.x) / denominator;
     if (edgeDistance >= 0 && edgeProgress >= 0 && edgeProgress <= 1) {
@@ -402,8 +528,8 @@ function castViewRay(
 
   const rayDistance = Math.min(distance, wallDistance, maxDistance);
   return {
-    x: enemy.x + direction.x * rayDistance,
-    y: enemy.y + direction.y * rayDistance,
+    x: origin.x + direction.x * rayDistance,
+    y: origin.y + direction.y * rayDistance,
     isBlocked: rayDistance < maxDistance,
   };
 }

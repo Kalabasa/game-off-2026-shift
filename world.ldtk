@@ -3385,31 +3385,6 @@
 							],
 							"__worldX": 2152,
 							"__worldY": 168
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [18,5],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "4b50ed10-bde0-11f1-9953-abc0c86f3f26",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [296,88],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Launcher", "Suit", "Foldable" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-								"id": "V_String",
-								"params": ["Launcher"]
-							}, {
-								"id": "V_String",
-								"params": ["Suit"]
-							}, {
-								"id": "V_String",
-								"params": ["Foldable"]
-							} ] }],
-							"__worldX": 2216,
-							"__worldY": 88
 						}
 					]
 				},
@@ -5019,7 +4994,7 @@
 					"entityInstances": []
 				}
 			],
-			"__neighbours": [ { "levelIid": "fd17b900-bde0-11f1-bce3-8954e2b14632", "dir": "<" }, { "levelIid": "a4cd6b30-bde0-11f1-bce3-4dfca38862b4", "dir": "n" }, { "levelIid": "5bb97810-bde0-11f1-9953-e71313c31425", "dir": "s" } ]
+			"__neighbours": [ { "levelIid": "fd17b900-bde0-11f1-bce3-8954e2b14632", "dir": "<" }, { "levelIid": "a4cd6b30-bde0-11f1-bce3-4dfca38862b4", "dir": "n" } ]
 		},
 		{
 			"identifier": "Dorm2",
@@ -7452,6 +7427,31 @@
 							],
 							"__worldX": 2168,
 							"__worldY": 536
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [2,6],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "4b50ed10-bde0-11f1-9953-abc0c86f3f26",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [40,104],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Launcher", "Suit", "Foldable" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+								"id": "V_String",
+								"params": ["Launcher"]
+							}, {
+								"id": "V_String",
+								"params": ["Suit"]
+							}, {
+								"id": "V_String",
+								"params": ["Foldable"]
+							} ] }],
+							"__worldX": 1960,
+							"__worldY": 488
 						}
 					]
 				},
@@ -7492,9 +7492,19 @@
 						{ "px": [64,80], "src": [64,160], "f": 0, "t": 84, "d": [104], "a": 1 },
 						{ "px": [192,80], "src": [32,144], "f": 1, "t": 74, "d": [112], "a": 1 },
 						{ "px": [64,96], "src": [64,192], "f": 0, "t": 100, "d": [124], "a": 1 },
+						{ "px": [240,96], "src": [96,160], "f": 0, "t": 86, "d": [135], "a": 1 },
+						{ "px": [256,96], "src": [96,160], "f": 1, "t": 86, "d": [136], "a": 1 },
 						{ "px": [112,112], "src": [32,112], "f": 0, "t": 58, "d": [147], "a": 1 },
+						{ "px": [256,112], "src": [96,160], "f": 0, "t": 86, "d": [156], "a": 1 },
+						{ "px": [272,112], "src": [96,160], "f": 1, "t": 86, "d": [157], "a": 1 },
 						{ "px": [112,128], "src": [32,128], "f": 0, "t": 66, "d": [167], "a": 1 },
-						{ "px": [112,144], "src": [32,144], "f": 0, "t": 74, "d": [187], "a": 1 }
+						{ "px": [256,128], "src": [64,160], "f": 0, "t": 84, "d": [176], "a": 1 },
+						{ "px": [272,128], "src": [64,160], "f": 0, "t": 84, "d": [177], "a": 1 },
+						{ "px": [80,144], "src": [96,160], "f": 0, "t": 86, "d": [185], "a": 1 },
+						{ "px": [96,144], "src": [96,160], "f": 1, "t": 86, "d": [186], "a": 1 },
+						{ "px": [112,144], "src": [32,144], "f": 0, "t": 74, "d": [187], "a": 1 },
+						{ "px": [256,144], "src": [64,192], "f": 0, "t": 100, "d": [196], "a": 1 },
+						{ "px": [272,144], "src": [64,192], "f": 0, "t": 100, "d": [197], "a": 1 }
 					],
 					"entityInstances": []
 				},
