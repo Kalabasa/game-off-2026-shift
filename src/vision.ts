@@ -15,14 +15,69 @@ const VISION_FLOOR_COLOR = new Color(VISION);
 const VISION_HIGHLIGHT_COLOR = new Color(VISION_LIGHT);
 export const VISION_SHADOW_COLOR = new Color(FLOOR);
 
+type Edge = { start: { x: number; y: number }; end: { x: number; y: number } };
+
 export class Vision {
   readonly view: Graphics;
   private readonly filter: VisionFilter;
   private detectionRadius: number | null = null;
+  private readonly wallEdges: Edge[] = [];
+  private readonly wallVertices: { x: number; y: number }[] = [];
 
-  constructor(visionMask: Texture) {
-    this.filter = new VisionFilter(visionMask);
+  constructor(room: Room, visionMask: Texture, drawnUnderObjectsMask: Texture) {
+    this.filter = new VisionFilter(visionMask, drawnUnderObjectsMask);
     this.view = new Graphics({ filters: this.filter });
+
+    const { tileSize } = room;
+    const { pxWid, pxHei } = room.level;
+    const isWallAt = (x: number, y: number) =>
+      x < 0 || y < 0 || x >= pxWid || y >= pxHei || room.isWall(x, y);
+    const getWallDepth = (normal: { x: number; y: number }) => (normal.y > 0 ? 6 : 2);
+
+    for (let ty = 0; ty < pxHei / tileSize; ty++) {
+      for (let tx = 0; tx < pxWid / tileSize; tx++) {
+        const tileCenter = { x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize };
+        if (!isWallAt(tileCenter.x, tileCenter.y)) continue;
+
+        for (const normal of [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]) {
+          const isFace = !isWallAt(
+            tileCenter.x + normal.x * tileSize,
+            tileCenter.y + normal.y * tileSize,
+          );
+          if (!isFace) continue;
+
+          const faceDistance = tileSize / 2 - getWallDepth(normal);
+          const faceCenter = {
+            x: tileCenter.x + normal.x * faceDistance,
+            y: tileCenter.y + normal.y * faceDistance,
+          };
+          const [start, end] = [-1, 1].map((sign) => {
+            const side = { x: -normal.y * sign, y: normal.x * sign };
+            const isSideWall = isWallAt(
+              tileCenter.x + side.x * tileSize,
+              tileCenter.y + side.y * tileSize,
+            );
+            const isDiagonalWall = isWallAt(
+              tileCenter.x + (side.x + normal.x) * tileSize,
+              tileCenter.y + (side.y + normal.y) * tileSize,
+            );
+            const isOuterCorner = !isSideWall;
+            const isInnerCorner = isSideWall && isDiagonalWall;
+
+            let sideDistance = tileSize / 2;
+            if (isOuterCorner) sideDistance -= getWallDepth(side);
+            if (isInnerCorner) sideDistance += getWallDepth({ x: -side.x, y: -side.y });
+            const vertex = {
+              x: faceCenter.x + side.x * sideDistance,
+              y: faceCenter.y + side.y * sideDistance,
+            };
+            if (sign > 0 && (isOuterCorner || isInnerCorner)) this.wallVertices.push(vertex);
+            return vertex;
+          });
+          this.wallEdges.push({ start, end });
+        }
+      }
+    }
   }
 
   render(room: Room) {
@@ -35,7 +90,7 @@ export class Vision {
         (targetDetectionRadius - this.detectionRadius) * 0.1;
     }
 
-    drawVision(this.view, room, this.detectionRadius);
+    drawVision(this.view, room, this.detectionRadius, this.wallEdges, this.wallVertices);
     this.filter.setPlayerDetectionRadius(
       room.player.x,
       room.player.y,
@@ -45,7 +100,7 @@ export class Vision {
 }
 
 class VisionFilter extends Filter {
-  constructor(visionMask: Texture) {
+  constructor(visionMask: Texture, drawnUnderObjectsMask: Texture) {
     super({
       glProgram: GlProgram.from({
         name: "vision-filter",
@@ -76,6 +131,7 @@ class VisionFilter extends Filter {
 
           uniform sampler2D uTexture;
           uniform sampler2D uVisionMask;
+          uniform sampler2D uDrawnUnderObjectsMask;
           uniform float uMinBrightness;
           uniform vec4 uFloorColor;
           uniform vec4 uHighlightColor;
@@ -86,20 +142,21 @@ class VisionFilter extends Filter {
           void main() {
             float coverage = texture(uTexture, vTextureCoord).a;
             vec4 mask = texelFetch(uVisionMask, ivec2(vPosition), 0);
-            bool isFloor = mask == vec4(1.0);
+            bool isDrawnUnderObjects =
+              texelFetch(uDrawnUnderObjectsMask, ivec2(vPosition), 0).a > 0.0;
             bool isInDetectionRadius =
               distance(vPosition, uPlayerPosition) <= uDetectionRadius;
             bool isStripe = (int(vPosition.x) + int(vPosition.y)) % 4 < 2;
-            if (mask.a == 0.0 || (isFloor && !isInDetectionRadius && !isStripe)) {
+            if (mask.a == 0.0 || (isDrawnUnderObjects && !isInDetectionRadius && !isStripe)) {
               finalColor = vec4(0.0);
               return;
             }
 
             float brightness = dot(mask.rgb, vec3(0.299, 0.587, 0.114));
             bool isHighlight = brightness >= uMinBrightness;
-            vec4 color = isFloor
-              ? uFloorColor
-              : isHighlight ? uHighlightColor : uShadowColor;
+            vec4 color = isHighlight
+              ? uHighlightColor
+              : isDrawnUnderObjects ? uFloorColor : uShadowColor;
             finalColor = vec4(color.rgb * color.a, color.a) * coverage;
           }
         `,
@@ -120,6 +177,7 @@ class VisionFilter extends Filter {
           uDetectionRadius: { value: 0, type: "f32" },
         },
         uVisionMask: visionMask.source,
+        uDrawnUnderObjectsMask: drawnUnderObjectsMask.source,
       },
     });
   }
@@ -131,7 +189,13 @@ class VisionFilter extends Filter {
   }
 }
 
-function drawVision(g: Graphics, room: Room, detectionRadius: number) {
+function drawVision(
+  g: Graphics,
+  room: Room,
+  detectionRadius: number,
+  wallEdges: Edge[],
+  wallVertices: { x: number; y: number }[],
+) {
   g.clear();
   const cellSize = room.field.cellSize;
   const viewRadius = VIEW_TILE_RADIUS * room.tileSize;
@@ -163,12 +227,16 @@ function drawVision(g: Graphics, room: Room, detectionRadius: number) {
       }
     }
 
+    const vertices = [...wallVertices];
+    const isOpaqueNonWallCell = (cx: number, cy: number) =>
+      isOpaqueCell(room, cx, cy) &&
+      !room.isWall((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
     for (let cy = 0; cy <= room.level.pxHei / cellSize; cy++) {
       for (let cx = 0; cx <= room.level.pxWid / cellSize; cx++) {
-        const isTopLeftOpaque = isOpaqueCell(room, cx - 1, cy - 1);
-        const isTopRightOpaque = isOpaqueCell(room, cx, cy - 1);
-        const isBottomLeftOpaque = isOpaqueCell(room, cx - 1, cy);
-        const isBottomRightOpaque = isOpaqueCell(room, cx, cy);
+        const isTopLeftOpaque = isOpaqueNonWallCell(cx - 1, cy - 1);
+        const isTopRightOpaque = isOpaqueNonWallCell(cx, cy - 1);
+        const isBottomLeftOpaque = isOpaqueNonWallCell(cx - 1, cy);
+        const isBottomRightOpaque = isOpaqueNonWallCell(cx, cy);
         const isHorizontalEdge =
           isTopLeftOpaque === isTopRightOpaque &&
           isBottomLeftOpaque === isBottomRightOpaque;
@@ -178,20 +246,23 @@ function drawVision(g: Graphics, room: Room, detectionRadius: number) {
         const isCorner = !isHorizontalEdge && !isVerticalEdge;
         if (!isCorner) continue;
 
-        const corner = { x: cx * cellSize, y: cy * cellSize };
-        const cornerDistance = Math.hypot(corner.x - enemy.x, corner.y - enemy.y);
-        if (cornerDistance > viewRadius) continue;
-
-        const cornerAngle = Math.atan2(corner.y - enemy.y, corner.x - enemy.x);
-        angles.push(cornerAngle - 1e-4, cornerAngle, cornerAngle + 1e-4);
+        vertices.push({ x: cx * cellSize, y: cy * cellSize });
       }
+    }
+
+    for (const vertex of vertices) {
+      const vertexDistance = Math.hypot(vertex.x - enemy.x, vertex.y - enemy.y);
+      if (vertexDistance > viewRadius) continue;
+
+      const vertexAngle = Math.atan2(vertex.y - enemy.y, vertex.x - enemy.x);
+      angles.push(vertexAngle - 1e-4, vertexAngle, vertexAngle + 1e-4);
     }
 
     const sortedAngles = angles
       .map((angle) => Math.atan2(Math.sin(angle), Math.cos(angle)))
       .sort((a, b) => a - b);
     const rayEnds = sortedAngles.map((angle) =>
-      castViewRay(room, enemy, apex, angle),
+      castViewRay(room, enemy, apex, angle, wallEdges),
     );
 
     const points: { x: number; y: number }[] = [];
@@ -208,14 +279,14 @@ function drawVision(g: Graphics, room: Room, detectionRadius: number) {
           : sortedAngles[0] + Math.PI * 2;
       for (let j = 0; j < 16; j++) {
         const middle = (start + end) / 2;
-        const middleRayEnd = castViewRay(room, enemy, apex, middle);
+        const middleRayEnd = castViewRay(room, enemy, apex, middle, wallEdges);
         if (middleRayEnd.isBlocked === rayEnd.isBlocked) {
           start = middle;
         } else {
           end = middle;
         }
       }
-      points.push(castViewRay(room, enemy, apex, start));
+      points.push(castViewRay(room, enemy, apex, start, wallEdges));
     }
 
     g.poly(points).fill(WHITE);
@@ -232,6 +303,7 @@ function castViewRay(
   enemy: Enemy,
   apex: { x: number; y: number },
   angle: number,
+  wallEdges: Edge[],
 ): { x: number; y: number; isBlocked: boolean } {
   const direction = { x: Math.cos(angle), y: Math.sin(angle) };
   const faceAngle = enemy.getFaceAngle();
@@ -264,28 +336,34 @@ function castViewRay(
   let distanceToNextRow =
     direction.y !== 0 ? (nextRowY - enemy.y) / direction.y : Infinity;
 
+  let wallDistance = Infinity;
+  for (const { start, end } of wallEdges) {
+    const edgeDx = end.x - start.x;
+    const edgeDy = end.y - start.y;
+    const denominator = direction.x * edgeDy - direction.y * edgeDx;
+    if (denominator === 0) continue;
+
+    const startDx = start.x - enemy.x;
+    const startDy = start.y - enemy.y;
+    const edgeDistance = (startDx * edgeDy - startDy * edgeDx) / denominator;
+    const edgeProgress = (startDx * direction.y - startDy * direction.x) / denominator;
+    if (edgeDistance >= 0 && edgeProgress >= 0 && edgeProgress <= 1) {
+      wallDistance = Math.min(wallDistance, edgeDistance);
+    }
+  }
+
   let distance = 0;
   let isInsideHighlightable = false;
-  let isRowStep = false;
-  let wallEndDistance = Infinity;
-  while (distance < Math.min(maxDistance, wallEndDistance)) {
+  while (distance < Math.min(maxDistance, wallDistance)) {
     const cellCenter = { x: (cx + 0.5) * cellSize, y: (cy + 0.5) * cellSize };
-    const isWall = room.isWall(cellCenter.x, cellCenter.y);
-    if (wallEndDistance !== Infinity) {
-      if (!isWall) break;
-    } else {
+    if (!room.isWall(cellCenter.x, cellCenter.y)) {
       const isOpaque = isOpaqueCell(room, cx, cy);
       const isHighlightable = room.hasTag(
         cellCenter.x,
         cellCenter.y,
         TileTagName.Highlightable,
       );
-      if (isOpaque && !isHighlightable) {
-        if (!isWall) break;
-        const wallDepth = isRowStep && stepY < 0 ? 6 : 2;
-        const faceDirection = isRowStep ? direction.y : direction.x;
-        wallEndDistance = distance + wallDepth / Math.abs(faceDirection);
-      }
+      if (isOpaque && !isHighlightable) break;
       if (!isOpaque && isInsideHighlightable) break;
       isInsideHighlightable = isOpaque;
     }
@@ -294,16 +372,14 @@ function castViewRay(
       distance = distanceToNextColumn;
       distanceToNextColumn += columnDistance;
       cx += stepX;
-      isRowStep = false;
     } else {
       distance = distanceToNextRow;
       distanceToNextRow += rowDistance;
       cy += stepY;
-      isRowStep = true;
     }
   }
 
-  const rayDistance = Math.min(distance, wallEndDistance, maxDistance);
+  const rayDistance = Math.min(distance, wallDistance, maxDistance);
   return {
     x: enemy.x + direction.x * rayDistance,
     y: enemy.y + direction.y * rayDistance,

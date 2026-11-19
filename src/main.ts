@@ -27,15 +27,15 @@ document.body.appendChild(app.canvas);
 const screen = new Container();
 app.stage.addChild(screen);
 
-const start = findEntity(EntityName.Player);
+const start = findEntity(import.meta.env.DEV ? EntityName.TestPlayer : EntityName.Player);
 const hud = new Hud();
 const player = new Player(
   start.entity.px[0],
   start.entity.px[1],
   (
-    start.entity.fieldInstances.find(
+    (start.entity.fieldInstances.find(
       (f) => f.__identifier === PlayerFieldName.Memory,
-    )!.__value as string[]
+    )?.__value ?? []) as string[]
   ).map(findMimicTargetWithTag),
   hud,
 );

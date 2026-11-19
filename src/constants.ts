@@ -8,6 +8,7 @@ export enum Facing {
 export enum EntityName {
   Enemy = "Enemy",
   Player = "Player",
+  TestPlayer = "TestPlayer",
 }
 
 export enum LayerName {

@@ -1,14 +1,12 @@
 import PF from "pathfinding";
 import {
   Container,
-  Graphics,
   Rectangle,
   RenderTexture,
   Sprite,
   Texture,
   type Renderer,
 } from "pixi.js";
-import { WHITE } from "./colors";
 import {
   EnemyFieldName,
   EntityName,
@@ -149,7 +147,8 @@ export class Room {
   private readonly originalTileIds: Set<number>;
   private readonly layoutValues: number[];
   private readonly visionMask: RenderTexture;
-  private readonly floorMask = new Graphics();
+  private readonly drawnUnderObjectsMask: RenderTexture;
+  private readonly floorMask: Container;
   private readonly wallView: Container;
   private readonly vision: Vision;
   private readonly contributingTiles: ContributingTiles;
@@ -182,16 +181,16 @@ export class Room {
       width: level.pxWid,
       height: level.pxHei,
     });
-    this.vision = new Vision(this.visionMask);
+    this.drawnUnderObjectsMask = RenderTexture.create({
+      width: level.pxWid,
+      height: level.pxHei,
+    });
+    this.vision = new Vision(this, this.visionMask, this.drawnUnderObjectsMask);
     this.contributingTiles = new ContributingTiles(this.visionMask);
-    for (let ty = 0; ty < this.rows; ty++) {
-      for (let tx = 0; tx < this.cols; tx++) {
-        if (this.layoutValues[ty * this.cols + tx] !== LayoutValue.Floor) continue;
-        this.floorMask
-          .rect(tx * this.tileSize, ty * this.tileSize, this.tileSize, this.tileSize)
-          .fill(WHITE);
-      }
-    }
+    this.floorMask = this.drawTiles(
+      grid,
+      grid.autoLayerTiles.filter((t) => hasTileTag(t.t, TileTagName.DrawnUnderObjects)),
+    );
     this.wallView = drawWalls(grid);
     this.pathfindingGrid = this.createPathfindingGrid();
 
@@ -372,6 +371,28 @@ export class Room {
       clear: false,
     });
     for (const view of exemptViews) view.blendMode = "normal";
+
+    const drawnUnderObjectsViews: Container[] = [
+      ...this.drawnUnderObjectsSprites,
+      ...this.tunnelLowerHalfSprites,
+    ];
+    const erasedViews = [
+      this.wallView,
+      ...this.spriteView.children.filter((view) => !drawnUnderObjectsViews.includes(view)),
+    ];
+    for (const view of erasedViews) view.blendMode = "erase";
+    renderer.render({ container: this.floorMask, target: this.drawnUnderObjectsMask });
+    renderer.render({
+      container: this.wallView,
+      target: this.drawnUnderObjectsMask,
+      clear: false,
+    });
+    renderer.render({
+      container: this.spriteView,
+      target: this.drawnUnderObjectsMask,
+      clear: false,
+    });
+    for (const view of erasedViews) view.blendMode = "normal";
   }
 
   addProjectile(projectile: Projectile) {

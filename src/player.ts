@@ -276,6 +276,8 @@ export class Player extends Walker {
     if (this.isMimicking()) {
       this.stopMimic();
       this.mimicGraphics.startReverseMorph();
+    } else if (this.mimicMemory.filter((t) => t != null).length === 1) {
+      this.startMimic(room, this.mimicMemory.findIndex((t) => t != null));
     } else if (this.mimicMemory.some((t) => t != null)) {
       this.hud.openTransformMenu(
         room,
