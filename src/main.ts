@@ -63,7 +63,7 @@ const dimSurface = new Sprite({
 });
 screen.addChild(dimSurface);
 
-screen.addChild(hud.view, debugOverlay.view);
+screen.addChild(hud.view, player.bodyCopy, debugOverlay.view);
 
 function fit() {
   const { pxWid, pxHei } = room.level;

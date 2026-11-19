@@ -45,6 +45,7 @@ export class Player extends Walker {
     texture: PLAYER_SHEET.textures["idle-south-0"],
     anchor: { x: 0.5, y: 0.67 },
   });
+  readonly bodyCopy = new Sprite();
   readonly mimicGraphics: MimicGraphics;
   alive = true;
   private deadFrames = 0;
@@ -171,6 +172,16 @@ export class Player extends Walker {
     this.body.scale.x = isWestward ? -1 : 1;
     this.body.visible =
       this.mimicTarget == null && !this.mimicGraphics.isTransforming();
+
+    this.bodyCopy.visible = this.hud.isMenuOpen();
+    this.bodyCopy.texture = this.body.texture;
+    const { width, height } = this.body.texture.frame;
+    this.bodyCopy.anchor.set(
+      Math.round(this.body.anchor.x * width) / width,
+      Math.round(this.body.anchor.y * height) / height,
+    );
+    this.bodyCopy.scale.x = this.body.scale.x;
+    this.bodyCopy.position.copyFrom(this.view.position);
 
     if (this.mimicTarget == null) {
       this.mimicGraphics.render();
