@@ -1,33 +1,13 @@
-import { Assets, Sprite, Spritesheet, type SpritesheetData, type Texture } from "pixi.js";
+import { Sprite } from "pixi.js";
 import dartSheetData from "../assets/generated/dart.json";
 import dartSheetUrl from "../assets/generated/dart.png?url";
+import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
 
 const LIFETIME = 90;
 const FLICKER_TIME = 30;
 
-const DART_SHEET = new Spritesheet(
-  await Assets.load<Texture>({
-    src: dartSheetUrl,
-    data: { scaleMode: "nearest" },
-  }),
-  dartSheetData as SpritesheetData,
-);
-await DART_SHEET.parse();
-
-const clatterTag = dartSheetData.meta.frameTags.find(
-  (tag) => tag.name === "clatter",
-)!;
-const frameData = dartSheetData.frames as Record<string, { duration: number }>;
-const CLATTER_FRAMES = Array.from(
-  { length: clatterTag.to - clatterTag.from + 1 },
-  (_, i) => {
-    const name = `clatter-${i}`;
-    return {
-      texture: DART_SHEET.textures[name],
-      duration: frameData[name].duration,
-    };
-  },
-);
+const DART_SHEET = await loadSpritesheet(dartSheetUrl, dartSheetData);
+const CLATTER_FRAMES = getTagFrames(DART_SHEET, "clatter");
 
 export class Dart {
   readonly view = new Sprite();
@@ -63,12 +43,8 @@ export class Dart {
     }
 
     const elapsedMs = (this.time * 1000) / 60;
-    let frameEndMs = 0;
     const clatterFrame =
-      CLATTER_FRAMES.find(({ duration }) => {
-        frameEndMs += duration;
-        return elapsedMs < frameEndMs;
-      }) ?? CLATTER_FRAMES.at(-1)!;
+      findFrameAt(CLATTER_FRAMES, elapsedMs) ?? CLATTER_FRAMES.at(-1)!;
     this.view.texture = clatterFrame.texture;
     this.view.visible =
       this.time < LIFETIME - FLICKER_TIME || Math.floor(this.time / 2) % 2 === 0;

@@ -1,12 +1,12 @@
 import { Mrpas } from "mrpas";
+import { Graphics, Sprite, type Texture } from "pixi.js";
 import {
-  Assets,
-  Graphics,
-  Sprite,
-  Spritesheet,
-  type SpritesheetData,
-  type Texture,
-} from "pixi.js";
+  findLoopedFrameAt,
+  getDirection,
+  getTagFrames,
+  isAngleWestward,
+  loadSpritesheet,
+} from "./animation";
 import { RED } from "./colors";
 import { Sound } from "@pixi/sound";
 import { Walker } from "./walker";
@@ -29,7 +29,6 @@ const NEAR_TILE_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
 export const MIN_TARGET_P = 1e-4;
-const WALK_FRAME_DISTANCE = 14;
 const AIM_REACHABLE_TILE_RANGE = 3;
 const AIM_PLAYER_DETECTED_TIME = 30;
 const RECOGNIZE_TIME = 12;
@@ -37,25 +36,8 @@ const AIM_TIME = 60;
 const BEEP_INTERVAL = 6;
 const BEEP_MAX_PITCH_OFFSET = 2;
 
-const DIRECTIONS = ["south", "southeast", "east", "northeast", "north"];
-
-const ENEMY_SHEET = new Spritesheet(
-  await Assets.load<Texture>({
-    src: enemySheetUrl,
-    data: { scaleMode: "nearest" },
-  }),
-  enemySheetData as SpritesheetData,
-);
-await ENEMY_SHEET.parse();
-
-export const ICONS_SHEET = new Spritesheet(
-  await Assets.load<Texture>({
-    src: iconsSheetUrl,
-    data: { scaleMode: "nearest" },
-  }),
-  iconsSheetData as SpritesheetData,
-);
-await ICONS_SHEET.parse();
+const ENEMY_SHEET = await loadSpritesheet(enemySheetUrl, enemySheetData);
+export const ICONS_SHEET = await loadSpritesheet(iconsSheetUrl, iconsSheetData);
 
 const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
 const CLICK_SOUND = Sound.from({ url: clickUrl, preload: true });
@@ -261,8 +243,15 @@ export class Enemy extends Walker {
   }
 
   render(room: Room) {
-    const walkFrameProgress =
-      (this.walkDistance % WALK_FRAME_DISTANCE) / WALK_FRAME_DISTANCE;
+    const spriteAngle = this.faceAngle + this.faceVelocity * 15;
+    const direction = getDirection(spriteAngle);
+    const walkMs =
+      ((this.walkDistance / ALERT_BEHAVIORS[AlertState.Sus].speed) * 1000) / 60;
+    const { frame: walkFrame, progress: walkFrameProgress } = findLoopedFrameAt(
+      getTagFrames(ENEMY_SHEET, `walk-${direction}`),
+      walkMs,
+    );
+
     const bobDown =
       this.isWalking &&
       walkFrameProgress >= 0.15 &&
@@ -272,22 +261,14 @@ export class Enemy extends Walker {
       Math.round(this.y) + (bobDown ? 1 : 0),
     );
 
-    const spriteAngle = this.faceAngle + this.faceVelocity * 15;
-    const eastwardAngle = Math.atan2(
-      Math.sin(spriteAngle),
-      Math.abs(Math.cos(spriteAngle)),
-    );
-    const direction =
-      DIRECTIONS[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
-    const walkFrame = Math.floor(this.walkDistance / WALK_FRAME_DISTANCE) % 2;
     if (this.isAiming) {
       this.view.texture = ENEMY_SHEET.textures[`aim-${direction}-0`];
     } else {
       this.view.texture = this.isWalking
-        ? ENEMY_SHEET.textures[`walk-${direction}-${walkFrame}`]
+        ? walkFrame.texture
         : ENEMY_SHEET.textures[`idle-${direction}-0`];
     }
-    const isWestward = Math.cos(spriteAngle) < -Math.sin(Math.PI / 8);
+    const isWestward = isAngleWestward(spriteAngle);
     this.view.scale.x = isWestward ? -1 : 1;
 
     this.alertIcon.render(this.x, this.y - 16);

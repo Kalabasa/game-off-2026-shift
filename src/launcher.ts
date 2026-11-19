@@ -1,12 +1,7 @@
-import {
-  Assets,
-  Sprite,
-  Spritesheet,
-  type SpritesheetData,
-  type Texture,
-} from "pixi.js";
+import { Sprite } from "pixi.js";
 import projectileSheetData from "../assets/generated/projectile.json";
 import projectileSheetUrl from "../assets/generated/projectile.png?url";
+import { loadSpritesheet } from "./animation";
 import { TileTagName, type Facing } from "./constants";
 import {
   findLauncherFiringTileId,
@@ -17,14 +12,10 @@ import {
 export const LAUNCHER_FIRE_INTERVAL = 120;
 export const LAUNCHER_FIRING_DURATION = 15;
 
-const PROJECTILE_SHEET = new Spritesheet(
-  await Assets.load<Texture>({
-    src: projectileSheetUrl,
-    data: { scaleMode: "nearest" },
-  }),
-  projectileSheetData as SpritesheetData,
+const PROJECTILE_SHEET = await loadSpritesheet(
+  projectileSheetUrl,
+  projectileSheetData,
 );
-await PROJECTILE_SHEET.parse();
 
 export class Launchers {
   private time = 0;

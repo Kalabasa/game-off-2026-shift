@@ -1,11 +1,12 @@
+import { Container, Sprite } from "pixi.js";
 import {
-  Assets,
-  Container,
-  Sprite,
-  Spritesheet,
-  type SpritesheetData,
-  Texture,
-} from "pixi.js";
+  findFrameAt,
+  findLoopedFrameAt,
+  getDirection,
+  getTagFrames,
+  isAngleWestward,
+  loadSpritesheet,
+} from "./animation";
 import { Facing, TileTagName } from "./constants";
 import { Walker } from "./walker";
 import { findEmptySlot, type Hud } from "./hud";
@@ -31,23 +32,11 @@ import {
 export const PLAYER_SIZE = 10;
 export const PLAYER_SPEED = 1.0;
 const EAT_DURATION = 60;
-const WALK_FRAME_DISTANCE = 8;
 
-const DIRECTIONS = ["south", "southeast", "east", "northeast", "north"];
-
-const PLAYER_SHEET = new Spritesheet(
-  await Assets.load<Texture>({
-    src: playerSheetUrl,
-    data: { scaleMode: "nearest" },
-  }),
-  playerSheetData as SpritesheetData,
-);
-await PLAYER_SHEET.parse();
-
-const frameData = playerSheetData.frames as Record<string, { duration: number }>;
-const DIE_FRAMES = getTagFrames("die");
-const TRANSFORM_FRAMES = getTagFrames("transform");
-const TRANSFORMING_FRAMES = getTagFrames("transforming");
+const PLAYER_SHEET = await loadSpritesheet(playerSheetUrl, playerSheetData);
+const DIE_FRAMES = getTagFrames(PLAYER_SHEET, "die");
+const TRANSFORM_FRAMES = getTagFrames(PLAYER_SHEET, "transform");
+const TRANSFORMING_FRAMES = getTagFrames(PLAYER_SHEET, "transforming");
 
 export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
@@ -173,22 +162,19 @@ export class Player extends Walker {
 
   render(room: Room) {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
-    const eastwardAngle = Math.atan2(
-      Math.sin(this.faceAngle),
-      Math.abs(Math.cos(this.faceAngle)),
-    );
-    const direction =
-      DIRECTIONS[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
-    const walkFrame = Math.floor(this.walkDistance / WALK_FRAME_DISTANCE) % 2;
+    const direction = getDirection(this.faceAngle);
+    const walkMs = ((this.walkDistance / PLAYER_SPEED) * 1000) / 60;
+    const walkFrames = getTagFrames(PLAYER_SHEET, `walk-${direction}`);
+    const walkFrame = findLoopedFrameAt(walkFrames, walkMs).frame;
     if (!this.alive) {
       const dieFrame = findFrameAt(DIE_FRAMES, (this.deadFrames * 1000) / 60);
       this.body.texture = dieFrame?.texture ?? PLAYER_SHEET.textures["dead-0"];
     } else {
       this.body.texture = this.isWalking
-        ? PLAYER_SHEET.textures[`walk-${direction}-${walkFrame}`]
+        ? walkFrame.texture
         : PLAYER_SHEET.textures[`idle-${direction}-0`];
     }
-    const isWestward = Math.cos(this.faceAngle) < -Math.sin(Math.PI / 8);
+    const isWestward = isAngleWestward(this.faceAngle);
     this.body.scale.x = isWestward ? -1 : 1;
     this.body.visible =
       this.mimicTarget == null && !this.mimicGraphics.isTransforming();
@@ -210,11 +196,14 @@ export class Player extends Walker {
       : this.getMimicFacing() === Facing.West;
     this.mimicGraphics.render({
       texture: isSuit
-        ? PLAYER_SHEET.textures[`suit-walk-${direction}-${walkFrame}`]
+        ? findLoopedFrameAt(
+            getTagFrames(PLAYER_SHEET, `suit-walk-${direction}`),
+            walkMs,
+          ).frame.texture
         : getTileTexture(tileId),
       isFlipped: isMimicFlipped,
       tier: calcMimicTier(room, this),
-      hopHeight: this.isWalking && walkFrame === 1 ? 1 : 0,
+      hopHeight: this.isWalking && walkFrames.indexOf(walkFrame) === 1 ? 1 : 0,
     });
   }
 
@@ -354,28 +343,4 @@ export class Player extends Walker {
     this.mimicTarget = undefined;
     this.mimicGraphics.stopMorph();
   }
-}
-
-function getTagFrames(tagName: string) {
-  const tag = playerSheetData.meta.frameTags.find(
-    (tag) => tag.name === tagName,
-  )!;
-  return Array.from({ length: tag.to - tag.from + 1 }, (_, i) => {
-    const name = `${tagName}-${i}`;
-    return {
-      texture: PLAYER_SHEET.textures[name],
-      time: frameData[name].duration,
-    };
-  });
-}
-
-function findFrameAt<Frame extends { time: number }>(
-  frames: Frame[],
-  elapsedMs: number,
-) {
-  let frameEndMs = 0;
-  return frames.find(({ time }) => {
-    frameEndMs += time;
-    return elapsedMs < frameEndMs;
-  });
 }

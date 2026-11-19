@@ -1,0 +1,61 @@
+import {
+  Assets,
+  type FrameObject,
+  Spritesheet,
+  type SpritesheetData,
+  type SpritesheetFrameData,
+  type Texture,
+} from "pixi.js";
+
+const DIRECTIONS = ["south", "southeast", "east", "northeast", "north"];
+
+export async function loadSpritesheet(url: string, data: object) {
+  const sheet = new Spritesheet(
+    await Assets.load<Texture>({ src: url, data: { scaleMode: "nearest" } }),
+    data as SpritesheetData,
+  );
+  await sheet.parse();
+  return sheet;
+}
+
+export function getTagFrames(
+  sheet: Spritesheet,
+  tagName: string,
+): FrameObject[] {
+  const tag = sheet.data.meta.frameTags!.find((tag) => tag.name === tagName)!;
+  return Array.from({ length: tag.to - tag.from + 1 }, (_, i) => {
+    const name = `${tagName}-${i}`;
+    const { duration } = sheet.data.frames[name] as SpritesheetFrameData & {
+      duration: number;
+    };
+    return { texture: sheet.textures[name], time: duration };
+  });
+}
+
+export function findFrameAt(frames: FrameObject[], elapsedMs: number) {
+  let frameEndMs = 0;
+  return frames.find(({ time }) => {
+    frameEndMs += time;
+    return elapsedMs < frameEndMs;
+  });
+}
+
+export function findLoopedFrameAt(frames: FrameObject[], elapsedMs: number) {
+  const loopMs = frames.reduce((sum, { time }) => sum + time, 0);
+  let frameMs = elapsedMs % loopMs;
+  const frame = frames.find(({ time }) => {
+    if (frameMs < time) return true;
+    frameMs -= time;
+    return false;
+  })!;
+  return { frame, progress: frameMs / frame.time };
+}
+
+export function getDirection(angle: number) {
+  const eastwardAngle = Math.atan2(Math.sin(angle), Math.abs(Math.cos(angle)));
+  return DIRECTIONS[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
+}
+
+export function isAngleWestward(angle: number) {
+  return Math.cos(angle) < -Math.sin(Math.PI / 8);
+}
