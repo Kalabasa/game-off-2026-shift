@@ -104,7 +104,7 @@ export class Vision {
     this.filter.setPlayerDetectionRadius(
       detectionCenter.x,
       detectionCenter.y,
-      this.detectionRadius,
+      room.player.won ? 0 : this.detectionRadius,
     );
   }
 
@@ -274,6 +274,7 @@ function drawVision(
     g.poly(points).fill(WHITE);
   }
 
+  if (room.player.won) return;
   const playerAngles: number[] = [];
   for (let i = 0; i < 180; i++) playerAngles.push((i * Math.PI) / 90);
   const playerPoints = getRayPolygon(
@@ -326,7 +327,6 @@ function drawVision(
     }
   }
 
-  if (room.player.won) return;
   g.circle(detectionCenter.x, detectionCenter.y, detectionRadius - 0.5).stroke({
     width: 1,
     color: WHITE,

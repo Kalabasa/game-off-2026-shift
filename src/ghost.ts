@@ -21,7 +21,7 @@ export class Ghosts {
   >();
 
   render(room: Room) {
-    if (!room.player.alive) {
+    if (!room.player.alive || room.player.won) {
       this.view.clear();
       return;
     }

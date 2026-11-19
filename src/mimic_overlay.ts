@@ -54,6 +54,7 @@ export class ContributingTiles {
 
   render(room: Room) {
     const { player, tileSize } = room;
+    this.view.visible = !player.won;
     const tier = player.isMimicking() ? calcMimicTier(room, player) : 0;
 
     if (tier > this.tier) {
