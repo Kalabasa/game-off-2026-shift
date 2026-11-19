@@ -326,6 +326,7 @@ function drawVision(
     }
   }
 
+  if (room.player.won) return;
   g.circle(detectionCenter.x, detectionCenter.y, detectionRadius - 0.5).stroke({
     width: 1,
     color: WHITE,

@@ -172,6 +172,7 @@ export class Enemy extends Walker {
 
     if (
       player.alive &&
+      !player.won &&
       this.alertState === AlertState.Alert &&
       this.playerDetectedTime > 0 &&
       (this.aimTime > 0 ||
@@ -325,6 +326,7 @@ export class Enemy extends Walker {
   }
 
   private detectsPlayer(room: Room, player: Player): boolean {
+    if (player.won) return false;
     const detectionRadius = player.getDetectionTileRadius(room) * room.tileSize;
     if (Math.hypot(player.x - this.x, player.y - this.y) > detectionRadius) {
       return false;

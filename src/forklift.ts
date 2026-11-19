@@ -9,7 +9,7 @@ import {
   loadSpritesheet,
 } from "./animation";
 import { Facing, TileTagName } from "./constants";
-import { getOppositeFacing, type Room } from "./room";
+import { getOppositeFacing, hasTileTag, type Room } from "./room";
 import { Walker } from "./walker";
 
 const FORKLIFT_SPEED = 0.2;
@@ -60,6 +60,9 @@ export class Forklift extends Walker {
       const { x, y } = this.target;
       if (this.isCarrying) {
         this.isCarrying = false;
+      } else if (isCrateMimicAt(room, x, y)) {
+        room.player.won = true;
+        this.isCarrying = true;
       } else if (room.hasTag(x, y, TileTagName.Crate)) {
         if (room.countTilesWithTag(TileTagName.Crate) > 2) {
           room.removeTile(x, y);
@@ -73,7 +76,7 @@ export class Forklift extends Walker {
     const found = findVehiclePath(room, this.x, this.y, this.facing, (x, y, facing) =>
       this.isCarrying
         ? x === this.dropoff.x && y === this.dropoff.y && facing === Facing.North
-        : room.hasTag(x, y, TileTagName.Crate),
+        : room.hasTag(x, y, TileTagName.Crate) || isCrateMimicAt(room, x, y),
     );
     if (!found) return;
     this.path = found.path;
@@ -181,6 +184,19 @@ function findVehiclePath(
     }
   }
   return null;
+}
+
+function isCrateMimicAt(room: Room, x: number, y: number) {
+  const { player } = room;
+  const mimicTarget = player.getMimicTarget();
+  if (player.won || mimicTarget == null) return false;
+
+  const playerTileCenter = room.getTileCenter(player.x, player.y);
+  return (
+    hasTileTag(mimicTarget, TileTagName.Crate) &&
+    playerTileCenter.x === x &&
+    playerTileCenter.y === y
+  );
 }
 
 function getClockwiseFacing(facing: Facing): Facing {

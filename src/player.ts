@@ -49,6 +49,7 @@ export class Player extends Walker {
   readonly bodyCopy = new Sprite();
   readonly mimicGraphics: MimicGraphics;
   alive = true;
+  won = false;
   private deadFrames = 0;
 
   constructor(
@@ -89,6 +90,7 @@ export class Player extends Walker {
     | undefined;
 
   update(room: Room) {
+    if (this.won) return;
     this.mimicGraphics.update();
     this.previousState = {
       x: this.x,
@@ -156,6 +158,7 @@ export class Player extends Walker {
   }
 
   render(room: Room) {
+    this.view.visible = !this.won;
     this.view.position.set(Math.round(this.x), Math.round(this.y));
     const direction = getDirection(this.faceAngle);
     const walkMs = ((this.walkDistance / PLAYER_SPEED) * 1000) / 60;
