@@ -142,5 +142,12 @@ function findPathsToEscapePoints(
         (path.length - 1 === maxSteps && hasUnreachedNeighbor)
       );
     })
-    .map(({ path }) => path);
+    .map(({ path }) => path)
+    .sort((a, b) => getDistanceFromStart(b) - getDistanceFromStart(a))
+    .slice(0, 4);
+
+  function getDistanceFromStart(path: { x: number; y: number }[]) {
+    const end = path[path.length - 1];
+    return Math.hypot(end.x - x, end.y - y);
+  }
 }

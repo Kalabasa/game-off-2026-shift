@@ -113,6 +113,36 @@ export class Forklift extends Enemy {
       return;
     }
 
+    if (!this.isCarrying) {
+      const tileCenterInFront = room.getTileCenterInFront(
+        this.x,
+        this.y,
+        this.facing,
+      );
+      const isCrateMimicInFront = isCrateMimicAt(
+        room,
+        tileCenterInFront.x,
+        tileCenterInFront.y,
+      );
+      const isCrateInFront = room.hasTag(
+        tileCenterInFront.x,
+        tileCenterInFront.y,
+        TileTagName.Crate,
+      );
+      if (isCrateMimicInFront || isCrateInFront) {
+        if (isCrateMimicInFront) {
+          room.player.won = true;
+        } else if (room.countTilesWithTag(TileTagName.Crate) > 2) {
+          room.removeTile(tileCenterInFront.x, tileCenterInFront.y);
+        }
+        this.isCarrying = true;
+        this.path = [];
+        this.target = null;
+        this.pause = 60;
+        return;
+      }
+    }
+
     while (
       this.path.length &&
       Math.hypot(this.path[0].x - this.x, this.path[0].y - this.y) < 1
@@ -130,22 +160,11 @@ export class Forklift extends Enemy {
     }
 
     if (this.target) {
-      const { x, y } = this.target;
       this.target = null;
       if (this.isCarrying) {
         this.isCarrying = false;
-      } else if (isCrateMimicAt(room, x, y)) {
-        room.player.won = true;
-        this.isCarrying = true;
-      } else if (room.hasTag(x, y, TileTagName.Crate)) {
-        if (room.countTilesWithTag(TileTagName.Crate) > 2) {
-          room.removeTile(x, y);
-        }
-        this.isCarrying = true;
-      } else {
-        return;
+        this.pause = 60;
       }
-      this.pause = 60;
       return;
     }
 
