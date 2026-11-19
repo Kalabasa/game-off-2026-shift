@@ -75,11 +75,27 @@ export class Projectile {
 
     const nx = this.x + this.dx;
     const ny = this.y + this.dy;
-    if (!room.isWalkable(nx, ny) && !room.hasTag(nx, ny, TileTagName.Table)) {
+    const isHittingEnemy =
+      this.isEgg &&
+      room.enemies.some(
+        (enemy) =>
+          Math.abs(nx - enemy.x) < enemy.width / 2 &&
+          Math.abs(ny - enemy.y) < enemy.height / 2,
+      );
+    if (
+      isHittingEnemy ||
+      (!room.isWalkable(nx, ny) && !room.hasTag(nx, ny, TileTagName.Table))
+    ) {
       if (this.isEgg) {
-        if (room.field.getExposureAt(this.x, this.y) > 0) {
+        if (isHittingEnemy || room.field.getExposureAt(this.x, this.y) > 0) {
           let { x, y } = this;
-          while (x >= 0 && y >= 0 && x < pxWid && y < pxHei && !room.isWall(x, y)) {
+          while (
+            x >= 0 &&
+            y >= 0 &&
+            x < pxWid &&
+            y < pxHei &&
+            (room.isWalkable(x, y) || room.hasTag(x, y, TileTagName.Table))
+          ) {
             room.field.add(x, y, 0.05);
             x -= Math.sign(this.dx) * room.field.cellSize;
             y -= Math.sign(this.dy) * room.field.cellSize;
