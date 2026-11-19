@@ -645,18 +645,21 @@ function forEachVisibleCellCenter(
   callback: (cellCenter: { x: number; y: number }) => void,
 ) {
   const cellSize = room.field.cellSize;
+  const isTransparentCell = (cx: number, cy: number) =>
+    room.isTransparent((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
   const mrpas = new Mrpas(
     room.level.pxWid / cellSize,
     room.level.pxHei / cellSize,
-    (cx, cy) =>
-      room.isTransparent((cx + 0.5) * cellSize, (cy + 0.5) * cellSize),
+    isTransparentCell,
   );
   mrpas.compute(
-    Math.floor(x / cellSize - 0.5),
-    Math.floor(y / cellSize - 0.5),
+    Math.floor(x / cellSize),
+    Math.floor(y / cellSize),
     (VIEW_TILE_RADIUS * room.tileSize) / cellSize,
-    (cx, cy) =>
-      callback({ x: (cx + 0.5) * cellSize, y: (cy + 0.5) * cellSize }),
+    (cx, cy) => {
+      if (!isTransparentCell(cx, cy)) return;
+      callback({ x: (cx + 0.5) * cellSize, y: (cy + 0.5) * cellSize });
+    },
   );
 }
 
