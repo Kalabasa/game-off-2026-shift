@@ -187,11 +187,25 @@ export class Guard extends Enemy {
         awayY = lastDetected.y - this.y;
       }
       const awayDist = Math.hypot(awayX, awayY);
-      const x = lastDetected.x + (awayX / awayDist) * room.tileSize * 0.65;
-      const y = lastDetected.y + (awayY / awayDist) * room.tileSize * 0.65;
-      this.shoot(room, x, y, false);
-      room.particles.addSparks(x, y);
-      CLATTER_SOUND.play();
+      const missX = lastDetected.x + (awayX / awayDist) * room.tileSize * 0.65;
+      const missY = lastDetected.y + (awayY / awayDist) * room.tileSize * 0.65;
+      const missDist = Math.hypot(missX - this.x, missY - this.y);
+      if (missDist) {
+        const stepX = (missX - this.x) / missDist;
+        const stepY = (missY - this.y) / missDist;
+        let x = this.x;
+        let y = this.y;
+        while (
+          room.getTileIndex(x + stepX, y + stepY) != null &&
+          !room.isWall(x + stepX, y + stepY)
+        ) {
+          x += stepX;
+          y += stepY;
+        }
+        this.shoot(room, x, y, false);
+        room.particles.addSparks(x, y);
+        CLATTER_SOUND.play();
+      }
     }
     this.aimTime = 0;
 
