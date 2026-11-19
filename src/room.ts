@@ -8,16 +8,16 @@ import {
   type Renderer,
 } from "pixi.js";
 import {
-  EnemyFieldName,
   EntityName,
   Facing,
   ForkliftFieldName,
+  GuardFieldName,
   LayerName,
   LayoutValue,
   TileTagName,
 } from "./constants";
-import { Enemy } from "./enemy";
 import { Forklift } from "./forklift";
+import { Guard } from "./guard";
 import { getTilesetTexture, project } from "./ldtk";
 import { smoothenPath } from "./path";
 import type { LayerInstance, Level, TilesetDefinition } from "./LdtkJson";
@@ -133,7 +133,7 @@ export function findLauncherFiringTileId(launcherTileId: number): number {
 export class Room {
   readonly view = new Container();
   readonly tileSize: number;
-  readonly enemies: Enemy[] = [];
+  readonly enemies: Guard[] = [];
   private readonly forklifts: Forklift[] = [];
   readonly projectiles: Projectile[] = [];
   private readonly darts: Dart[] = [];
@@ -215,18 +215,18 @@ export class Room {
           );
           continue;
         }
-        if (e.__identifier !== EntityName.Enemy) continue;
+        if (e.__identifier !== EntityName.Guard) continue;
         const center = { x: e.px[0], y: e.px[1] };
 
         const patrol = (
           e.fieldInstances.find(
-            (f) => f.__identifier === EnemyFieldName.Patrol,
+            (f) => f.__identifier === GuardFieldName.Patrol,
           )!.__value as { cx: number; cy: number }[]
         ).map(({ cx: tx, cy: ty }) => this.getCenterByTile(tx, ty));
 
         let facing = (
           e.fieldInstances.find(
-            (f) => f.__identifier === EnemyFieldName.Facing,
+            (f) => f.__identifier === GuardFieldName.Facing,
           )!.__value as { cx: number; cy: number }[]
         ).map(({ cx: tx, cy: ty }) => this.getCenterByTile(tx, ty));
 
@@ -239,7 +239,7 @@ export class Room {
         }
 
         this.enemies.push(
-          new Enemy(
+          new Guard(
             center.x,
             center.y,
             e.width,
@@ -444,6 +444,10 @@ export class Room {
     for (const dart of this.darts) {
       if (dart.isAttached) dart.view.destroy();
     }
+  }
+
+  getGuards() {
+    return this.enemies.filter((enemy) => enemy instanceof Guard);
   }
 
   getTileCenter(x: number, y: number) {

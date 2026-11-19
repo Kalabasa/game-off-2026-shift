@@ -9,7 +9,7 @@ import {
 import { BLACK } from "./colors";
 import { EntityName, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
-import { AlertState } from "./enemy";
+import { AlertState } from "./guard";
 import { Hud } from "./hud";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
@@ -118,7 +118,7 @@ function checkExit() {
     return;
   }
 
-  if (room.enemies.some((enemy) => enemy.getAlertState() >= AlertState.Alert)) {
+  if (room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)) {
     blackFrames = 72;
   }
 

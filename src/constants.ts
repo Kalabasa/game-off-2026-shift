@@ -6,8 +6,8 @@ export enum Facing {
 }
 
 export enum EntityName {
-  Enemy = "Enemy",
   Forklift = "Forklift",
+  Guard = "Guard",
   Player = "Player",
   TestPlayer = "TestPlayer",
 }
@@ -56,13 +56,13 @@ export enum TileTagName {
   BrokenGlass = "BrokenGlass",
 }
 
-export enum EnemyFieldName {
-  Facing = "facing",
-  Patrol = "patrol",
-}
-
 export enum ForkliftFieldName {
   Dropoff = "dropoff",
+}
+
+export enum GuardFieldName {
+  Facing = "facing",
+  Patrol = "patrol",
 }
 
 export enum PlayerFieldName {

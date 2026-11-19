@@ -1,5 +1,5 @@
 import { Color, Graphics } from "pixi.js";
-import { AlertState, ICONS_SHEET, MIN_TARGET_P } from "./enemy";
+import { AlertState, ICONS_SHEET, MIN_TARGET_P } from "./guard";
 import type { Room } from "./room";
 
 const GHOST_ALERT_ICON = ICONS_SHEET.textures["ghost-alert-0"];
@@ -26,9 +26,9 @@ export class Ghosts {
       return;
     }
 
-    const ghosts = room.enemies.flatMap((enemy) => {
-      const alertState = enemy.getAlertState();
-      const anchor = enemy.getTargetAnchor();
+    const ghosts = room.getGuards().flatMap((guard) => {
+      const alertState = guard.getAlertState();
+      const anchor = guard.getTargetAnchor();
       return anchor && alertState !== AlertState.Idle
         ? [{ alertState, anchor }]
         : [];

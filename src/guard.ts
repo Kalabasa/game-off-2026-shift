@@ -11,8 +11,8 @@ import { RED } from "./colors";
 import { Sound } from "@pixi/sound";
 import { Walker } from "./walker";
 import { Dart } from "./dart";
-import enemySheetData from "../assets/generated/enemy.json";
-import enemySheetUrl from "../assets/generated/enemy.png?url";
+import guardSheetData from "../assets/generated/guard.json";
+import guardSheetUrl from "../assets/generated/guard.png?url";
 import iconsSheetData from "../assets/generated/icons.json";
 import iconsSheetUrl from "../assets/generated/icons.png?url";
 import gunshotUrl from "../assets/gunshot.wav?url";
@@ -36,7 +36,7 @@ const AIM_TIME = 60;
 const BEEP_INTERVAL = 6;
 const BEEP_MAX_PITCH_OFFSET = 2;
 
-const ENEMY_SHEET = await loadSpritesheet(enemySheetUrl, enemySheetData);
+const GUARD_SHEET = await loadSpritesheet(guardSheetUrl, guardSheetData);
 export const ICONS_SHEET = await loadSpritesheet(iconsSheetUrl, iconsSheetData);
 
 const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
@@ -101,11 +101,11 @@ const ALERT_BEHAVIORS: Record<
   },
 };
 
-export class Enemy extends Walker {
+export class Guard extends Walker {
   protected readonly dampenFactor = 0.8;
   protected readonly moveFactor = 0.1;
   readonly view = new Sprite({
-    texture: ENEMY_SHEET.textures["idle-south-0"],
+    texture: GUARD_SHEET.textures["idle-south-0"],
     anchor: { x: 0.5, y: 0.67 },
   });
   readonly aimLineView = new Graphics();
@@ -249,7 +249,7 @@ export class Enemy extends Walker {
     const walkMs =
       ((this.walkDistance / ALERT_BEHAVIORS[AlertState.Sus].speed) * 1000) / 60;
     const { frame: walkFrame, progress: walkFrameProgress } = findLoopedFrameAt(
-      getTagFrames(ENEMY_SHEET, `walk-${direction}`),
+      getTagFrames(GUARD_SHEET, `walk-${direction}`),
       walkMs,
     );
 
@@ -263,11 +263,11 @@ export class Enemy extends Walker {
     );
 
     if (this.isAiming) {
-      this.view.texture = ENEMY_SHEET.textures[`aim-${direction}-0`];
+      this.view.texture = GUARD_SHEET.textures[`aim-${direction}-0`];
     } else {
       this.view.texture = this.isWalking
         ? walkFrame.texture
-        : ENEMY_SHEET.textures[`idle-${direction}-0`];
+        : GUARD_SHEET.textures[`idle-${direction}-0`];
     }
     const isWestward = isAngleWestward(spriteAngle);
     this.view.scale.x = isWestward ? -1 : 1;
@@ -384,7 +384,7 @@ export class Enemy extends Walker {
         room,
         0,
         (p) => p,
-        (x, y) => !this.isVisibleFromCloserEnemyTargets(room, x, y),
+        (x, y) => !this.isVisibleFromCloserGuardTargets(room, x, y),
       );
       this.target =
         cellCenter && createTarget(room, cellCenter.x, cellCenter.y);
@@ -404,7 +404,7 @@ export class Enemy extends Walker {
       room.field.getProbabilityAt(target.x, target.y) * 1.1,
       (p, x, y) => p,
       (x, y) =>
-        isReachable(x, y) && !this.isVisibleFromCloserEnemyTargets(room, x, y),
+        isReachable(x, y) && !this.isVisibleFromCloserGuardTargets(room, x, y),
     );
     if (!betterTarget) return;
 
@@ -414,18 +414,19 @@ export class Enemy extends Walker {
     this.path = null;
   }
 
-  private isVisibleFromCloserEnemyTargets(
+  private isVisibleFromCloserGuardTargets(
     room: Room,
     x: number,
     y: number,
   ): boolean {
     const key = `${x},${y}`;
     const dist = Math.hypot(x - this.x, y - this.y);
-    const index = room.enemies.indexOf(this);
-    return room.enemies.some((enemy, enemyIndex) => {
-      if (!enemy.target?.visibleCellCenters.has(key)) return false;
-      const enemyDist = Math.hypot(x - enemy.x, y - enemy.y);
-      return enemyDist < dist || (enemyDist === dist && enemyIndex < index);
+    const guards = room.getGuards();
+    const index = guards.indexOf(this);
+    return guards.some((guard, guardIndex) => {
+      if (!guard.target?.visibleCellCenters.has(key)) return false;
+      const guardDist = Math.hypot(x - guard.x, y - guard.y);
+      return guardDist < dist || (guardDist === dist && guardIndex < index);
     });
   }
 

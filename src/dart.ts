@@ -16,14 +16,14 @@ export class Dart {
   constructor(
     x: number,
     y: number,
-    enemyX: number,
-    enemyY: number,
+    guardX: number,
+    guardY: number,
     readonly isAttached: boolean,
   ) {
-    this.view.scale.x = enemyX > x ? -1 : 1;
+    this.view.scale.x = guardX > x ? -1 : 1;
     if (isAttached) {
       this.view.anchor.set(6 / 8);
-      this.view.scale.y = enemyY > y ? -1 : 1;
+      this.view.scale.y = guardY > y ? -1 : 1;
     } else {
       this.view.anchor.set(0.5, 7 / 8);
       this.view.position.set(Math.round(x), Math.round(y));

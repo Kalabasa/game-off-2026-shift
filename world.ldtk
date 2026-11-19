@@ -561,7 +561,7 @@
 			]
 		},
 		{
-			"identifier": "Enemy",
+			"identifier": "Guard",
 			"uid": 5,
 			"tags": [],
 			"exportToToc": false,
@@ -935,9 +935,9 @@
 		{
 			"__cWid": 1,
 			"__cHei": 15,
-			"identifier": "Enemy",
+			"identifier": "Guard",
 			"uid": 76,
-			"relPath": "assets/generated/enemy.png",
+			"relPath": "assets/generated/guard.png",
 			"embedAtlas": null,
 			"pxWid": 16,
 			"pxHei": 240,
@@ -1792,7 +1792,7 @@
 			]
 		},
 		{
-			"identifier": "Mimic_static_enemy",
+			"identifier": "Mimic_static_guard",
 			"iid": "699a4d60-bde0-11f1-a004-b3cacebfe2f9",
 			"uid": 56,
 			"worldX": 2240,
@@ -1837,7 +1837,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [12,5],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -2215,7 +2215,7 @@
 			]
 		},
 		{
-			"identifier": "Static_mimic_moving_enemy",
+			"identifier": "Static_mimic_moving_guard",
 			"iid": "dc248f80-bde0-11f1-a004-875002f85e52",
 			"uid": 57,
 			"worldX": 2240,
@@ -2260,7 +2260,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [2,3],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -2653,7 +2653,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [12,1],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -3069,7 +3069,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [9,6],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -3465,7 +3465,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [4,4],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -3493,7 +3493,7 @@
 							"__worldY": 72
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [14,10],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -3904,7 +3904,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [8,6],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -3926,7 +3926,7 @@
 							"__worldY": 104
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [11,1],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -4340,7 +4340,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [7,2],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -4365,7 +4365,7 @@
 							"__worldY": 232
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [17,7],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -4776,7 +4776,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [11,8],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -5879,7 +5879,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [9,6],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -6247,7 +6247,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [13,6],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -6269,7 +6269,7 @@
 							"__worldY": 296
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [11,6],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -6291,7 +6291,7 @@
 							"__worldY": 296
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [2,4],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -6313,7 +6313,7 @@
 							"__worldY": 264
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [16,4],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -6726,7 +6726,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [10,4],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -6748,7 +6748,7 @@
 							"__worldY": 456
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [12,3],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -6770,7 +6770,7 @@
 							"__worldY": 440
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [16,5],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -7155,7 +7155,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [6,1],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -7532,7 +7532,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [15,9],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -7941,7 +7941,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [6,3],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -8325,7 +8325,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [5,6],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -8365,7 +8365,7 @@
 							"__worldY": 296
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [16,6],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -8753,7 +8753,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [15,6],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -10158,7 +10158,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [9,10],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -10189,7 +10189,7 @@
 							"__worldY": 168
 						},
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [17,10],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
@@ -10993,7 +10993,7 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Enemy",
+							"__identifier": "Guard",
 							"__grid": [15,2],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
