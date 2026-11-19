@@ -311,11 +311,14 @@ export class Player extends Walker {
   }
 
   private startEating(room: Room) {
-    const tileCenter = room.getTileCenterInFront(
-      this.x,
-      this.y,
-      getNearestFacing(this.faceAngle),
-    );
+    let tileCenter = room.getTileCenter(this.x, this.y);
+    if (!room.isMimicTarget(tileCenter.x, tileCenter.y)) {
+      tileCenter = room.getTileCenterInFront(
+        this.x,
+        this.y,
+        getNearestFacing(this.faceAngle),
+      );
+    }
     if (!room.isMimicTarget(tileCenter.x, tileCenter.y)) return;
     this.eating = { startX: this.x, startY: this.y, tileCenter, frames: 0 };
   }
