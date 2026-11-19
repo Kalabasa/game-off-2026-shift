@@ -74,7 +74,6 @@ export class Player extends Walker {
   );
   private mimicTarget: number | undefined;
   private cooldown = 0;
-  private lastMovedFacing = Facing.East;
   private faceAngle = Math.PI / 2;
   private isWalking = false;
   private walkDistance = 0;
@@ -115,11 +114,14 @@ export class Player extends Walker {
     if (this.cooldown > 0) this.cooldown--;
 
     const facingPressed = Input.getFacingJustPressed();
+    const d = Input.getDirection();
     const isTurned =
-      facingPressed != null && facingPressed !== this.lastMovedFacing;
-    if (facingPressed != null) this.lastMovedFacing = facingPressed;
+      (d.x !== 0 || d.y !== 0) &&
+      getNearestFacing(Math.atan2(d.y, d.x)) !==
+        getNearestFacing(this.faceAngle);
 
     if (this.eating && (!Input.Eat.isPressed || isTurned)) this.stopEating();
+    if (!this.eating && (d.x || d.y)) this.faceAngle = Math.atan2(d.y, d.x);
     if (
       (Input.Eat.isJustPressed || (isTurned && Input.Eat.isPressed)) &&
       !this.isMimicking()
@@ -131,31 +133,28 @@ export class Player extends Walker {
       return;
     }
 
+    const facing = getNearestFacing(this.faceAngle);
     if (Input.Mimic.isJustPressed) {
       this.toggleMimic(room);
-    } else if (facingPressed != null && this.mimicTarget != null) {
-      this.mimicTarget = findTileIdWithFacing(
-        this.mimicTarget,
-        this.lastMovedFacing,
-      );
+    } else if (this.mimicTarget != null) {
+      if (isTurned) {
+        this.mimicTarget = findTileIdWithFacing(this.mimicTarget, facing);
+      }
       if (
+        facingPressed != null &&
         hasTileTag(this.mimicTarget, TileTagName.Launcher) &&
         this.cooldown === 0
       ) {
-        room.addProjectile(
-          new Projectile(this.x, this.y, this.lastMovedFacing, true),
-        );
+        room.addProjectile(new Projectile(this.x, this.y, facing, true));
         this.cooldown = LAUNCHER_FIRE_INTERVAL;
       }
     }
 
     if (this.mimicTarget != null && !canMove(this.mimicTarget)) return;
-    const d = Input.getDirection();
     const speed = this.mimicTarget == null ? PLAYER_SPEED : PLAYER_SPEED / 2;
     this.move(d.x * speed, d.y * speed);
 
     if (!d.x && !d.y) return;
-    this.faceAngle = Math.atan2(d.y, d.x);
     this.isWalking = true;
     this.walkDistance += speed;
   }
@@ -221,7 +220,7 @@ export class Player extends Walker {
 
   getMimicFacing() {
     const isFlippedEast =
-      this.lastMovedFacing === Facing.West &&
+      getNearestFacing(this.faceAngle) === Facing.West &&
       hasTileTag(this.mimicTarget!, TileTagName.Facing + Facing[Facing.East]);
     return isFlippedEast ? Facing.West : getTileFacing(this.mimicTarget!);
   }
@@ -273,8 +272,13 @@ export class Player extends Walker {
       this.mimicGraphics.startReverseMorph();
     } else if (this.mimicMemory.some((t) => t != null)) {
       this.mimicGraphics.startTransform();
-      this.hud.openTransformMenu(this.x, this.y, this.mimicMemory, (slot) =>
-        this.startMimic(room, slot),
+      this.hud.openTransformMenu(
+        room,
+        this.x,
+        this.y,
+        getNearestFacing(this.faceAngle),
+        this.mimicMemory,
+        (slot) => this.startMimic(room, slot),
       );
     }
   }
@@ -282,7 +286,7 @@ export class Player extends Walker {
   private startMimic(room: Room, slot: number) {
     this.mimicTarget = findTileIdWithFacing(
       this.mimicMemory[slot]!,
-      this.lastMovedFacing,
+      getNearestFacing(this.faceAngle),
     );
     this.mimicGraphics.startMorph();
 
@@ -295,7 +299,7 @@ export class Player extends Walker {
     const tileCenter = room.getTileCenterInFront(
       this.x,
       this.y,
-      this.lastMovedFacing,
+      getNearestFacing(this.faceAngle),
     );
     if (!room.isMimicTarget(tileCenter.x, tileCenter.y)) return;
     this.eating = { startX: this.x, startY: this.y, tileCenter, frames: 0 };
@@ -335,8 +339,10 @@ export class Player extends Walker {
     const emptySlot = this.hud.selectEmptySlot(this.mimicMemory);
     if (emptySlot == null) {
       this.hud.openReplaceMenu(
+        room,
         this.x,
         this.y,
+        getNearestFacing(this.faceAngle),
         this.mimicMemory,
         (slot) => (this.mimicMemory[slot] = mimicTarget),
       );
@@ -349,4 +355,11 @@ export class Player extends Walker {
     this.mimicTarget = undefined;
     this.mimicGraphics.stopMorph();
   }
+}
+
+function getNearestFacing(angle: number): Facing {
+  const x = Math.cos(angle);
+  const y = Math.sin(angle);
+  if (Math.abs(x) >= Math.abs(y)) return x > 0 ? Facing.East : Facing.West;
+  return y > 0 ? Facing.South : Facing.North;
 }

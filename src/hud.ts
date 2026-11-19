@@ -1,9 +1,16 @@
 import { Container, Graphics, Sprite } from "pixi.js";
 import { WHITE } from "./colors";
+import { Facing, TileTagName } from "./constants";
 import { Input } from "./input";
-import { getTileTexture } from "./room";
+import {
+  findTileIdWithFacing,
+  getTileTexture,
+  hasTileTag,
+  Room,
+} from "./room";
 
 type Menu = {
+  facing: Facing;
   mimicMemory: readonly (number | undefined)[];
   isReplaceMenu: boolean;
   onSelect: (slot: number) => void;
@@ -25,21 +32,35 @@ export class Hud {
   }
 
   openTransformMenu(
+    room: Room,
     x: number,
     y: number,
+    facing: Facing,
     mimicMemory: readonly (number | undefined)[],
     onSelect: (slot: number) => void,
   ) {
-    this.openMenu(x, y, { mimicMemory, isReplaceMenu: false, onSelect });
+    this.openMenu(room, x, y, {
+      facing,
+      mimicMemory,
+      isReplaceMenu: false,
+      onSelect,
+    });
   }
 
   openReplaceMenu(
+    room: Room,
     x: number,
     y: number,
+    facing: Facing,
     mimicMemory: readonly (number | undefined)[],
     onSelect: (slot: number) => void,
   ) {
-    this.openMenu(x, y, { mimicMemory, isReplaceMenu: true, onSelect });
+    this.openMenu(room, x, y, {
+      facing,
+      mimicMemory,
+      isReplaceMenu: true,
+      onSelect,
+    });
   }
 
   isMenuOpen() {
@@ -76,11 +97,18 @@ export class Hud {
     this.view.visible = this.isMenuOpen();
     if (!this.view.visible) return;
 
-    const mimicTargets = this.menu!.mimicMemory;
+    const { facing, mimicMemory: mimicTargets } = this.menu!;
     this.slotSprites.forEach((sprite, i) => {
       const mimicTarget = mimicTargets[i];
       sprite.visible = mimicTarget != null;
-      if (mimicTarget != null) sprite.texture = getTileTexture(mimicTarget);
+      if (mimicTarget != null) {
+        const tileId = findTileIdWithFacing(mimicTarget, facing);
+        sprite.texture = getTileTexture(tileId);
+        const isFlippedEast =
+          facing === Facing.West &&
+          hasTileTag(tileId, TileTagName.Facing + Facing[Facing.East]);
+        sprite.scale.x = isFlippedEast ? -1 : 1;
+      }
       const angle = (i * Math.PI) / 4;
       sprite.position.set(
         Math.round(Math.cos(angle) * 24),
@@ -96,8 +124,12 @@ export class Hud {
       .stroke(WHITE);
   }
 
-  private openMenu(x: number, y: number, menu: Menu) {
-    this.view.position.set(Math.round(x), Math.round(y));
+  private openMenu(room: Room, x: number, y: number, menu: Menu) {
+    const { pxWid, pxHei } = room.level;
+    this.view.position.set(
+      Math.round(Math.min(Math.max(x, 33), pxWid - 33)),
+      Math.round(Math.min(Math.max(y, 33), pxHei - 33)),
+    );
     this.menu = menu;
     this.cursor.x = 0;
     this.cursor.y = 0;
