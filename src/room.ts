@@ -157,7 +157,7 @@ export class Room {
   private readonly furnitureSprites: Sprite[];
   private readonly tunnelLengths: { sprites: Sprite[]; revealedFrames: number | null }[] = [];
   private readonly tunnelLowerHalfSprites: Sprite[] = [];
-  private readonly stairAndHoleSprites: Sprite[];
+  private readonly drawnUnderObjectsSprites: Sprite[];
 
   constructor(
     readonly level: Level,
@@ -241,11 +241,8 @@ export class Room {
       this.furnitureSprites.filter((sprite) => this.hasTag(sprite.x, sprite.y, TileTagName.Launcher)),
     );
 
-    this.stairAndHoleSprites = this.furnitureSprites.filter(
-      (sprite) =>
-        this.hasTag(sprite.x, sprite.y, TileTagName.StairUp) ||
-        this.hasTag(sprite.x, sprite.y, TileTagName.StairDown) ||
-        this.hasTag(sprite.x, sprite.y, TileTagName.HoleDown),
+    this.drawnUnderObjectsSprites = this.furnitureSprites.filter((sprite) =>
+      this.hasTag(sprite.x, sprite.y, TileTagName.DrawnUnderObjects),
     );
 
     const tunnelSprites = this.furnitureSprites.filter((sprite) => this.isTunnel(sprite.x, sprite.y));
@@ -345,13 +342,10 @@ export class Room {
     for (const sprite of this.spriteView.children) sprite.zIndex = sprite.y;
 
     for (const sprite of this.tunnelLowerHalfSprites) sprite.zIndex = -Infinity;
-    for (const sprite of this.stairAndHoleSprites) sprite.zIndex = -Infinity;
+    for (const sprite of this.drawnUnderObjectsSprites) sprite.zIndex = -Infinity;
     for (const { sprites, revealedFrames } of this.tunnelLengths) {
       const progress = Math.min((revealedFrames ?? 0) / 60, 1);
-      for (const sprite of sprites) {
-        sprite.alpha = Math.floor(progress * 3) / 3;
-        sprite.zIndex = -Infinity;
-      }
+      for (const sprite of sprites) sprite.alpha = Math.floor(progress * 3) / 3;
     }
   }
 
