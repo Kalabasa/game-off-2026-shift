@@ -224,7 +224,7 @@ export class PotentialField {
     const next = this.cells[cy + cellDy]?.[cx + cellDx];
     if (!next) return !(cellDx && cellDy);
     if (!next.walkable || next.exposure !== 0) return false;
-    if (next.isTripwire && !this.cells[cy][cx].isTripwire) return false;
+    if (next.isTripwire) return false;
     if (!cellDx || !cellDy) return true;
     return this.cells[cy][cx + cellDx].walkable && this.cells[cy + cellDy][cx].walkable;
   }

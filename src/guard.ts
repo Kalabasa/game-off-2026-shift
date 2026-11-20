@@ -87,7 +87,7 @@ const ALERT_BEHAVIORS: Record<
     stopTileRange: 12,
     stopPause: 0,
     turnPause: 60,
-    enterPause: 30,
+    enterPause: 60,
     turnRate: 0.003,
   },
   [AlertState.Alert]: {
@@ -113,7 +113,7 @@ export class Guard extends Enemy {
   private target: Target | null = null;
   private path: { x: number; y: number }[] | null = null;
   private pause = 0;
-  private isEnterPause = false;
+  private pauseType: "enterPause" | "stopPause" | "turnPause" | null = null;
   private faceVelocity = 0;
   private isWalking = false;
   private walkDistance = 0;
@@ -163,7 +163,7 @@ export class Guard extends Enemy {
       if (this.alertState === AlertState.Idle) {
         const faceTarget = this.facing.at(-1);
         if (faceTarget) this.turnTo(faceTarget.x, faceTarget.y);
-      } else if (this.isEnterPause) {
+      } else if (this.pauseType === "enterPause") {
         if (this.target) this.turnTo(this.target.x, this.target.y);
       }
       return;
@@ -318,7 +318,7 @@ export class Guard extends Enemy {
           this.y,
           this.target.x,
           this.target.y,
-          (x, y) => this.getExtraCostBehind(room, x, y),
+          (x, y) => this.calcBehindCost(room, x, y),
         )
       : null;
   }
@@ -378,11 +378,8 @@ export class Guard extends Enemy {
     if (this.alertState === AlertState.Idle) {
       this.target = createTarget(room, this.patrol[0].x, this.patrol[0].y);
     } else {
-      const cellCenter = findHighestScoringCell(
-        room,
-        0,
-        (p, x, y) => this.getCellScore(room, p, x, y),
-        (x, y) => !this.isVisibleFromCloserGuardTargets(room, x, y),
+      const cellCenter = findHighestScoringCell(room, 0, (p, x, y) =>
+        this.getCellScore(room, p, x, y),
       );
       this.target =
         cellCenter && createTarget(room, cellCenter.x, cellCenter.y);
@@ -401,8 +398,7 @@ export class Guard extends Enemy {
       room,
       room.field.getProbabilityAt(target.x, target.y) * 1e2,
       (p, x, y) => this.getCellScore(room, p, x, y),
-      (x, y) =>
-        isReachable(x, y) && !this.isVisibleFromCloserGuardTargets(room, x, y),
+      (x, y) => isReachable(x, y),
     );
     if (!betterTarget) return;
 
@@ -413,23 +409,33 @@ export class Guard extends Enemy {
   }
 
   private getCellScore(room: Room, p: number, x: number, y: number): number {
-    return p / (1 + this.getExtraCostBehind(room, x, y) * 4);
+    const behindCost = this.calcBehindCost(room, x, y);
+    const closerGuardCost = this.calcCloserGuardCost(room, x, y);
+    return p / (1 + behindCost + closerGuardCost);
   }
 
-  private isVisibleFromCloserGuardTargets(
-    room: Room,
-    x: number,
-    y: number,
-  ): boolean {
+  private calcBehindCost(room: Room, y: number, x: number) {
+    const angle = Math.atan2(y - this.y, x - this.x);
+    const behindCost =
+      Math.abs(deltaAngle(this.faceAngle, angle)) <= Math.PI / 2
+        ? 0
+        : 4 *
+          Math.max(0, 6 - Math.hypot(x - this.x, y - this.y) / room.tileSize);
+    return behindCost;
+  }
+
+  private calcCloserGuardCost(room: Room, x: number, y: number): number {
+    return 0;
     const key = `${x},${y}`;
     const dist = Math.hypot(x - this.x, y - this.y);
     const guards = room.getGuards();
     const index = guards.indexOf(this);
-    return guards.some((guard, guardIndex) => {
+    const hasCloserGuard = guards.some((guard, guardIndex) => {
       if (!guard.target?.visibleCellCenters.has(key)) return false;
       const guardDist = Math.hypot(x - guard.x, y - guard.y);
       return guardDist < dist || (guardDist === dist && guardIndex < index);
     });
+    return hasCloserGuard ? 8 : 0;
   }
 
   private followTarget(room: Room, target: Target) {
@@ -438,7 +444,7 @@ export class Guard extends Enemy {
     const isTargetStale =
       room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P;
 
-    if (this.alertState !== AlertState.Idle && !isTargetStale) {
+    if (this.alertState !== AlertState.Idle) {
       this.retarget(room, target);
     }
 
@@ -448,7 +454,7 @@ export class Guard extends Enemy {
       this.y,
       target.x,
       target.y,
-      (x, y) => this.getExtraCostBehind(room, x, y),
+      (x, y) => this.calcBehindCost(room, x, y),
     );
 
     const isInStopRange =
@@ -510,16 +516,10 @@ export class Guard extends Enemy {
     }
   }
 
-  private startPause(pauseName: "enterPause" | "stopPause" | "turnPause") {
-    this.pause = ALERT_BEHAVIORS[this.alertState][pauseName];
-    this.isEnterPause = pauseName === "enterPause";
-  }
-
-  // avoid surprise turnaround
-  private getExtraCostBehind(room: Room, x: number, y: number): number {
-    const angle = Math.atan2(y - this.y, x - this.x);
-    if (Math.abs(deltaAngle(this.faceAngle, angle)) <= Math.PI / 2) return 0;
-    return Math.max(0, 6 - Math.hypot(x - this.x, y - this.y) / room.tileSize);
+  private startPause(pauseType: "enterPause" | "stopPause" | "turnPause") {
+    if (this.pauseType === "enterPause" && pauseType === "turnPause") return;
+    this.pause = ALERT_BEHAVIORS[this.alertState][pauseType];
+    this.pauseType = pauseType;
   }
 
   private turnTo(x: number, y: number) {

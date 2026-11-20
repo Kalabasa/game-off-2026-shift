@@ -6,7 +6,6 @@ import { hasTileTag, type Room } from "./room";
 
 export class Tripwires {
   private disabled = new Set<Container>();
-  private active = false;
 
   constructor(private readonly sprites: Container[]) {}
 
@@ -14,8 +13,7 @@ export class Tripwires {
     this.disabled = findDisabledTripwires(room, player);
     const sprite = room.findFurnitureSprite(player.x, player.y);
     const active = !!sprite && room.isTripwire(player.x, player.y) && !this.disabled.has(sprite);
-    if (active && !this.active) room.field.collapse(player.x, player.y);
-    this.active = active;
+    if (active) room.field.collapse(player.x, player.y);
   }
 
   render() {
