@@ -90,6 +90,8 @@ export class Player extends Walker {
         frames: number;
       }
     | undefined;
+  private eatableTile:
+    { tileCenter: { x: number; y: number }; frames: number } | undefined;
 
   update(room: Room) {
     if (this.won) return;
@@ -121,6 +123,7 @@ export class Player extends Walker {
     if (!this.alive) {
       this.deadFrames++;
       this.eating = undefined;
+      this.eatableTile = undefined;
       this.stopMimic();
       return;
     }
@@ -141,6 +144,21 @@ export class Player extends Walker {
     if (Input.Eat.isJustPressed && !wasEating && !this.isMimicking()) {
       this.startEating(room);
     }
+
+    const eatableTileCenter =
+      this.eating || this.isMimicking()
+        ? undefined
+        : this.findEatableTileCenter(room);
+    const isSameEatableTile =
+      eatableTileCenter &&
+      this.eatableTile &&
+      eatableTileCenter.x === this.eatableTile.tileCenter.x &&
+      eatableTileCenter.y === this.eatableTile.tileCenter.y;
+    this.eatableTile = eatableTileCenter && {
+      tileCenter: eatableTileCenter,
+      frames: isSameEatableTile ? this.eatableTile!.frames + 1 : 0,
+    };
+
     if (this.eating) {
       this.updateEating(room);
       return;
@@ -243,6 +261,18 @@ export class Player extends Walker {
     return this.mimicTarget != null;
   }
 
+  getEatableTile() {
+    return this.eatableTile;
+  }
+
+  shouldShowEatPrompt(room: Room) {
+    if (!this.eatableTile) return false;
+    const memory = this.mimicMemory.filter((t) => t != null).length;
+    if (this.eatableTile.frames < FPS * memory) return false;
+    const { tileCenter } = this.eatableTile;
+    return !this.isInMemory(room.getTileIdAt(tileCenter.x, tileCenter.y));
+  }
+
   getMimicTarget() {
     return this.mimicTarget;
   }
@@ -308,6 +338,12 @@ export class Player extends Walker {
   }
 
   private startEating(room: Room) {
+    const tileCenter = this.findEatableTileCenter(room);
+    if (!tileCenter) return;
+    this.eating = { startX: this.x, startY: this.y, tileCenter, frames: 0 };
+  }
+
+  private findEatableTileCenter(room: Room) {
     let tileCenter = room.getTileCenter(this.x, this.y);
     if (!room.isMimicTarget(tileCenter.x, tileCenter.y)) {
       tileCenter = room.getTileCenterInFront(
@@ -317,7 +353,7 @@ export class Player extends Walker {
       );
     }
     if (!room.isMimicTarget(tileCenter.x, tileCenter.y)) return;
-    this.eating = { startX: this.x, startY: this.y, tileCenter, frames: 0 };
+    return tileCenter;
   }
 
   private updateEating(room: Room) {
@@ -342,14 +378,8 @@ export class Player extends Walker {
       room.getTileIdAt(tileCenter.x, tileCenter.y),
       room.getFacingAt(tileCenter.x, tileCenter.y),
     );
-    const isInMemory = this.mimicMemory.some(
-      (t) =>
-        t != null &&
-        findTileIdWithFacing(t, Facing.East) ===
-          findTileIdWithFacing(mimicTarget, Facing.East),
-    );
     room.removeTile(tileCenter.x, tileCenter.y);
-    if (isInMemory) return;
+    if (this.isInMemory(mimicTarget)) return;
 
     const emptySlot = this.hud.selectEmptySlot(this.mimicMemory);
     if (emptySlot == null) {
@@ -362,6 +392,15 @@ export class Player extends Walker {
       return;
     }
     this.mimicMemory[emptySlot] = mimicTarget;
+  }
+
+  private isInMemory(mimicTarget: number) {
+    return this.mimicMemory.some(
+      (t) =>
+        t != null &&
+        findTileIdWithFacing(t, Facing.East) ===
+          findTileIdWithFacing(mimicTarget, Facing.East),
+    );
   }
 
   private stopMimic() {

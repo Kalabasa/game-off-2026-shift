@@ -29,7 +29,7 @@ import { Tripwires } from "./tripwire";
 import { Particles } from "./particles";
 import { Ghosts } from "./ghost";
 import { Vision } from "./vision";
-import { ContributingTiles } from "./mimic_overlay";
+import { ContributingTiles, EatableIndicator } from "./mimic_overlay";
 
 const tilesDef = project.defs.layers.find(
   (l) => l.identifier === LayerName.Furniture,
@@ -150,6 +150,7 @@ export class Room {
   private readonly wallView: Container;
   readonly vision: Vision;
   private readonly contributingTiles: ContributingTiles;
+  private readonly eatableIndicator = new EatableIndicator();
   private readonly spriteView = new Container({ sortableChildren: true });
   private readonly furnitureSprites: Sprite[];
   private readonly tunnelLengths: { sprites: Sprite[]; revealedFrames: number | null }[] = [];
@@ -305,6 +306,7 @@ export class Room {
       this.spriteView,
       this.vision.view,
       this.contributingTiles.view,
+      this.eatableIndicator.view,
       ...this.getGuards().map((guard) => guard.aimLineView),
       this.particles.view,
       this.ghosts.view,
@@ -350,6 +352,7 @@ export class Room {
     this.ghosts.render(this);
     this.vision.render(this);
     this.contributingTiles.render(this);
+    this.eatableIndicator.render(this);
     this.tripwires.render();
     this.particles.render();
     for (const dart of this.darts) dart.render();

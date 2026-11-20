@@ -4,11 +4,12 @@ import {
   Filter,
   GlProgram,
   Graphics,
-  type Sprite,
+  Sprite,
   type Texture,
   type TextureSource,
 } from "pixi.js";
 import { PLAYER, WHITE } from "./colors";
+import { ICONS_SHEET } from "./guard";
 import { calcMimicTier, findContributingTileCenters } from "./mimic";
 import type { Room } from "./room";
 import { VISION_MIN_BRIGHTNESS, VISION_SHADOW_COLOR } from "./vision";
@@ -68,25 +69,13 @@ export class ContributingTiles {
         );
         if (isAdded) continue;
 
-        const outlinePixels: { column: number; row: number }[] = [];
-        if (tier === 1) {
-          const sprite = room.findFurnitureSprite(tileCenter.x, tileCenter.y)!;
-          for (let row = -1; row <= tileSize; row++) {
-            for (let column = -1; column <= tileSize; column++) {
-              const isOutlinePixel =
-                !isSpritePixel(sprite, column, row) &&
-                [
-                  [1, 0],
-                  [-1, 0],
-                  [0, 1],
-                  [0, -1],
-                ].some(([columnOffset, rowOffset]) =>
-                  isSpritePixel(sprite, column + columnOffset, row + rowOffset),
-                );
-              if (isOutlinePixel) outlinePixels.push({ column, row });
-            }
-          }
-        }
+        const outlinePixels =
+          tier === 1
+            ? findOutlinePixels(
+                room.findFurnitureSprite(tileCenter.x, tileCenter.y)!,
+                tileSize,
+              )
+            : [];
 
         newHighlights.push({ tileCenter, tier, outlinePixels, frames: 0 });
       }
@@ -177,6 +166,61 @@ export class ContributingTiles {
   }
 }
 
+export class EatableIndicator {
+  readonly view = new Container();
+  private readonly outlineView = new Graphics();
+  private readonly keyPromptView = new Sprite({
+    texture: ICONS_SHEET.textures["eat-0"],
+    anchor: 0.5,
+  });
+
+  constructor() {
+    this.view.addChild(this.outlineView, this.keyPromptView);
+  }
+
+  render(room: Room) {
+    const { player, tileSize } = room;
+    const eatableTile = player.getEatableTile();
+    this.view.visible = !player.won && !!eatableTile;
+    if (!eatableTile) return;
+
+    const { tileCenter, frames } = eatableTile;
+    const left = tileCenter.x - tileSize / 2;
+    const top = tileCenter.y - tileSize / 2;
+    const sprite = room.findFurnitureSprite(tileCenter.x, tileCenter.y)!;
+    this.outlineView.clear();
+    for (const { column, row } of findOutlinePixels(sprite, tileSize)) {
+      this.outlineView.rect(left + column, top + row, 1, 1).fill(PLAYER);
+    }
+
+    this.keyPromptView.visible = player.shouldShowEatPrompt(room);
+    this.keyPromptView.position.set(
+      tileCenter.x,
+      top - (Math.floor(frames / 30) % 2),
+    );
+  }
+}
+
+function findOutlinePixels(sprite: Sprite, tileSize: number) {
+  const outlinePixels: { column: number; row: number }[] = [];
+  for (let row = -1; row <= tileSize; row++) {
+    for (let column = -1; column <= tileSize; column++) {
+      const isOutlinePixel =
+        !isSpritePixel(sprite, column, row) &&
+        [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ].some(([columnOffset, rowOffset]) =>
+          isSpritePixel(sprite, column + columnOffset, row + rowOffset),
+        );
+      if (isOutlinePixel) outlinePixels.push({ column, row });
+    }
+  }
+  return outlinePixels;
+}
+
 function calcBandPosition(
   column: number,
   row: number,
@@ -206,8 +250,7 @@ function isSpritePixel(sprite: Sprite, column: number, row: number) {
 
   const imageX =
     frame.x + (sprite.scale.x < 0 ? frame.width - 1 - column : column);
-  const imageY =
-    frame.y + (sprite.scale.y < 0 ? frame.height - 1 - row : row);
+  const imageY = frame.y + (sprite.scale.y < 0 ? frame.height - 1 - row : row);
   return imageData.data[(imageY * imageData.width + imageX) * 4 + 3] > 0;
 }
 
@@ -266,7 +309,10 @@ class TileHighlightFilter extends Filter {
       resources: {
         tileHighlightUniforms: {
           uMinBrightness: { value: VISION_MIN_BRIGHTNESS, type: "f32" },
-          uHighlightColor: { value: highlightColor.toArray(), type: "vec4<f32>" },
+          uHighlightColor: {
+            value: highlightColor.toArray(),
+            type: "vec4<f32>",
+          },
           uShadowColor: { value: shadowColor.toArray(), type: "vec4<f32>" },
         },
         uVisionMask: visionMask.source,

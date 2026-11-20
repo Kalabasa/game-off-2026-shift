@@ -8741,34 +8741,6 @@
 							],
 							"__worldX": 1416,
 							"__worldY": -296
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [11,4],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "f83ec720-bde0-11f1-896b-0361a4fc942b",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [184,72],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Launcher", "Suit", "Foldable", "Plant" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-								"id": "V_String",
-								"params": ["Launcher"]
-							}, {
-								"id": "V_String",
-								"params": ["Suit"]
-							}, {
-								"id": "V_String",
-								"params": ["Foldable"]
-							}, {
-								"id": "V_String",
-								"params": ["Plant"]
-							} ] }],
-							"__worldX": 1464,
-							"__worldY": -312
 						}
 					]
 				},
@@ -10692,7 +10664,24 @@
 					"seed": 4361116,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": []
+					"entityInstances": [
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [4,4],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "b847e310-e4f0-11f1-896b-171dd8bedffe",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [72,72],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] }],
+							"__worldX": 1992,
+							"__worldY": 264
+						}
+					]
 				},
 				{
 					"__identifier": "Furniture",
