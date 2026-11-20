@@ -192,7 +192,7 @@ export class Guard extends Enemy {
       }
       return;
     }
-    // player lost, missed shot
+    // player was lost, missed shot
     if (this.aimTime > 0 && this.aimTime >= AIM_TIME * 0.5) {
       const lastDetected = this.lastDetectedPlayerPosition!;
       let awayX = lastDetected.x - player.x;
@@ -202,8 +202,8 @@ export class Guard extends Enemy {
         awayY = lastDetected.y - this.y;
       }
       const awayDist = Math.hypot(awayX, awayY);
-      const missX = lastDetected.x + (awayX / awayDist) * room.tileSize * 0.65;
-      const missY = lastDetected.y + (awayY / awayDist) * room.tileSize * 0.65;
+      const missX = lastDetected.x + (awayX / awayDist) * room.tileSize * 0.35;
+      const missY = lastDetected.y + (awayY / awayDist) * room.tileSize * 0.35;
       const missDist = Math.hypot(missX - this.x, missY - this.y);
       if (missDist) {
         const stepX = (missX - this.x) / missDist;
@@ -312,7 +312,13 @@ export class Guard extends Enemy {
 
     this.acquireTarget(room);
     this.path = this.target
-      ? room.pathfinder.findPath(this.x, this.y, this.target.x, this.target.y)
+      ? room.pathfinder.findPath(
+          this.x,
+          this.y,
+          this.target.x,
+          this.target.y,
+          (x, y) => this.getExtraCostBehind(x, y),
+        )
       : null;
   }
 
@@ -433,7 +439,13 @@ export class Guard extends Enemy {
     }
 
     const isNewPath = !this.path;
-    this.path ??= room.pathfinder.findPath(this.x, this.y, target.x, target.y);
+    this.path ??= room.pathfinder.findPath(
+      this.x,
+      this.y,
+      target.x,
+      target.y,
+      (x, y) => this.getExtraCostBehind(x, y),
+    );
 
     const isInStopRange =
       Math.hypot(target.x - this.x, target.y - this.y) <=
@@ -492,6 +504,12 @@ export class Guard extends Enemy {
     ) {
       this.followPath(this.path);
     }
+  }
+
+  // avoid surprise turnaround
+  private getExtraCostBehind(x: number, y: number): number {
+    const angle = Math.atan2(y - this.y, x - this.x);
+    return Math.abs(deltaAngle(this.faceAngle, angle)) > Math.PI / 2 ? 15 : 0;
   }
 
   private turnTo(x: number, y: number) {
