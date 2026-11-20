@@ -113,6 +113,7 @@ export class Guard extends Enemy {
   private target: Target | null = null;
   private path: { x: number; y: number }[] | null = null;
   private pause = 0;
+  private isEnterPause = false;
   private faceVelocity = 0;
   private isWalking = false;
   private walkDistance = 0;
@@ -162,7 +163,7 @@ export class Guard extends Enemy {
       if (this.alertState === AlertState.Idle) {
         const faceTarget = this.facing.at(-1);
         if (faceTarget) this.turnTo(faceTarget.x, faceTarget.y);
-      } else if (this.alertState === AlertState.Sus) {
+      } else if (this.isEnterPause) {
         if (this.target) this.turnTo(this.target.x, this.target.y);
       }
       return;
@@ -294,7 +295,7 @@ export class Guard extends Enemy {
     if (alertState === this.alertState) return;
 
     this.alertState = alertState;
-    this.pause = ALERT_BEHAVIORS[alertState].enterPause;
+    this.startPause("enterPause");
 
     const postTileDist =
       Math.hypot(this.patrol[0].x - this.x, this.patrol[0].y - this.y) /
@@ -317,7 +318,7 @@ export class Guard extends Enemy {
           this.y,
           this.target.x,
           this.target.y,
-          (x, y) => this.getExtraCostBehind(x, y),
+          (x, y) => this.getExtraCostBehind(room, x, y),
         )
       : null;
   }
@@ -380,7 +381,7 @@ export class Guard extends Enemy {
       const cellCenter = findHighestScoringCell(
         room,
         0,
-        (p) => p,
+        (p, x, y) => this.getCellScore(room, p, x, y),
         (x, y) => !this.isVisibleFromCloserGuardTargets(room, x, y),
       );
       this.target =
@@ -399,7 +400,7 @@ export class Guard extends Enemy {
     const betterTarget = findHighestScoringCell(
       room,
       room.field.getProbabilityAt(target.x, target.y) * 1e2,
-      (p, x, y) => p,
+      (p, x, y) => this.getCellScore(room, p, x, y),
       (x, y) =>
         isReachable(x, y) && !this.isVisibleFromCloserGuardTargets(room, x, y),
     );
@@ -409,6 +410,10 @@ export class Guard extends Enemy {
     target.y = betterTarget.y;
     target.visibleCellCenters = getVisibleCellCenters(room, target.x, target.y);
     this.path = null;
+  }
+
+  private getCellScore(room: Room, p: number, x: number, y: number): number {
+    return p / (1 + this.getExtraCostBehind(room, x, y) * 4);
   }
 
   private isVisibleFromCloserGuardTargets(
@@ -428,8 +433,7 @@ export class Guard extends Enemy {
   }
 
   private followTarget(room: Room, target: Target) {
-    const { stopTileRange, stopPause, turnPause } =
-      ALERT_BEHAVIORS[this.alertState];
+    const { stopTileRange } = ALERT_BEHAVIORS[this.alertState];
 
     const isTargetStale =
       room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P;
@@ -444,7 +448,7 @@ export class Guard extends Enemy {
       this.y,
       target.x,
       target.y,
-      (x, y) => this.getExtraCostBehind(x, y),
+      (x, y) => this.getExtraCostBehind(room, x, y),
     );
 
     const isInStopRange =
@@ -468,7 +472,7 @@ export class Guard extends Enemy {
         this.patrol.push(this.patrol.shift()!);
         if (this.facing.length) this.facing.push(this.facing.shift()!);
       }
-      this.pause = Math.max(this.pause, stopPause);
+      this.startPause("stopPause");
       return;
     }
 
@@ -493,7 +497,7 @@ export class Guard extends Enemy {
     );
 
     if (isNewPath && turnAmount > Math.PI * 0.3) {
-      this.pause = Math.max(this.pause, turnPause);
+      this.startPause("turnPause");
       return;
     }
 
@@ -506,10 +510,16 @@ export class Guard extends Enemy {
     }
   }
 
+  private startPause(pauseName: "enterPause" | "stopPause" | "turnPause") {
+    this.pause = ALERT_BEHAVIORS[this.alertState][pauseName];
+    this.isEnterPause = pauseName === "enterPause";
+  }
+
   // avoid surprise turnaround
-  private getExtraCostBehind(x: number, y: number): number {
+  private getExtraCostBehind(room: Room, x: number, y: number): number {
     const angle = Math.atan2(y - this.y, x - this.x);
-    return Math.abs(deltaAngle(this.faceAngle, angle)) > Math.PI / 2 ? 15 : 0;
+    if (Math.abs(deltaAngle(this.faceAngle, angle)) <= Math.PI / 2) return 0;
+    return Math.max(0, 6 - Math.hypot(x - this.x, y - this.y) / room.tileSize);
   }
 
   private turnTo(x: number, y: number) {

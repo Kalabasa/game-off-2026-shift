@@ -28,7 +28,7 @@ export class Pathfinder {
       const tileCenter = this.room.getCenterByTile(tx, ty);
       return getExtraCost(tileCenter.x, tileCenter.y);
     };
-    const { reached, goal } = this.searchCheapestPaths(
+    const { reached, goal } = this.searchPaths(
       from,
       this.getTileKey,
       ({ tx, ty }) =>
@@ -38,6 +38,11 @@ export class Pathfinder {
         })),
       ({ tx, ty }) => tx === to.tx && ty === to.ty,
       Infinity,
+      ({ tx, ty }) => {
+        const tileDx = Math.abs(to.tx - tx);
+        const tileDy = Math.abs(to.ty - ty);
+        return Math.max(tileDx, tileDy) + (Math.SQRT2 - 1) * Math.min(tileDx, tileDy);
+      },
     );
     if (!goal) return [];
     return this.smoothenPath(this.getPathTo(reached, goal), getTileExtraCost)
@@ -52,7 +57,7 @@ export class Pathfinder {
   ): { path: { x: number; y: number }[]; isAtEdge: boolean; hasUnreachedNeighbor: boolean }[] {
     const getNextMoves = ({ tx, ty }: Tile) =>
       this.getWalkableNeighborTiles(tx, ty).map(({ tileDist, ...tile }) => ({ state: tile, cost: 1 }));
-    const { reached } = this.searchCheapestPaths(
+    const { reached } = this.searchPaths(
       this.room.getTile(x, y),
       this.getTileKey,
       getNextMoves,
@@ -91,7 +96,7 @@ export class Pathfinder {
       target: { x: number; y: number } | null;
     }
     const room = this.room;
-    const { reached, goal } = this.searchCheapestPaths<Move>(
+    const { reached, goal } = this.searchPaths<Move>(
       { ...room.getTileCenter(x, y), facing, corner: null, target: null },
       (move) => `${move.x},${move.y},${move.facing}`,
       (move) => {
@@ -197,19 +202,22 @@ export class Pathfinder {
     return { path, target: moves.at(-1)!.target! };
   }
 
-  private searchCheapestPaths<State>(
+  private searchPaths<State>(
     start: State,
     getKey: (state: State) => string,
     getNextMoves: (state: State) => { state: State; cost: number }[],
     isGoal: (state: State) => boolean,
     maxCost: number,
+    estimateCostToGoal: (state: State) => number = () => 0,
   ): { reached: Reached<State>; goal: ReachedEntry<State> | null } {
     const reached: Reached<State> = new Map();
     const open: ReachedEntry<State>[] = [{ state: start, cost: 0, parentKey: null }];
     while (open.length) {
-      const entry = open.reduce((a, b) => (b.cost < a.cost ? b : a));
+      const entry = open.reduce((a, b) =>
+        b.cost + estimateCostToGoal(b.state) < a.cost + estimateCostToGoal(a.state) ? b : a,
+      );
       open.splice(open.indexOf(entry), 1);
-      if (entry.cost > maxCost) break;
+      if (entry.cost > maxCost) continue;
       if (isGoal(entry.state)) return { reached, goal: entry };
 
       const key = getKey(entry.state);
