@@ -270,7 +270,8 @@ export class Guard extends Enemy {
     const spriteAngle = this.faceAngle + this.faceVelocity * 15;
     const direction = getDirection(spriteAngle);
     const walkMs =
-      ((this.walkDistance / ALERT_BEHAVIORS[AlertState.Sus].speed) * 1000) / FPS;
+      ((this.walkDistance / ALERT_BEHAVIORS[AlertState.Sus].speed) * 1000) /
+      FPS;
     const { frame: walkFrame, progress: walkFrameProgress } = findLoopedFrameAt(
       getTagFrames(GUARD_SHEET, `walk-${direction}`),
       walkMs,
@@ -438,7 +439,7 @@ export class Guard extends Enemy {
   private calcBehindCost(room: Room, x: number, y: number) {
     const angle = Math.atan2(y - this.y, x - this.x);
     const behindCost =
-      Math.abs(deltaAngle(this.faceAngle, angle)) > Math.PI * 0.8
+      Math.abs(deltaAngle(this.faceAngle, angle)) > Math.PI * 0.5
         ? 2 *
           Math.max(0, 6 - Math.hypot(x - this.x, y - this.y) / room.tileSize)
         : 0;
