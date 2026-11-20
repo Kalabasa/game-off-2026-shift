@@ -1,7 +1,8 @@
-import { Container, Sprite } from "pixi.js";
+import { CanvasSource, Container, Sprite, Texture } from "pixi.js";
 import mimicMenuSheetData from "../assets/generated/mimic_menu.json";
 import mimicMenuSheetUrl from "../assets/generated/mimic_menu.png?url";
 import { loadSpritesheet } from "./animation";
+import { FLOOR } from "./colors";
 import { Facing, TileTagName } from "./constants";
 import { Input } from "./input";
 import {
@@ -15,6 +16,7 @@ const MIMIC_MENU_SHEET = await loadSpritesheet(
   mimicMenuSheetUrl,
   mimicMenuSheetData,
 );
+const outlinedTexturesByUid = new Map<number, Texture>();
 
 type Menu = {
   body: Sprite;
@@ -74,6 +76,10 @@ export class Hud {
     return !!this.menu;
   }
 
+  getSelectedSlot() {
+    return this.selectedSlot;
+  }
+
   selectEmptySlot(mimicMemory: readonly (number | undefined)[]) {
     const emptySlot = findEmptySlot(mimicMemory);
     if (emptySlot == null) return undefined;
@@ -130,7 +136,7 @@ export class Hud {
       sprite.visible = mimicTarget != null;
       if (mimicTarget != null) {
         const tileId = findTileIdWithFacing(mimicTarget, facing);
-        sprite.texture = getTileTexture(tileId);
+        sprite.texture = getOutlinedTexture(getTileTexture(tileId));
         const isFlippedEast =
           facing === Facing.West &&
           hasTileTag(tileId, TileTagName.Facing + Facing[Facing.East]);
@@ -138,8 +144,8 @@ export class Hud {
       }
       const angle = (i * Math.PI) / 4;
       sprite.position.set(
-        Math.round(Math.cos(angle) * 24),
-        Math.round(Math.sin(angle) * 24),
+        Math.round(Math.cos(angle) * 28),
+        Math.round(Math.sin(angle) * 28),
       );
     });
   }
@@ -191,6 +197,44 @@ export class Hud {
     this.cursor.x = 0;
     this.cursor.y = 0;
   }
+}
+
+function getOutlinedTexture(texture: Texture) {
+  const outlinedTexture = outlinedTexturesByUid.get(texture.uid);
+  if (outlinedTexture) return outlinedTexture;
+
+  const { source, frame } = texture;
+  const canvas = new OffscreenCanvas(frame.width + 2, frame.height + 2);
+  const context = canvas.getContext("2d")!;
+  const drawTextureAt = (x: number, y: number) =>
+    context.drawImage(
+      source.resource as CanvasImageSource,
+      frame.x,
+      frame.y,
+      frame.width,
+      frame.height,
+      x,
+      y,
+      frame.width,
+      frame.height,
+    );
+
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      drawTextureAt(1 + dx, 1 + dy);
+    }
+  }
+  context.globalCompositeOperation = "source-in";
+  context.fillStyle = FLOOR;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.globalCompositeOperation = "source-over";
+  drawTextureAt(1, 1);
+
+  const newOutlinedTexture = new Texture({
+    source: new CanvasSource({ resource: canvas, scaleMode: "nearest" }),
+  });
+  outlinedTexturesByUid.set(texture.uid, newOutlinedTexture);
+  return newOutlinedTexture;
 }
 
 export function findEmptySlot(mimicMemory: readonly (number | undefined)[]) {

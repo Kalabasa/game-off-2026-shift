@@ -70,6 +70,7 @@ export class Player extends Walker {
     undefined,
   );
   private mimicTarget: number | undefined;
+  private mimicHoldFrames: number | undefined;
   private cooldown = 0;
   private faceAngle = Math.PI / 2;
   private isWalking = false;
@@ -134,6 +135,20 @@ export class Player extends Walker {
     const facing = getNearestFacing(this.faceAngle);
     if (Input.Mimic.isJustPressed) {
       this.toggleMimic(room);
+    } else if (this.mimicHoldFrames != null) {
+      if (!Input.Mimic.isPressed) {
+        this.mimicHoldFrames = undefined;
+        const selectedSlot = this.hud.getSelectedSlot();
+        if (selectedSlot != null) this.startMimic(selectedSlot);
+      } else if (++this.mimicHoldFrames >= 6) {
+        this.mimicHoldFrames = undefined;
+        this.hud.openTransformMenu(
+          this.body,
+          facing,
+          this.mimicMemory,
+          (slot) => this.startMimic(slot),
+        );
+      }
     } else if (this.mimicTarget != null) {
       if (isTurned) {
         this.mimicTarget = findTileIdWithFacing(this.mimicTarget, facing);
@@ -271,27 +286,18 @@ export class Player extends Walker {
       this.stopMimic();
       this.mimicGraphics.startReverseMorph();
     } else if (this.mimicMemory.filter((t) => t != null).length === 1) {
-      this.startMimic(room, this.mimicMemory.findIndex((t) => t != null));
+      this.startMimic(this.mimicMemory.findIndex((t) => t != null));
     } else if (this.mimicMemory.some((t) => t != null)) {
-      this.hud.openTransformMenu(
-        this.body,
-        getNearestFacing(this.faceAngle),
-        this.mimicMemory,
-        (slot) => this.startMimic(room, slot),
-      );
+      this.mimicHoldFrames = 0;
     }
   }
 
-  private startMimic(room: Room, slot: number) {
+  private startMimic(slot: number) {
     this.mimicTarget = findTileIdWithFacing(
       this.mimicMemory[slot]!,
       getNearestFacing(this.faceAngle),
     );
     this.mimicGraphics.startMorph();
-
-    const center = room.getTileCenter(this.x, this.y);
-    this.x = center.x;
-    this.y = center.y;
   }
 
   private startEating(room: Room) {

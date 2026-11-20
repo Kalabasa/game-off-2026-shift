@@ -530,7 +530,7 @@
 					"isArray": true,
 					"canBeNull": false,
 					"arrayMinLength": null,
-					"arrayMaxLength": null,
+					"arrayMaxLength": 8,
 					"editorDisplayMode": "Hidden",
 					"editorDisplayScale": 1,
 					"editorDisplayPos": "Above",
@@ -7136,59 +7136,6 @@
 							],
 							"__worldX": 1704,
 							"__worldY": 696
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [17,5],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "625b9ed3-bde0-11f1-9953-d7f2d4a2e5fb",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [280,88],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [
-								"Launcher",
-								"Suit",
-								"Foldable",
-								"OctoStatue",
-								"Plant",
-								"DeskChair",
-								"Crate"
-							], "__tile": null, "defUid": 78, "realEditorValues": [
-								{
-									"id": "V_String",
-									"params": ["Launcher"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Suit"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Foldable"]
-								},
-								{
-									"id": "V_String",
-									"params": ["OctoStatue"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Plant"]
-								},
-								{
-									"id": "V_String",
-									"params": ["DeskChair"]
-								},
-								{
-									"id": "V_String",
-									"params": ["Crate"]
-								}
-							] }],
-							"__worldX": 1880,
-							"__worldY": 664
 						}
 					]
 				},
