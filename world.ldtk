@@ -7114,7 +7114,7 @@
 					"entityInstances": [
 						{
 							"__identifier": "Guard",
-							"__grid": [12,1],
+							"__grid": [6,7],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
 							"__tile": { "tilesetUid": 76, "x": 0, "y": 16, "w": 16, "h": 16 },
@@ -7123,20 +7123,23 @@
 							"width": 10,
 							"height": 10,
 							"defUid": 5,
-							"px": [200,24],
+							"px": [104,120],
 							"fieldInstances": [
-								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [{ "cx": 11, "cy": 6 }], "__tile": null, "defUid": 7, "realEditorValues": [{
+								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [ { "cx": 6, "cy": 5 }, { "cx": 8, "cy": 7 } ], "__tile": null, "defUid": 7, "realEditorValues": [ {
 									"id": "V_String",
-									"params": ["11,6"]
-								}] },
+									"params": ["6,5"]
+								}, {
+									"id": "V_String",
+									"params": ["8,7"]
+								} ] },
 								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 18, "realEditorValues": [] }
 							],
-							"__worldX": 1800,
-							"__worldY": 600
+							"__worldX": 1704,
+							"__worldY": 696
 						},
 						{
 							"__identifier": "TestPlayer",
-							"__grid": [16,6],
+							"__grid": [17,5],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
 							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
@@ -7145,7 +7148,7 @@
 							"width": 10,
 							"height": 10,
 							"defUid": 77,
-							"px": [264,104],
+							"px": [280,88],
 							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [
 								"Launcher",
 								"Suit",
@@ -7184,8 +7187,8 @@
 									"params": ["Crate"]
 								}
 							] }],
-							"__worldX": 1864,
-							"__worldY": 680
+							"__worldX": 1880,
+							"__worldY": 664
 						}
 					]
 				},

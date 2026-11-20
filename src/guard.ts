@@ -441,7 +441,7 @@ export class Guard extends Enemy {
     return p / (1 + behindCost + closerGuardCost);
   }
 
-  private calcBehindCost(room: Room, y: number, x: number) {
+  private calcBehindCost(room: Room, x: number, y: number) {
     const angle = Math.atan2(y - this.y, x - this.x);
     const behindCost =
       Math.abs(deltaAngle(this.faceAngle, angle)) > Math.PI * 0.8
