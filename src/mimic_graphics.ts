@@ -10,6 +10,7 @@ import {
 } from "pixi.js";
 import { findFrameAt } from "./animation";
 import { FLOOR, PLAYER, PLAYER_DARK } from "./colors";
+import { FPS } from "./constants";
 
 const TICK = { deltaTime: 1 } as Ticker;
 
@@ -118,7 +119,7 @@ export class MimicGraphics {
   }
 
   private getMorphProgress() {
-    const elapsedMs = ((this.frames - this.morphStartFrame!) * 1000) / 60;
+    const elapsedMs = ((this.frames - this.morphStartFrame!) * 1000) / FPS;
     const transformFrame = findFrameAt(this.transformFrames, elapsedMs);
     if (!transformFrame) return 1;
 

@@ -7,6 +7,7 @@ import {
   loadSpritesheet,
 } from "./animation";
 import { RED } from "./colors";
+import { FPS } from "./constants";
 import { Sound } from "@pixi/sound";
 import {
   deltaAngle,
@@ -269,7 +270,7 @@ export class Guard extends Enemy {
     const spriteAngle = this.faceAngle + this.faceVelocity * 15;
     const direction = getDirection(spriteAngle);
     const walkMs =
-      ((this.walkDistance / ALERT_BEHAVIORS[AlertState.Sus].speed) * 1000) / 60;
+      ((this.walkDistance / ALERT_BEHAVIORS[AlertState.Sus].speed) * 1000) / FPS;
     const { frame: walkFrame, progress: walkFrameProgress } = findLoopedFrameAt(
       getTagFrames(GUARD_SHEET, `walk-${direction}`),
       walkMs,

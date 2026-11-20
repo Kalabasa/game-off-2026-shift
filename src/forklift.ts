@@ -8,7 +8,7 @@ import {
   isAngleWestward,
   loadSpritesheet,
 } from "./animation";
-import { Facing, TileTagName } from "./constants";
+import { Facing, FPS, TileTagName } from "./constants";
 import { deltaAngle, Enemy } from "./enemy";
 import { AlertState, Guard } from "./guard";
 import {
@@ -192,7 +192,7 @@ export class Forklift extends Enemy {
     const faceAngle = (this.facing * Math.PI) / 2;
     const direction = getDirection(faceAngle);
     const tagName = this.operator ? `unoccupied-${direction}` : direction;
-    const elapsedMs = (this.time * 1000) / 60;
+    const elapsedMs = (this.time * 1000) / FPS;
     this.view.texture = findLoopedFrameAt(
       getTagFrames(FORKLIFT_SHEET, tagName, "base"),
       elapsedMs,

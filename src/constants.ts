@@ -1,3 +1,5 @@
+export const FPS = 60;
+
 export enum Facing {
   East = 0,
   South = 1,

@@ -2,6 +2,7 @@ import { Sprite } from "pixi.js";
 import dartSheetData from "../assets/generated/dart.json";
 import dartSheetUrl from "../assets/generated/dart.png?url";
 import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
+import { FPS } from "./constants";
 
 const LIFETIME = 90;
 const FLICKER_TIME = 30;
@@ -42,7 +43,7 @@ export class Dart {
       return;
     }
 
-    const elapsedMs = (this.time * 1000) / 60;
+    const elapsedMs = (this.time * 1000) / FPS;
     const clatterFrame =
       findFrameAt(CLATTER_FRAMES, elapsedMs) ?? CLATTER_FRAMES.at(-1)!;
     this.view.texture = clatterFrame.texture;

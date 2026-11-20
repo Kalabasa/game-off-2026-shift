@@ -7,7 +7,7 @@ import {
   isAngleWestward,
   loadSpritesheet,
 } from "./animation";
-import { Facing, TileTagName } from "./constants";
+import { Facing, FPS, TileTagName } from "./constants";
 import { Walker } from "./walker";
 import { findEmptySlot, type Hud } from "./hud";
 import playerSheetData from "../assets/generated/player.json";
@@ -176,11 +176,11 @@ export class Player extends Walker {
     this.view.visible = !this.won;
     this.view.position.set(Math.round(this.x), Math.round(this.y));
     const direction = getDirection(this.faceAngle);
-    const walkMs = ((this.walkDistance / PLAYER_SPEED) * 1000) / 60;
+    const walkMs = ((this.walkDistance / PLAYER_SPEED) * 1000) / FPS;
     const walkFrames = getTagFrames(PLAYER_SHEET, `walk-${direction}`);
     const walkFrame = findLoopedFrameAt(walkFrames, walkMs).frame;
     if (!this.alive) {
-      const dieFrame = findFrameAt(DIE_FRAMES, (this.deadFrames * 1000) / 60);
+      const dieFrame = findFrameAt(DIE_FRAMES, (this.deadFrames * 1000) / FPS);
       this.body.texture = dieFrame?.texture ?? PLAYER_SHEET.textures["dead-0"];
     } else {
       this.body.texture = this.isWalking
@@ -252,7 +252,7 @@ export class Player extends Walker {
 
   getDetectionTileRadius(room: Room) {
     const tier = this.mimicTarget == null ? 0 : calcMimicTier(room, this);
-    return [24, 6.25, 3.25, 0.75][tier];
+    return [24, 5.25, 2.25, 0.75][tier];
   }
 
   protected override canWalk(room: Room, x: number, y: number): boolean {

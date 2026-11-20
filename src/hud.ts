@@ -3,7 +3,7 @@ import mimicMenuSheetData from "../assets/generated/mimic_menu.json";
 import mimicMenuSheetUrl from "../assets/generated/mimic_menu.png?url";
 import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
 import { BLACK, PLAYER } from "./colors";
-import { Facing, TileTagName } from "./constants";
+import { Facing, FPS, TileTagName } from "./constants";
 import { Input } from "./input";
 import { findTileIdWithFacing, getTileTexture, hasTileTag, Room } from "./room";
 
@@ -124,7 +124,7 @@ export class Hud {
 
     const startFrame = findFrameAt(
       MIMIC_MENU_START_FRAMES,
-      (this.menuFrames * 1000) / 60,
+      (this.menuFrames * 1000) / FPS,
     );
     this.ring.texture = startFrame
       ? startFrame.texture
@@ -137,7 +137,7 @@ export class Hud {
       0,
     );
     const revealedItemCount =
-      this.menuFrames - startDurationMs * 0.5 * (60 / 1000) + 1;
+      this.menuFrames - startDurationMs * 0.5 * (FPS / 1000) + 1;
     this.slotSprites.forEach((sprite, i) => {
       const mimicTarget = mimicTargets[i];
       const itemIndex = mimicTargets

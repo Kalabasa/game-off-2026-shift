@@ -7,7 +7,7 @@ import {
   Texture,
 } from "pixi.js";
 import { BLACK } from "./colors";
-import { EntityName, PlayerFieldName, TileTagName } from "./constants";
+import { EntityName, FPS, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { AlertState } from "./guard";
 import { Hud } from "./hud";
@@ -170,7 +170,7 @@ function getDepthChange() {
 app.renderer.on("resize", fit);
 fit();
 
-const TICK = 1 / 60;
+const TICK = 1 / FPS;
 let elapsed = 0;
 
 app.ticker.add((t) => {
