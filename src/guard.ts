@@ -439,9 +439,9 @@ export class Guard extends Enemy {
     const angle = Math.atan2(y - this.y, x - this.x);
     const behindCost =
       Math.abs(deltaAngle(this.faceAngle, angle)) > Math.PI * 0.8
-        ? 0
-        : 2 *
-          Math.max(0, 6 - Math.hypot(x - this.x, y - this.y) / room.tileSize);
+        ? 2 *
+          Math.max(0, 6 - Math.hypot(x - this.x, y - this.y) / room.tileSize)
+        : 0;
     return behindCost;
   }
 

@@ -140,7 +140,7 @@ export class Player extends Walker {
         this.mimicHoldFrames = undefined;
         const selectedSlot = this.hud.getSelectedSlot();
         if (selectedSlot != null) this.startMimic(selectedSlot);
-      } else if (++this.mimicHoldFrames >= 6) {
+      } else if (++this.mimicHoldFrames >= 8) {
         this.mimicHoldFrames = undefined;
         this.hud.openTransformMenu(
           this.body,
