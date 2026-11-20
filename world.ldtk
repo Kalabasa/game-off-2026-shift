@@ -1800,34 +1800,6 @@
 							],
 							"__worldX": 2440,
 							"__worldY": -88
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [10,3],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "f83ec720-bde0-11f1-896b-0361a4fc942b",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [168,56],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Launcher", "Suit", "Foldable", "Plant" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-								"id": "V_String",
-								"params": ["Launcher"]
-							}, {
-								"id": "V_String",
-								"params": ["Suit"]
-							}, {
-								"id": "V_String",
-								"params": ["Foldable"]
-							}, {
-								"id": "V_String",
-								"params": ["Plant"]
-							} ] }],
-							"__worldX": 2408,
-							"__worldY": -136
 						}
 					]
 				},
@@ -5808,7 +5780,8 @@
 				{ "levelIid": "b8abcec0-bde0-11f1-a004-1fabe0d2650f", "dir": "e" },
 				{ "levelIid": "c4da99f0-bde0-11f1-a004-01ef078e5858", "dir": "se" },
 				{ "levelIid": "fd17b900-bde0-11f1-bce3-8954e2b14632", "dir": "s" },
-				{ "levelIid": "de51d0f0-bde0-11f1-bce3-956ba59d7bb3", "dir": "sw" }
+				{ "levelIid": "de51d0f0-bde0-11f1-bce3-956ba59d7bb3", "dir": "sw" },
+				{ "levelIid": "cad0f9a0-bde0-11f1-afa4-775941faf955", "dir": "nw" }
 			]
 		},
 		{
@@ -8703,8 +8676,8 @@
 			"identifier": "TestRoom",
 			"iid": "cad0f9a0-bde0-11f1-afa4-775941faf955",
 			"uid": 74,
-			"worldX": 0,
-			"worldY": 0,
+			"worldX": 1280,
+			"worldY": -384,
 			"worldDepth": 0,
 			"pxWid": 320,
 			"pxHei": 192,
@@ -8746,7 +8719,7 @@
 					"entityInstances": [
 						{
 							"__identifier": "Guard",
-							"__grid": [15,5],
+							"__grid": [8,5],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
 							"__tile": { "tilesetUid": 76, "x": 0, "y": 16, "w": 16, "h": 16 },
@@ -8755,7 +8728,7 @@
 							"width": 10,
 							"height": 10,
 							"defUid": 5,
-							"px": [248,88],
+							"px": [136,88],
 							"fieldInstances": [
 								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 7, "realEditorValues": [] },
 								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [ { "cx": 5, "cy": 5 }, { "cx": 7, "cy": 7 } ], "__tile": null, "defUid": 18, "realEditorValues": [ {
@@ -8766,8 +8739,36 @@
 									"params": ["7,7"]
 								} ] }
 							],
-							"__worldX": 248,
-							"__worldY": 88
+							"__worldX": 1416,
+							"__worldY": -296
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [11,4],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "f83ec720-bde0-11f1-896b-0361a4fc942b",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [184,72],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Launcher", "Suit", "Foldable", "Plant" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+								"id": "V_String",
+								"params": ["Launcher"]
+							}, {
+								"id": "V_String",
+								"params": ["Suit"]
+							}, {
+								"id": "V_String",
+								"params": ["Foldable"]
+							}, {
+								"id": "V_String",
+								"params": ["Plant"]
+							} ] }],
+							"__worldX": 1464,
+							"__worldY": -312
 						}
 					]
 				},
@@ -9045,7 +9046,7 @@
 					"entityInstances": []
 				}
 			],
-			"__neighbours": []
+			"__neighbours": [{ "levelIid": "ca1efce0-bde0-11f1-bce3-fd15fbfc8f6e", "dir": "se" }]
 		},
 		{
 			"identifier": "Intermission",

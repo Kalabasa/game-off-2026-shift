@@ -75,6 +75,7 @@ export class Player extends Walker {
   private faceAngle = Math.PI / 2;
   private isWalking = false;
   private walkDistance = 0;
+  private isInTunnel = false;
   private previousState = {
     x: 0,
     y: 0,
@@ -99,6 +100,21 @@ export class Player extends Walker {
       mimicFacing: this.mimicTarget == null ? undefined : this.getMimicFacing(),
       cooldown: this.cooldown,
     };
+
+    const isOverlappingTunnel = room
+      .getTileCentersInRect(
+        this.x - this.radius,
+        this.y - this.radius,
+        this.radius * 2,
+        this.radius * 2,
+      )
+      .some((c) => room.isTunnel(c.x, c.y));
+    if (room.hasTag(this.x, this.y, TileTagName.Tunnel)) {
+      this.isInTunnel = true;
+    } else if (!isOverlappingTunnel) {
+      this.isInTunnel = false;
+    }
+
     super.update(room);
     this.isWalking = false;
 
@@ -119,12 +135,10 @@ export class Player extends Walker {
       getNearestFacing(Math.atan2(d.y, d.x)) !==
         getNearestFacing(this.faceAngle);
 
-    if (this.eating && (!Input.Eat.isPressed || isTurned)) this.stopEating();
+    const wasEating = this.eating;
+    if (this.eating && (Input.Eat.isJustPressed || isTurned)) this.stopEating();
     if (!this.eating && (d.x || d.y)) this.faceAngle = Math.atan2(d.y, d.x);
-    if (
-      (Input.Eat.isJustPressed || (isTurned && Input.Eat.isPressed)) &&
-      !this.isMimicking()
-    ) {
+    if (Input.Eat.isJustPressed && !wasEating && !this.isMimicking()) {
       this.startEating(room);
     }
     if (this.eating) {
@@ -163,8 +177,12 @@ export class Player extends Walker {
       }
     }
 
-    if (this.mimicTarget != null && !canMove(this.mimicTarget)) return;
-    const speed = this.mimicTarget == null ? PLAYER_SPEED : PLAYER_SPEED / 2;
+    const speed =
+      this.mimicTarget == null || this.isInTunnel
+        ? PLAYER_SPEED
+        : canMove(this.mimicTarget)
+          ? PLAYER_SPEED / 2
+          : PLAYER_SPEED * 0.02;
     this.move(d.x * speed, d.y * speed);
 
     if (!d.x && !d.y) return;
@@ -264,18 +282,7 @@ export class Player extends Walker {
     }
 
     if (room.hasTag(x, y, TileTagName.Tunnel)) return true;
-    if (room.hasTag(x, y, TileTagName.TunnelExit)) {
-      const tileCenter = room.getTileCenter(this.x, this.y);
-      if (tileCenter.x === x && tileCenter.y === y) return true;
-      return room
-        .getTileCentersInRect(
-          this.x - this.radius,
-          this.y - this.radius,
-          this.radius * 2,
-          this.radius * 2,
-        )
-        .some((c) => room.hasTag(c.x, c.y, TileTagName.Tunnel));
-    }
+    if (room.hasTag(x, y, TileTagName.TunnelExit)) return this.isInTunnel;
     return super.canWalk(room, x, y);
   }
 
