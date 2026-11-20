@@ -71,11 +71,14 @@ export class Ghosts {
     this.view.clear();
     const seconds = performance.now() / 1000;
     const occupiedTiles = new Set<string>();
+    const playerTileCenter = room.getTileCenter(room.player.x, room.player.y);
     for (const { texture, x, y, angle, steps } of icons) {
       const tileCenter = room.getTileCenter(x, y);
       const tileKey = `${tileCenter.x},${tileCenter.y}`;
       if (
         occupiedTiles.has(tileKey) ||
+        (tileCenter.x === playerTileCenter.x &&
+          tileCenter.y === playerTileCenter.y) ||
         room.field.getMaxProbabilityInTile(x, y) <= MIN_TARGET_P / 2
       ) {
         continue;
