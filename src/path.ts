@@ -1,54 +1,331 @@
-import type PF from "pathfinding";
+import type { Facing } from "./constants";
+import {
+  getClockwiseFacing,
+  getCounterclockwiseFacing,
+  getOppositeFacing,
+  type Room,
+} from "./room";
 
-export function smoothenPath(grid: PF.Grid, path: number[][]): number[][] {
-  if (path.length < 3) return path;
+type Tile = { tx: number; ty: number };
+type ReachedEntry<State> = { state: State; cost: number; parentKey: string | null };
+type Reached<State> = Map<string, ReachedEntry<State>>;
 
-  let start = path[0];
-  const smoothPath = [start];
-  for (let i = 2; i < path.length; i++) {
-    if (isLineWalkable(grid, start, path[i])) continue;
-    start = path[i - 1];
-    smoothPath.push(start);
+export class Pathfinder {
+  constructor(private readonly room: Room) {}
+
+  findPath(
+    fromX: number,
+    fromY: number,
+    toX: number,
+    toY: number,
+    getExtraCost: (x: number, y: number) => number = () => 0,
+  ): { x: number; y: number }[] {
+    const from = this.room.getTile(fromX, fromY);
+    const to = this.room.getTile(toX, toY);
+    if (from.tx === to.tx && from.ty === to.ty) return [];
+
+    const getTileExtraCost = (tx: number, ty: number) => {
+      const tileCenter = this.room.getCenterByTile(tx, ty);
+      return getExtraCost(tileCenter.x, tileCenter.y);
+    };
+    const { reached, goal } = this.searchCheapestPaths(
+      from,
+      this.getTileKey,
+      ({ tx, ty }) =>
+        this.getWalkableNeighborTiles(tx, ty, to).map(({ tileDist, ...tile }) => ({
+          state: tile,
+          cost: tileDist + getTileExtraCost(tile.tx, tile.ty),
+        })),
+      ({ tx, ty }) => tx === to.tx && ty === to.ty,
+      Infinity,
+    );
+    if (!goal) return [];
+    return this.smoothenPath(this.getPathTo(reached, goal), getTileExtraCost)
+      .slice(1)
+      .map(({ tx, ty }) => this.room.getCenterByTile(tx, ty));
   }
-  smoothPath.push(path.at(-1)!);
-  return smoothPath;
-}
 
-function isLineWalkable(grid: PF.Grid, from: number[], to: number[]): boolean {
-  let [tx, ty] = from;
-  const [toTx, toTy] = to;
-  const tileDx = Math.abs(toTx - tx);
-  const tileDy = -Math.abs(toTy - ty);
-  const stepX = Math.sign(toTx - tx);
-  const stepY = Math.sign(toTy - ty);
-  let error = tileDx + tileDy;
-
-  while (tx !== toTx || ty !== toTy) {
-    const movesX = 2 * error >= tileDy;
-    const movesY = 2 * error <= tileDx;
-    if (
-      movesX &&
-      movesY &&
-      (!grid.isWalkableAt(tx + stepX, ty) || !grid.isWalkableAt(tx, ty + stepY))
-    ) {
-      return false;
-    }
-
-    if (movesX) {
-      error += tileDy;
-      tx += stepX;
-    }
-    if (movesY) {
-      error += tileDx;
-      ty += stepY;
-    }
-    if (
-      !grid.isWalkableAt(tx, ty) ||
-      !grid.isWalkableAt(tx + stepX, ty) ||
-      !grid.isWalkableAt(tx, ty + stepY)
-    ) {
-      return false;
-    }
+  findPathsWithinSteps(
+    x: number,
+    y: number,
+    maxSteps: number,
+  ): { path: { x: number; y: number }[]; isAtEdge: boolean; hasUnreachedNeighbor: boolean }[] {
+    const getNextMoves = ({ tx, ty }: Tile) =>
+      this.getWalkableNeighborTiles(tx, ty).map(({ tileDist, ...tile }) => ({ state: tile, cost: 1 }));
+    const { reached } = this.searchCheapestPaths(
+      this.room.getTile(x, y),
+      this.getTileKey,
+      getNextMoves,
+      () => false,
+      maxSteps,
+    );
+    const s = this.room.tileSize;
+    return [...reached.values()].map((entry) => {
+      const { state } = entry;
+      const tileCenter = this.room.getCenterByTile(state.tx, state.ty);
+      return {
+        path: this.getPathTo(reached, entry).map(({ tx, ty }) => this.room.getCenterByTile(tx, ty)),
+        isAtEdge:
+          this.room.getTileIndex(tileCenter.x, tileCenter.y - s) == null ||
+          this.room.getTileIndex(tileCenter.x, tileCenter.y + s) == null ||
+          this.room.getTileIndex(tileCenter.x - s, tileCenter.y) == null ||
+          this.room.getTileIndex(tileCenter.x + s, tileCenter.y) == null,
+        hasUnreachedNeighbor: getNextMoves(state).some(
+          (move) => !reached.has(this.getTileKey(move.state)),
+        ),
+      };
+    });
   }
-  return true;
+
+  findVehiclePath(
+    x: number,
+    y: number,
+    facing: Facing,
+    isTarget: (x: number, y: number, facing: Facing) => boolean,
+  ): { path: { x: number; y: number; facing: Facing }[]; target: { x: number; y: number } } | null {
+    interface Move {
+      x: number;
+      y: number;
+      facing: Facing;
+      corner: { x: number; y: number } | null;
+      target: { x: number; y: number } | null;
+    }
+    const room = this.room;
+    const { reached, goal } = this.searchCheapestPaths<Move>(
+      { ...room.getTileCenter(x, y), facing, corner: null, target: null },
+      (move) => `${move.x},${move.y},${move.facing}`,
+      (move) => {
+        const forward = room.getTileCenterInFront(move.x, move.y, move.facing);
+        const backward = room.getTileCenterInFront(
+          move.x,
+          move.y,
+          getOppositeFacing(move.facing),
+        );
+        const fork = room.getTileCenterInFront(forward.x, forward.y, move.facing);
+        const nextMoves = [
+          {
+            ...forward,
+            facing: move.facing,
+            corner: null,
+            clearance: [forward],
+            cost: 1,
+            target: isTarget(fork.x, fork.y, move.facing) ? fork : null,
+          },
+          {
+            ...backward,
+            facing: move.facing,
+            corner: null,
+            clearance: [backward],
+            cost: 2,
+            target: null,
+          },
+          ...[
+            getClockwiseFacing(move.facing),
+            getCounterclockwiseFacing(move.facing),
+          ].flatMap((sideFacing) => {
+            const turnFacing = getOppositeFacing(sideFacing);
+            const side = room.getTileCenterInFront(move.x, move.y, sideFacing);
+            const forwardEnd = room.getTileCenterInFront(
+              forward.x,
+              forward.y,
+              sideFacing,
+            );
+            const forkSwing = room.getTileCenterInFront(fork.x, fork.y, sideFacing);
+            const backwardEnd = room.getTileCenterInFront(
+              backward.x,
+              backward.y,
+              sideFacing,
+            );
+            const backwardFork = room.getTileCenterInFront(
+              backward.x,
+              backward.y,
+              turnFacing,
+            );
+            const backwardForkSwing = room.getTileCenterInFront(
+              move.x,
+              move.y,
+              turnFacing,
+            );
+            return [
+              {
+                ...forwardEnd,
+                facing: sideFacing,
+                corner: forward,
+                clearance: [forward, side, forwardEnd, fork, forkSwing],
+                cost: 1,
+                target: null,
+              },
+              {
+                ...backwardEnd,
+                facing: turnFacing,
+                corner: backward,
+                clearance: [
+                  backward,
+                  side,
+                  backwardEnd,
+                  backwardFork,
+                  backwardForkSwing,
+                ],
+                cost: 2,
+                target: null,
+              },
+            ];
+          }),
+        ];
+        return nextMoves
+          .filter(({ clearance }) =>
+            clearance.every(
+              (tileCenter) =>
+                room.getTileIndex(tileCenter.x, tileCenter.y) != null &&
+                room.isWalkable(tileCenter.x, tileCenter.y),
+            ),
+          )
+          .map(({ clearance, cost, ...nextMove }) => ({ state: nextMove, cost }));
+      },
+      (move) => move.target != null,
+      30,
+    );
+    if (!goal) return null;
+
+    const moves = this.getPathTo(reached, goal);
+    const path: { x: number; y: number; facing: Facing }[] = [];
+    for (let i = 1; i < moves.length; i++) {
+      const { x, y, facing, corner } = moves[i];
+      if (corner) path.push({ ...corner, facing: moves[i - 1].facing });
+      path.push({ x, y, facing });
+    }
+    return { path, target: moves.at(-1)!.target! };
+  }
+
+  private searchCheapestPaths<State>(
+    start: State,
+    getKey: (state: State) => string,
+    getNextMoves: (state: State) => { state: State; cost: number }[],
+    isGoal: (state: State) => boolean,
+    maxCost: number,
+  ): { reached: Reached<State>; goal: ReachedEntry<State> | null } {
+    const reached: Reached<State> = new Map();
+    const open: ReachedEntry<State>[] = [{ state: start, cost: 0, parentKey: null }];
+    while (open.length) {
+      const entry = open.reduce((a, b) => (b.cost < a.cost ? b : a));
+      open.splice(open.indexOf(entry), 1);
+      if (entry.cost > maxCost) break;
+      if (isGoal(entry.state)) return { reached, goal: entry };
+
+      const key = getKey(entry.state);
+      if (reached.has(key)) continue;
+      reached.set(key, entry);
+
+      for (const move of getNextMoves(entry.state)) {
+        open.push({ state: move.state, cost: entry.cost + move.cost, parentKey: key });
+      }
+    }
+    return { reached, goal: null };
+  }
+
+  private getPathTo<State>(reached: Reached<State>, entry: ReachedEntry<State>): State[] {
+    const path = [entry.state];
+    for (let parentKey = entry.parentKey; parentKey; parentKey = reached.get(parentKey)!.parentKey) {
+      path.unshift(reached.get(parentKey)!.state);
+    }
+    return path;
+  }
+
+  private smoothenPath(path: Tile[], getExtraCost: (tx: number, ty: number) => number): Tile[] {
+    if (path.length < 3) return path;
+
+    let startIndex = 0;
+    const smoothPath = [path[0]];
+    for (let i = 2; i < path.length; i++) {
+      const pathExtraCost = path
+        .slice(startIndex + 1, i + 1)
+        .reduce((extraCost, { tx, ty }) => extraCost + getExtraCost(tx, ty), 0);
+      if (this.getLineExtraCost(path[startIndex], path[i], getExtraCost) <= pathExtraCost) continue;
+      startIndex = i - 1;
+      smoothPath.push(path[startIndex]);
+    }
+    smoothPath.push(path.at(-1)!);
+    return smoothPath;
+  }
+
+  private getLineExtraCost(
+    from: Tile,
+    to: Tile,
+    getExtraCost: (tx: number, ty: number) => number,
+  ): number {
+    let { tx, ty } = from;
+    const { tx: toTx, ty: toTy } = to;
+    const tileDx = Math.abs(toTx - tx);
+    const tileDy = -Math.abs(toTy - ty);
+    const stepX = Math.sign(toTx - tx);
+    const stepY = Math.sign(toTy - ty);
+    let error = tileDx + tileDy;
+    let extraCost = 0;
+
+    while (tx !== toTx || ty !== toTy) {
+      const movesX = 2 * error >= tileDy;
+      const movesY = 2 * error <= tileDx;
+      if (
+        movesX &&
+        movesY &&
+        (!this.isWalkableAt(tx + stepX, ty) || !this.isWalkableAt(tx, ty + stepY))
+      ) {
+        return Infinity;
+      }
+
+      if (movesX) {
+        error += tileDy;
+        tx += stepX;
+      }
+      if (movesY) {
+        error += tileDx;
+        ty += stepY;
+      }
+      if (
+        !this.isWalkableAt(tx, ty) ||
+        !this.isWalkableAt(tx + stepX, ty) ||
+        !this.isWalkableAt(tx, ty + stepY)
+      ) {
+        return Infinity;
+      }
+      extraCost += getExtraCost(tx, ty);
+    }
+    return extraCost;
+  }
+
+  private getWalkableNeighborTiles(
+    tx: number,
+    ty: number,
+    goal?: Tile,
+  ): { tx: number; ty: number; tileDist: number }[] {
+    return [
+      { tx, ty: ty - 1, tileDist: 1 },
+      { tx: tx + 1, ty, tileDist: 1 },
+      { tx, ty: ty + 1, tileDist: 1 },
+      { tx: tx - 1, ty, tileDist: 1 },
+      { tx: tx - 1, ty: ty - 1, tileDist: Math.SQRT2 },
+      { tx: tx + 1, ty: ty - 1, tileDist: Math.SQRT2 },
+      { tx: tx + 1, ty: ty + 1, tileDist: Math.SQRT2 },
+      { tx: tx - 1, ty: ty + 1, tileDist: Math.SQRT2 },
+    ].filter((tile) => {
+      const isGoal = goal && tile.tx === goal.tx && tile.ty === goal.ty;
+      const isCornerWalkable =
+        tile.tx === tx ||
+        tile.ty === ty ||
+        (this.isWalkableAt(tile.tx, ty) && this.isWalkableAt(tx, tile.ty));
+      return (isGoal || this.isWalkableAt(tile.tx, tile.ty)) && isCornerWalkable;
+    });
+  }
+
+  private isWalkableAt(tx: number, ty: number): boolean {
+    const tileCenter = this.room.getCenterByTile(tx, ty);
+    return (
+      this.room.getTileIndex(tileCenter.x, tileCenter.y) != null &&
+      this.room.isWalkable(tileCenter.x, tileCenter.y)
+    );
+  }
+
+  private getTileKey({ tx, ty }: Tile): string {
+    return `${tx},${ty}`;
+  }
 }

@@ -124,7 +124,7 @@ function findPathsToEscapePoints(
   y: number,
   maxSteps: number,
 ) {
-  return room
+  return room.pathfinder
     .findPathsWithinSteps(x, y, maxSteps)
     .filter(({ path, isAtEdge, hasUnreachedNeighbor }) => {
       const tileCenter = path[path.length - 1];

@@ -312,7 +312,7 @@ export class Guard extends Enemy {
 
     this.acquireTarget(room);
     this.path = this.target
-      ? room.findPath(this.x, this.y, this.target.x, this.target.y)
+      ? room.pathfinder.findPath(this.x, this.y, this.target.x, this.target.y)
       : null;
   }
 
@@ -433,7 +433,7 @@ export class Guard extends Enemy {
     }
 
     const isNewPath = !this.path;
-    this.path ??= room.findPath(this.x, this.y, target.x, target.y);
+    this.path ??= room.pathfinder.findPath(this.x, this.y, target.x, target.y);
 
     const isInStopRange =
       Math.hypot(target.x - this.x, target.y - this.y) <=
@@ -556,7 +556,7 @@ function createReachableCheck(
   maxSteps: number,
 ) {
   const reachableTileCenters = new Set(
-    room.findPathsWithinSteps(x, y, maxSteps).map(({ path }) => {
+    room.pathfinder.findPathsWithinSteps(x, y, maxSteps).map(({ path }) => {
       const tileCenter = path[path.length - 1];
       return `${tileCenter.x},${tileCenter.y}`;
     }),

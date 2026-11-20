@@ -1,4 +1,3 @@
-import PF from "pathfinding";
 import {
   Container,
   Rectangle,
@@ -20,7 +19,7 @@ import type { Enemy } from "./enemy";
 import { Forklift } from "./forklift";
 import { Guard } from "./guard";
 import { getTilesetTexture, project } from "./ldtk";
-import { smoothenPath } from "./path";
+import { Pathfinder } from "./path";
 import type { LayerInstance, Level, TilesetDefinition } from "./LdtkJson";
 import type { Player } from "./player";
 import { PotentialField } from "./potential";
@@ -31,10 +30,6 @@ import { Particles } from "./particles";
 import { Ghosts } from "./ghost";
 import { Vision } from "./vision";
 import { ContributingTiles } from "./mimic_overlay";
-
-const finder = new PF.BiAStarFinder({
-  diagonalMovement: PF.DiagonalMovement.OnlyWhenNoObstacles,
-});
 
 const tilesDef = project.defs.layers.find(
   (l) => l.identifier === LayerName.Furniture,
@@ -144,7 +139,7 @@ export class Room {
   private readonly ghosts = new Ghosts();
   private readonly cols: number;
   private readonly rows: number;
-  private readonly pathfindingGrid: PF.Grid;
+  readonly pathfinder = new Pathfinder(this);
   private readonly facings: Facing[][];
   private readonly tileIds: number[][];
   private readonly originalTileIds: Set<number>;
@@ -195,7 +190,6 @@ export class Room {
       grid.autoLayerTiles.filter((t) => hasTileTag(t.t, TileTagName.DrawnUnderObjects)),
     );
     this.wallView = drawWalls(grid);
-    this.pathfindingGrid = this.createPathfindingGrid();
 
     for (const layer of layers) {
       for (const e of layer.entityInstances) {
@@ -486,67 +480,6 @@ export class Room {
     return centers;
   }
 
-  findPath(fromX: number, fromY: number, toX: number, toY: number) {
-    const from = this.getTile(fromX, fromY);
-    const to = this.getTile(toX, toY);
-    if (from.tx === to.tx && from.ty === to.ty) return [];
-    const path = finder.findPath(
-      from.tx,
-      from.ty,
-      to.tx,
-      to.ty,
-      this.pathfindingGrid.clone(),
-    );
-    if (!path.length) return [];
-    return smoothenPath(this.pathfindingGrid, path)
-      .slice(1)
-      .map(([tx, ty]) => this.getCenterByTile(tx, ty));
-  }
-
-  findPathsWithinSteps(x: number, y: number, maxSteps: number) {
-    const { nodes, steps, parents } = this.findNodesWithinSteps(x, y, maxSteps);
-    const { width, height } = this.pathfindingGrid;
-    return nodes.map((end) => {
-      const path: { x: number; y: number }[] = [];
-      for (let node: PF.Node | undefined = end; node; node = parents.get(node)) {
-        path.unshift(this.getCenterByTile(node.x, node.y));
-      }
-      return {
-        path,
-        isAtEdge:
-          end.x === 0 ||
-          end.y === 0 ||
-          end.x === width - 1 ||
-          end.y === height - 1,
-        hasUnreachedNeighbor: this.pathfindingGrid
-          .getNeighbors(end, PF.DiagonalMovement.OnlyWhenNoObstacles)
-          .some((neighbor) => !steps.has(neighbor)),
-      };
-    });
-  }
-
-  private findNodesWithinSteps(x: number, y: number, maxSteps: number) {
-    const { tx, ty } = this.getTile(x, y);
-    const start = this.pathfindingGrid.getNodeAt(tx, ty);
-    const steps = new Map([[start, 0]]);
-    const parents = new Map<PF.Node, PF.Node>();
-    const nodes = [start];
-    for (const node of nodes) {
-      const nodeSteps = steps.get(node)!;
-      if (nodeSteps === maxSteps) continue;
-      for (const neighbor of this.pathfindingGrid.getNeighbors(
-        node,
-        PF.DiagonalMovement.OnlyWhenNoObstacles,
-      )) {
-        if (steps.has(neighbor)) continue;
-        steps.set(neighbor, nodeSteps + 1);
-        parents.set(neighbor, node);
-        nodes.push(neighbor);
-      }
-    }
-    return { nodes, steps, parents };
-  }
-
   getTileIdAt(x: number, y: number): number {
     const i = this.getTileIndex(x, y);
     return i === undefined ? -1 : (this.tileIds[i].at(-1) ?? -1);
@@ -564,10 +497,7 @@ export class Room {
     if (this.hasTag(x, y, TileTagName.DrawnUnderObjects)) {
       this.drawnUnderObjectsSprites.push(this.findFurnitureSprite(x, y)!);
     }
-    const { tx, ty } = this.getTile(x, y);
-    const walkable = this.isWalkable(x, y);
-    this.pathfindingGrid.setWalkableAt(tx, ty, walkable);
-    this.field.setWalkableAt(x, y, walkable);
+    this.field.setWalkableAt(x, y, this.isWalkable(x, y));
   }
 
   removeUnwalkableTiles(x: number, y: number) {
@@ -592,10 +522,7 @@ export class Room {
       sprite.texture = getTileTexture(brokenGlassTileId);
       this.drawnUnderObjectsSprites.push(sprite);
 
-      const { tx, ty } = this.getTile(x, y);
-      const walkable = this.isWalkable(x, y);
-      this.pathfindingGrid.setWalkableAt(tx, ty, walkable);
-      this.field.setWalkableAt(x, y, walkable);
+      this.field.setWalkableAt(x, y, this.isWalkable(x, y));
 
       const tileCenter = this.getTileCenter(x, y);
       const dist = Math.hypot(dx, dy);
@@ -672,28 +599,17 @@ export class Room {
     return i === undefined ? 0 : this.layoutValues[i];
   }
 
-  private createPathfindingGrid(): PF.Grid {
-    const grid = new PF.Grid(this.cols, this.rows);
-    for (let ty = 0; ty < this.rows; ty++) {
-      for (let tx = 0; tx < this.cols; tx++) {
-        const center = this.getCenterByTile(tx, ty);
-        grid.setWalkableAt(tx, ty, this.isWalkable(center.x, center.y));
-      }
-    }
-    return grid;
-  }
-
   getTileIndex(x: number, y: number): number | undefined {
     const { tx, ty } = this.getTile(x, y);
     if (tx < 0 || ty < 0 || tx >= this.cols || ty >= this.rows) return undefined;
     return ty * this.cols + tx;
   }
 
-  private getTile(x: number, y: number) {
+  getTile(x: number, y: number) {
     return { tx: Math.floor(x / this.tileSize), ty: Math.floor(y / this.tileSize) };
   }
 
-  private getCenterByTile(tx: number, ty: number) {
+  getCenterByTile(tx: number, ty: number) {
     return { x: (tx + 0.5) * this.tileSize, y: (ty + 0.5) * this.tileSize };
   }
 
@@ -809,4 +725,12 @@ function flipFacing(facing: Facing, flip: number): Facing {
 
 export function getOppositeFacing(facing: Facing): Facing {
   return (facing + 2) % 4;
+}
+
+export function getClockwiseFacing(facing: Facing): Facing {
+  return (facing + 1) % 4;
+}
+
+export function getCounterclockwiseFacing(facing: Facing): Facing {
+  return (facing + 3) % 4;
 }

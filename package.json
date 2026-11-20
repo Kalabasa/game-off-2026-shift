@@ -10,12 +10,11 @@
   "dependencies": {
     "@pixi/sound": "^6.0.2",
     "mrpas": "^2.2.0",
-    "pathfinding": "^0.4.18",
     "pixi.js": "^8.22.0"
   },
   "devDependencies": {
-    "@types/pathfinding": "^0.1.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.7"
+    "vite": "^8.3.7",
+    "vitest": "^5.1.1"
   }
 }

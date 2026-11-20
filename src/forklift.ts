@@ -12,7 +12,12 @@ import { EntityName, Facing, TileTagName } from "./constants";
 import { deltaAngle, Enemy } from "./enemy";
 import { AlertState, Guard } from "./guard";
 import { project } from "./ldtk";
-import { getOppositeFacing, hasTileTag, type Room } from "./room";
+import {
+  getClockwiseFacing,
+  getCounterclockwiseFacing,
+  hasTileTag,
+  type Room,
+} from "./room";
 
 const FORKLIFT_SPEED = 0.2;
 
@@ -168,8 +173,7 @@ export class Forklift extends Enemy {
       return;
     }
 
-    const found = findVehiclePath(
-      room,
+    const found = room.pathfinder.findVehiclePath(
       this.x,
       this.y,
       this.facing,
@@ -208,141 +212,6 @@ export class Forklift extends Enemy {
   }
 }
 
-function findVehiclePath(
-  room: Room,
-  x: number,
-  y: number,
-  facing: Facing,
-  isTarget: (x: number, y: number, facing: Facing) => boolean,
-) {
-  interface Move {
-    x: number;
-    y: number;
-    facing: Facing;
-    corner: { x: number; y: number } | null;
-    cost: number;
-    parent: Move | null;
-    target: { x: number; y: number } | null;
-  }
-  const open: Move[] = [
-    {
-      ...room.getTileCenter(x, y),
-      facing,
-      corner: null,
-      cost: 0,
-      parent: null,
-      target: null,
-    },
-  ];
-  const visited = new Set<string>();
-  while (open.length) {
-    const move = open.reduce((a, b) => (b.cost < a.cost ? b : a));
-    open.splice(open.indexOf(move), 1);
-    if (move.cost > 30) return null;
-    if (move.target) {
-      const path: { x: number; y: number; facing: Facing }[] = [];
-      for (let pathMove = move; pathMove.parent; pathMove = pathMove.parent) {
-        path.unshift({ x: pathMove.x, y: pathMove.y, facing: pathMove.facing });
-        if (pathMove.corner)
-          path.unshift({ ...pathMove.corner, facing: pathMove.parent.facing });
-      }
-      return { path, target: move.target };
-    }
-
-    const key = `${move.x},${move.y},${move.facing}`;
-    if (visited.has(key)) continue;
-    visited.add(key);
-
-    const forward = room.getTileCenterInFront(move.x, move.y, move.facing);
-    const backward = room.getTileCenterInFront(
-      move.x,
-      move.y,
-      getOppositeFacing(move.facing),
-    );
-    const fork = room.getTileCenterInFront(forward.x, forward.y, move.facing);
-    const nextMoves = [
-      {
-        ...forward,
-        facing: move.facing,
-        corner: null,
-        clearance: [forward],
-        cost: 1,
-        target: isTarget(fork.x, fork.y, move.facing) ? fork : null,
-      },
-      {
-        ...backward,
-        facing: move.facing,
-        corner: null,
-        clearance: [backward],
-        cost: 2,
-        target: null,
-      },
-      ...[
-        getClockwiseFacing(move.facing),
-        getCounterclockwiseFacing(move.facing),
-      ].flatMap((sideFacing) => {
-        const turnFacing = getOppositeFacing(sideFacing);
-        const side = room.getTileCenterInFront(move.x, move.y, sideFacing);
-        const forwardEnd = room.getTileCenterInFront(
-          forward.x,
-          forward.y,
-          sideFacing,
-        );
-        const forkSwing = room.getTileCenterInFront(fork.x, fork.y, sideFacing);
-        const backwardEnd = room.getTileCenterInFront(
-          backward.x,
-          backward.y,
-          sideFacing,
-        );
-        const backwardFork = room.getTileCenterInFront(
-          backward.x,
-          backward.y,
-          turnFacing,
-        );
-        const backwardForkSwing = room.getTileCenterInFront(
-          move.x,
-          move.y,
-          turnFacing,
-        );
-        return [
-          {
-            ...forwardEnd,
-            facing: sideFacing,
-            corner: forward,
-            clearance: [forward, side, forwardEnd, fork, forkSwing],
-            cost: 1,
-            target: null,
-          },
-          {
-            ...backwardEnd,
-            facing: turnFacing,
-            corner: backward,
-            clearance: [
-              backward,
-              side,
-              backwardEnd,
-              backwardFork,
-              backwardForkSwing,
-            ],
-            cost: 2,
-            target: null,
-          },
-        ];
-      }),
-    ];
-    for (const nextMove of nextMoves) {
-      const isClear = nextMove.clearance.every(
-        (tileCenter) =>
-          room.getTileIndex(tileCenter.x, tileCenter.y) != null &&
-          room.isWalkable(tileCenter.x, tileCenter.y),
-      );
-      if (!isClear) continue;
-      open.push({ ...nextMove, cost: move.cost + nextMove.cost, parent: move });
-    }
-  }
-  return null;
-}
-
 function isCrateMimicAt(room: Room, x: number, y: number) {
   const { player } = room;
   const mimicTarget = player.getMimicTarget();
@@ -354,12 +223,4 @@ function isCrateMimicAt(room: Room, x: number, y: number) {
     playerTileCenter.x === x &&
     playerTileCenter.y === y
   );
-}
-
-function getClockwiseFacing(facing: Facing): Facing {
-  return (facing + 1) % 4;
-}
-
-function getCounterclockwiseFacing(facing: Facing): Facing {
-  return (facing + 3) % 4;
 }
