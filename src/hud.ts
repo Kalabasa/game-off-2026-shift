@@ -1,22 +1,18 @@
 import { CanvasSource, Container, Sprite, Texture } from "pixi.js";
 import mimicMenuSheetData from "../assets/generated/mimic_menu.json";
 import mimicMenuSheetUrl from "../assets/generated/mimic_menu.png?url";
-import { loadSpritesheet } from "./animation";
-import { FLOOR } from "./colors";
+import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
+import { BLACK, PLAYER } from "./colors";
 import { Facing, TileTagName } from "./constants";
 import { Input } from "./input";
-import {
-  findTileIdWithFacing,
-  getTileTexture,
-  hasTileTag,
-  Room,
-} from "./room";
+import { findTileIdWithFacing, getTileTexture, hasTileTag, Room } from "./room";
 
 const MIMIC_MENU_SHEET = await loadSpritesheet(
   mimicMenuSheetUrl,
   mimicMenuSheetData,
 );
-const outlinedTexturesByUid = new Map<number, Texture>();
+const MIMIC_MENU_START_FRAMES = getTagFrames(MIMIC_MENU_SHEET, "start");
+const outlinedTexturesByKey = new Map<string, Texture>();
 
 type Menu = {
   body: Sprite;
@@ -36,6 +32,7 @@ export class Hud {
   private readonly bodyCopy = new Sprite();
   private menu: Menu | undefined;
   private selectedSlot: number | undefined;
+  private menuFrames = 0;
   private readonly cursor = { x: 0, y: 0 };
 
   constructor() {
@@ -89,6 +86,7 @@ export class Hud {
 
   update() {
     const menu = this.menu!;
+    this.menuFrames++;
     this.moveCursorByDirectionPress();
     this.selectSlotByDirectionPress(menu);
     this.resetCursorWhenDirectionReleased();
@@ -124,19 +122,34 @@ export class Hud {
     this.bodyCopy.scale.x = body.scale.x;
     this.bodyCopy.position.set(0, bodyPosition.y - Math.round(bodyCenterY));
 
-    this.ring.texture =
-      MIMIC_MENU_SHEET.textures[
-        this.selectedSlot == null
-          ? "unselected-0"
-          : `selected-${this.selectedSlot}`
-      ];
+    const startFrame = findFrameAt(
+      MIMIC_MENU_START_FRAMES,
+      (this.menuFrames * 1000) / 60,
+    );
+    this.ring.texture = startFrame
+      ? startFrame.texture
+      : this.selectedSlot == null
+        ? MIMIC_MENU_START_FRAMES.at(-1)!.texture
+        : MIMIC_MENU_SHEET.textures[`selected-${this.selectedSlot}`];
 
+    const startDurationMs = MIMIC_MENU_START_FRAMES.reduce(
+      (sum, { time }) => sum + time,
+      0,
+    );
+    const revealedItemCount =
+      this.menuFrames - startDurationMs * 0.5 * (60 / 1000) + 1;
     this.slotSprites.forEach((sprite, i) => {
       const mimicTarget = mimicTargets[i];
-      sprite.visible = mimicTarget != null;
+      const itemIndex = mimicTargets
+        .slice(0, i)
+        .filter((target) => target != null).length;
+      sprite.visible = mimicTarget != null && itemIndex < revealedItemCount;
       if (mimicTarget != null) {
         const tileId = findTileIdWithFacing(mimicTarget, facing);
-        sprite.texture = getOutlinedTexture(getTileTexture(tileId));
+        sprite.texture = getOutlinedTexture(
+          getTileTexture(tileId),
+          i === this.selectedSlot ? PLAYER : BLACK,
+        );
         const isFlippedEast =
           facing === Facing.West &&
           hasTileTag(tileId, TileTagName.Facing + Facing[Facing.East]);
@@ -152,6 +165,7 @@ export class Hud {
 
   private openMenu(menu: Menu) {
     this.menu = menu;
+    this.menuFrames = 0;
     this.cursor.x = 0;
     this.cursor.y = 0;
   }
@@ -199,8 +213,9 @@ export class Hud {
   }
 }
 
-function getOutlinedTexture(texture: Texture) {
-  const outlinedTexture = outlinedTexturesByUid.get(texture.uid);
+function getOutlinedTexture(texture: Texture, outlineColor: string) {
+  const key = `${texture.uid}-${outlineColor}`;
+  const outlinedTexture = outlinedTexturesByKey.get(key);
   if (outlinedTexture) return outlinedTexture;
 
   const { source, frame } = texture;
@@ -225,7 +240,7 @@ function getOutlinedTexture(texture: Texture) {
     }
   }
   context.globalCompositeOperation = "source-in";
-  context.fillStyle = FLOOR;
+  context.fillStyle = outlineColor;
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.globalCompositeOperation = "source-over";
   drawTextureAt(1, 1);
@@ -233,7 +248,7 @@ function getOutlinedTexture(texture: Texture) {
   const newOutlinedTexture = new Texture({
     source: new CanvasSource({ resource: canvas, scaleMode: "nearest" }),
   });
-  outlinedTexturesByUid.set(texture.uid, newOutlinedTexture);
+  outlinedTexturesByKey.set(key, newOutlinedTexture);
   return newOutlinedTexture;
 }
 

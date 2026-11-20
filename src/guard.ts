@@ -334,7 +334,7 @@ export class Guard extends Enemy {
       alertState === AlertState.Sus &&
       !this.isInFov(room, room.player.x, room.player.y)
     ) {
-      iconDelay = ALERT_BEHAVIORS[alertState].enterPause + Math.random() * 30;
+      iconDelay = 5 + Math.random() * 30;
     }
     this.alertIcon.show(alertState, iconDelay);
 
