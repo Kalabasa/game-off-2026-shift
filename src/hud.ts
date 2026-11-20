@@ -17,6 +17,7 @@ const MIMIC_MENU_SHEET = await loadSpritesheet(
 );
 
 type Menu = {
+  body: Sprite;
   facing: Facing;
   mimicMemory: readonly (number | undefined)[];
   isReplaceMenu: boolean;
@@ -30,23 +31,23 @@ export class Hud {
     () => new Sprite({ anchor: 0.5 }),
   );
   private readonly ring = new Sprite({ anchor: 0.5 });
+  private readonly bodyCopy = new Sprite();
   private menu: Menu | undefined;
   private selectedSlot: number | undefined;
   private readonly cursor = { x: 0, y: 0 };
 
   constructor() {
-    this.view.addChild(this.ring, ...this.slotSprites);
+    this.view.addChild(this.ring, ...this.slotSprites, this.bodyCopy);
   }
 
   openTransformMenu(
-    room: Room,
-    x: number,
-    y: number,
+    body: Sprite,
     facing: Facing,
     mimicMemory: readonly (number | undefined)[],
     onSelect: (slot: number) => void,
   ) {
-    this.openMenu(room, x, y, {
+    this.openMenu({
+      body,
       facing,
       mimicMemory,
       isReplaceMenu: false,
@@ -55,14 +56,13 @@ export class Hud {
   }
 
   openReplaceMenu(
-    room: Room,
-    x: number,
-    y: number,
+    body: Sprite,
     facing: Facing,
     mimicMemory: readonly (number | undefined)[],
     onSelect: (slot: number) => void,
   ) {
-    this.openMenu(room, x, y, {
+    this.openMenu({
+      body,
       facing,
       mimicMemory,
       isReplaceMenu: true,
@@ -96,9 +96,27 @@ export class Hud {
     if (this.selectedSlot != null) menu.onSelect(this.selectedSlot);
   }
 
-  render() {
+  render(room: Room) {
     this.view.visible = this.isMenuOpen();
     if (!this.view.visible) return;
+
+    const { body, facing, mimicMemory: mimicTargets } = this.menu!;
+    const bodyPosition = body.getGlobalPosition();
+    const bodyCenterY = bodyPosition.y + (0.5 - body.anchor.y) * body.height;
+    const { pxWid, pxHei } = room.level;
+    this.view.position.set(
+      Math.round(Math.min(Math.max(bodyPosition.x, 33), pxWid - 33)),
+      Math.round(Math.min(Math.max(bodyCenterY, 33), pxHei - 33)),
+    );
+
+    this.bodyCopy.texture = body.texture;
+    const { width, height } = body.texture.frame;
+    this.bodyCopy.anchor.set(
+      Math.round(body.anchor.x * width) / width,
+      Math.round(body.anchor.y * height) / height,
+    );
+    this.bodyCopy.scale.x = body.scale.x;
+    this.bodyCopy.position.set(0, bodyPosition.y - Math.round(bodyCenterY));
 
     this.ring.texture =
       MIMIC_MENU_SHEET.textures[
@@ -107,7 +125,6 @@ export class Hud {
           : `selected-${this.selectedSlot}`
       ];
 
-    const { facing, mimicMemory: mimicTargets } = this.menu!;
     this.slotSprites.forEach((sprite, i) => {
       const mimicTarget = mimicTargets[i];
       sprite.visible = mimicTarget != null;
@@ -127,12 +144,7 @@ export class Hud {
     });
   }
 
-  private openMenu(room: Room, x: number, y: number, menu: Menu) {
-    const { pxWid, pxHei } = room.level;
-    this.view.position.set(
-      Math.round(Math.min(Math.max(x, 33), pxWid - 33)),
-      Math.round(Math.min(Math.max(y, 33), pxHei - 33)),
-    );
+  private openMenu(menu: Menu) {
     this.menu = menu;
     this.cursor.x = 0;
     this.cursor.y = 0;

@@ -66,7 +66,7 @@ const dimSurface = new Sprite({
 });
 screen.addChild(dimSurface);
 
-screen.addChild(hud.view, player.bodyCopy, debugOverlay.view);
+screen.addChild(hud.view, debugOverlay.view);
 
 function fit() {
   const { pxWid, pxHei } = room.level;
@@ -184,7 +184,7 @@ app.ticker.add((t) => {
   room.render();
   renderTransitionSurface();
   dimSurface.visible = hud.isMenuOpen();
-  hud.render();
+  hud.render(room);
   room.renderVisionMask(app.renderer);
   app.renderer.render({ container: world, target: worldTexture });
 });

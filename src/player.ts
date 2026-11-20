@@ -47,7 +47,6 @@ export class Player extends Walker {
     texture: PLAYER_SHEET.textures["idle-south-0"],
     anchor: { x: 0.5, y: 0.67 },
   });
-  readonly bodyCopy = new Sprite();
   readonly mimicGraphics: MimicGraphics;
   alive = true;
   won = false;
@@ -178,16 +177,6 @@ export class Player extends Walker {
     this.body.visible =
       this.mimicTarget == null && !this.mimicGraphics.isTransforming();
 
-    this.bodyCopy.visible = this.hud.isMenuOpen();
-    this.bodyCopy.texture = this.body.texture;
-    const { width, height } = this.body.texture.frame;
-    this.bodyCopy.anchor.set(
-      Math.round(this.body.anchor.x * width) / width,
-      Math.round(this.body.anchor.y * height) / height,
-    );
-    this.bodyCopy.scale.x = this.body.scale.x;
-    this.bodyCopy.position.copyFrom(this.view.position);
-
     if (this.mimicTarget == null) {
       this.mimicGraphics.render();
       return;
@@ -285,9 +274,7 @@ export class Player extends Walker {
       this.startMimic(room, this.mimicMemory.findIndex((t) => t != null));
     } else if (this.mimicMemory.some((t) => t != null)) {
       this.hud.openTransformMenu(
-        room,
-        this.x,
-        this.y,
+        this.body,
         getNearestFacing(this.faceAngle),
         this.mimicMemory,
         (slot) => this.startMimic(room, slot),
@@ -354,9 +341,7 @@ export class Player extends Walker {
     const emptySlot = this.hud.selectEmptySlot(this.mimicMemory);
     if (emptySlot == null) {
       this.hud.openReplaceMenu(
-        room,
-        this.x,
-        this.y,
+        this.body,
         getNearestFacing(this.faceAngle),
         this.mimicMemory,
         (slot) => (this.mimicMemory[slot] = mimicTarget),

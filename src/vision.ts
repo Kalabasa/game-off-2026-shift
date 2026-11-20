@@ -457,7 +457,12 @@ function castViewRay(
     x: apex.x + Math.cos(coneAngle) * startDistance,
     y: apex.y + Math.sin(coneAngle) * startDistance,
   };
-  return castRay(room, start, coneAngle, isInViewCone ? endDistance - startDistance : 0, wallEdges);
+  const cellSize = room.field.cellSize;
+  const isStartOpaque =
+    isOpaqueCell(room, Math.floor(start.x / cellSize), Math.floor(start.y / cellSize)) &&
+    !room.hasTag(start.x, start.y, TileTagName.Highlightable);
+  const isSpawned = isInViewCone && !isStartOpaque;
+  return castRay(room, start, coneAngle, isSpawned ? endDistance - startDistance : 0, wallEdges);
 }
 
 function castRay(
