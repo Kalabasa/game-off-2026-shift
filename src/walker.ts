@@ -3,18 +3,19 @@ import type { Room } from "./room";
 export abstract class Walker {
   protected abstract readonly dampenFactor: number;
   protected abstract readonly moveFactor: number;
+  protected abstract readonly mass: number;
+  abstract readonly radius: number;
   private velocity = { x: 0, y: 0 };
 
   constructor(
     public x: number,
     public y: number,
-    readonly width: number,
-    readonly height: number,
   ) {}
 
   update(room: Room) {
     this.x += this.velocity.x;
     this.y += this.velocity.y;
+    this.resolveWalkerCollisions(room);
     this.resolveWallCollisions(room);
 
     this.velocity.x *= this.dampenFactor;
@@ -35,14 +36,30 @@ export abstract class Walker {
     return room.isWalkable(x, y);
   }
 
+  private resolveWalkerCollisions(room: Room) {
+    const walkers: Walker[] = [room.player, ...room.enemies];
+    for (const other of walkers) {
+      if (other === this) continue;
+
+      const awayX = this.x - other.x;
+      const awayY = this.y - other.y;
+      const dist = Math.hypot(awayX, awayY);
+      const overlap = this.radius + other.radius - dist;
+      if (!dist || overlap <= 0) continue;
+
+      const push = overlap * 0.2 * (other.mass / (this.mass + other.mass));
+      this.x += (awayX / dist) * push;
+      this.y += (awayY / dist) * push;
+    }
+  }
+
   private resolveWallCollisions(room: Room) {
     const s = room.tileSize;
-    const radius = Math.min(this.width, this.height) / 2;
     const tileCenters = room.getTileCentersInRect(
-      this.x - radius,
-      this.y - radius,
-      radius * 2,
-      radius * 2,
+      this.x - this.radius,
+      this.y - this.radius,
+      this.radius * 2,
+      this.radius * 2,
     );
 
     let deepest: { normalX: number; normalY: number; overlap: number } | null =
@@ -61,7 +78,7 @@ export abstract class Walker {
         const dist = awayX * axis.x + awayY * axis.y;
         const tileExtent = (s / 2) * (Math.abs(axis.x) + Math.abs(axis.y));
         const diamondExtent =
-          radius * Math.max(Math.abs(axis.x), Math.abs(axis.y));
+          this.radius * Math.max(Math.abs(axis.x), Math.abs(axis.y));
         return {
           normalX: axis.x * Math.sign(dist),
           normalY: axis.y * Math.sign(dist),

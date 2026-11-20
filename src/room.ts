@@ -202,8 +202,6 @@ export class Room {
             new Forklift(
               tileCenter.x,
               tileCenter.y,
-              this.tileSize,
-              this.tileSize,
               this.getCenterByTile(tx, ty),
             ),
           );
@@ -236,8 +234,6 @@ export class Room {
           new Guard(
             center.x,
             center.y,
-            e.width,
-            e.height,
             facing,
             patrol,
           ),

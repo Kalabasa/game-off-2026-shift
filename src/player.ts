@@ -41,6 +41,8 @@ const TRANSFORM_FRAMES = getTagFrames(PLAYER_SHEET, "transform");
 export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
   protected readonly moveFactor = 0.7;
+  protected readonly mass = 1;
+  readonly radius = 5;
   readonly view = new Container();
   private readonly body = new Sprite({
     texture: PLAYER_SHEET.textures["idle-south-0"],
@@ -58,7 +60,7 @@ export class Player extends Walker {
     mimicMemory: number[],
     private readonly hud: Hud,
   ) {
-    super(x, y, PLAYER_SIZE, PLAYER_SIZE);
+    super(x, y);
     this.mimicGraphics = new MimicGraphics(this.body, TRANSFORM_FRAMES);
     this.view.addChild(this.body, this.mimicGraphics.view);
     mimicMemory.forEach(
@@ -271,10 +273,10 @@ export class Player extends Walker {
       if (tileCenter.x === x && tileCenter.y === y) return true;
       return room
         .getTileCentersInRect(
-          this.x - this.width / 2,
-          this.y - this.height / 2,
-          this.width,
-          this.height,
+          this.x - this.radius,
+          this.y - this.radius,
+          this.radius * 2,
+          this.radius * 2,
         )
         .some((c) => room.hasTag(c.x, c.y, TileTagName.Tunnel));
     }

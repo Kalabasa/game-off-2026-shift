@@ -79,8 +79,8 @@ export class Projectile {
       this.isEgg &&
       room.enemies.some(
         (enemy) =>
-          Math.abs(nx - enemy.x) < enemy.width / 2 &&
-          Math.abs(ny - enemy.y) < enemy.height / 2,
+          Math.abs(nx - enemy.x) < enemy.radius &&
+          Math.abs(ny - enemy.y) < enemy.radius,
       );
     if (
       isHittingEnemy ||

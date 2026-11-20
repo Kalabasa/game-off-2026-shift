@@ -8,10 +8,9 @@ import {
   isAngleWestward,
   loadSpritesheet,
 } from "./animation";
-import { EntityName, Facing, TileTagName } from "./constants";
+import { Facing, TileTagName } from "./constants";
 import { deltaAngle, Enemy } from "./enemy";
 import { AlertState, Guard } from "./guard";
-import { project } from "./ldtk";
 import {
   getClockwiseFacing,
   getCounterclockwiseFacing,
@@ -29,6 +28,8 @@ const FORKLIFT_SHEET = await loadSpritesheet(
 export class Forklift extends Enemy {
   protected readonly dampenFactor = 0.8;
   protected readonly moveFactor = 0.1;
+  protected readonly mass = 20;
+  readonly radius = 8;
   readonly view = new Sprite({ anchor: 0.5 });
   private readonly carryingView = new Sprite({ anchor: 0.5 });
   private time = 0;
@@ -42,11 +43,9 @@ export class Forklift extends Enemy {
   constructor(
     x: number,
     y: number,
-    width: number,
-    height: number,
     private readonly dropoff: { x: number; y: number },
   ) {
-    super(x, y, width, height);
+    super(x, y);
     this.faceAngle = (this.facing * Math.PI) / 2;
     this.view.addChild(this.carryingView);
   }
@@ -91,14 +90,9 @@ export class Forklift extends Enemy {
         )
         .find((tileCenter) => room.isWalkable(tileCenter.x, tileCenter.y));
       if (operatorTileCenter) {
-        const { width, height } = project.defs.entities.find(
-          (def) => def.identifier === EntityName.Guard,
-        )!;
         this.operator = new Guard(
           operatorTileCenter.x,
           operatorTileCenter.y,
-          width,
-          height,
           [],
           [operatorTileCenter],
         );

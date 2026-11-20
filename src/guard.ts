@@ -103,6 +103,8 @@ const ALERT_BEHAVIORS: Record<
 export class Guard extends Enemy {
   protected readonly dampenFactor = 0.8;
   protected readonly moveFactor = 0.1;
+  protected readonly mass = 2;
+  readonly radius = 5;
   readonly view = new Sprite({
     texture: GUARD_SHEET.textures["idle-south-0"],
     anchor: { x: 0.5, y: 0.67 },
@@ -125,12 +127,10 @@ export class Guard extends Enemy {
   constructor(
     x: number,
     y: number,
-    width: number,
-    height: number,
     private readonly facing: { x: number; y: number }[],
     private readonly patrol: { x: number; y: number }[],
   ) {
-    super(x, y, width, height);
+    super(x, y);
     const initialFacing = facing[0] ?? patrol[0];
     this.faceAngle = Math.atan2(initialFacing.y - y, initialFacing.x - x);
   }
