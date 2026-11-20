@@ -31,7 +31,9 @@ import type { Room } from "./room";
 export const MIN_TARGET_P = 1e-4;
 const AIM_REACHABLE_TILE_RANGE = 3;
 const AIM_PLAYER_DETECTED_TIME = 30;
-const AIM_TIME = 60;
+const AIM_TIME_FAR = 60;
+const AIM_TIME_CLOSE = 15;
+const AIM_CLOSE_RANGE = 2;
 const BEEP_INTERVAL = 6;
 const BEEP_MAX_PITCH_OFFSET = 2;
 
@@ -185,7 +187,8 @@ export class Guard extends Enemy {
         BEEP_SOUND.play({ speed: 2 ** (this.beepPitchOffset / 12) });
       }
       this.aimTime++;
-      if (this.aimTime >= AIM_TIME) {
+      if (this.aimTime >= this.calcAimDuration(player, room)) {
+        console.log(this.aimTime);
         player.alive = false;
         this.shoot(room, player.x, player.y, true);
         HIT_SOUND.play();
@@ -194,21 +197,31 @@ export class Guard extends Enemy {
       return;
     }
     // player was lost, missed shot
-    if (this.aimTime > 0 && this.aimTime >= AIM_TIME * 0.5) {
+    if (
+      this.aimTime > 0 &&
+      this.aimTime >= this.calcAimDuration(player, room) * 0.5
+    ) {
       const lastDetected = this.lastDetectedPlayerPosition!;
-      let awayX = lastDetected.x - player.x;
-      let awayY = lastDetected.y - player.y;
-      if (!awayX && !awayY) {
-        awayX = lastDetected.x - this.x;
-        awayY = lastDetected.y - this.y;
+      // point slightly away from player
+      let awayDirX = lastDetected.x - player.x;
+      let awayDirY = lastDetected.y - player.y;
+      if (awayDirX === 0 && awayDirY === 0) {
+        awayDirX = lastDetected.x - this.x;
+        awayDirY = lastDetected.y - this.y;
       }
-      const awayDist = Math.hypot(awayX, awayY);
-      const missX = lastDetected.x + (awayX / awayDist) * room.tileSize * 0.35;
-      const missY = lastDetected.y + (awayY / awayDist) * room.tileSize * 0.35;
-      const missDist = Math.hypot(missX - this.x, missY - this.y);
-      if (missDist) {
-        const stepX = (missX - this.x) / missDist;
-        const stepY = (missY - this.y) / missDist;
+      const awayLen = Math.hypot(awayDirX, awayDirY);
+      awayDirX /= awayLen;
+      awayDirY /= awayLen;
+
+      let aimDirX = lastDetected.x + awayDirX * 6 - this.x;
+      let aimDirY = lastDetected.y + awayDirY * 6 - this.y;
+      const aimLen = Math.hypot(aimDirX, aimDirY);
+      if (aimLen > 0) {
+        aimDirX /= aimLen;
+        aimDirY /= aimLen;
+        // hitscan
+        const stepX = aimDirX * 4;
+        const stepY = aimDirY * 4;
         let x = this.x;
         let y = this.y;
         while (
@@ -218,7 +231,7 @@ export class Guard extends Enemy {
           x += stepX;
           y += stepY;
         }
-        this.shoot(room, x, y, false);
+        this.shoot(room, x - aimDirX * 3, y - aimDirY * 3, false);
         room.particles.addSparks(x, y);
         CLATTER_SOUND.play();
       }
@@ -228,6 +241,13 @@ export class Guard extends Enemy {
     if (this.target) {
       this.followTarget(room, this.target);
     }
+  }
+
+  private calcAimDuration(player: Player, room: Room) {
+    return Math.hypot(this.x - player.x, this.y - player.y) / room.tileSize <=
+      AIM_CLOSE_RANGE
+      ? AIM_TIME_CLOSE
+      : AIM_TIME_FAR;
   }
 
   getAlertState() {
