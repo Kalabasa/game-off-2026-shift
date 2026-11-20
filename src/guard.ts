@@ -31,7 +31,7 @@ import type { Room } from "./room";
 export const MIN_TARGET_P = 1e-4;
 const AIM_REACHABLE_TILE_RANGE = 3;
 const AIM_PLAYER_DETECTED_TIME = 30;
-const AIM_TIME_FAR = 60;
+const AIM_TIME_FAR = 50;
 const AIM_TIME_CLOSE = 15;
 const AIM_CLOSE_RANGE = 2;
 const BEEP_INTERVAL = 6;
@@ -85,12 +85,12 @@ const ALERT_BEHAVIORS: Record<
     turnRate: 0.003,
   },
   [AlertState.Sus]: {
-    speed: 0.7,
+    speed: 0.6,
     stopTileRange: 12,
     stopPause: 0,
     turnPause: 60,
     enterPause: 60,
-    turnRate: 0.003,
+    turnRate: 0.004,
   },
   [AlertState.Alert]: {
     speed: 1.1,
@@ -98,7 +98,7 @@ const ALERT_BEHAVIORS: Record<
     stopPause: 0,
     turnPause: 15,
     enterPause: 15,
-    turnRate: 0.005,
+    turnRate: 0.007,
   },
 };
 
@@ -160,13 +160,20 @@ export class Guard extends Enemy {
     this.alertIcon.update();
     if (!this.target) this.acquireTarget(room);
 
+    const isCloseRange =
+      Math.hypot(this.x - player.x, this.y - player.y) <
+      room.tileSize * AIM_CLOSE_RANGE;
+
     if (this.pause > 0) {
       this.pause--;
       if (this.alertState === AlertState.Idle) {
         const faceTarget = this.facing.at(-1);
         if (faceTarget) this.turnTo(faceTarget.x, faceTarget.y);
-      } else if (this.pauseType === "enterPause") {
-        if (this.target) this.turnTo(this.target.x, this.target.y);
+      } else {
+        if (this.pauseType === "enterPause") {
+          if (this.target) this.turnTo(this.target.x, this.target.y);
+        }
+        if (isCloseRange) this.pause = 0;
       }
       return;
     }
@@ -178,7 +185,8 @@ export class Guard extends Enemy {
       this.playerDetectedTime > 0 &&
       (this.aimTime > 0 ||
         this.playerDetectedTime > AIM_PLAYER_DETECTED_TIME ||
-        this.playerCantEscapeAim(room, player))
+        this.playerCantEscapeAim(room, player) ||
+        isCloseRange)
     ) {
       this.isAiming = true;
       this.turnTo(player.x, player.y);
@@ -188,7 +196,6 @@ export class Guard extends Enemy {
       }
       this.aimTime++;
       if (this.aimTime >= this.calcAimDuration(player, room)) {
-        console.log(this.aimTime);
         player.alive = false;
         this.shoot(room, player.x, player.y, true);
         HIT_SOUND.play();
@@ -244,8 +251,8 @@ export class Guard extends Enemy {
   }
 
   private calcAimDuration(player: Player, room: Room) {
-    return Math.hypot(this.x - player.x, this.y - player.y) / room.tileSize <=
-      AIM_CLOSE_RANGE
+    return Math.hypot(this.x - player.x, this.y - player.y) <=
+      AIM_CLOSE_RANGE * room.tileSize
       ? AIM_TIME_CLOSE
       : AIM_TIME_FAR;
   }
@@ -437,7 +444,7 @@ export class Guard extends Enemy {
   private calcBehindCost(room: Room, y: number, x: number) {
     const angle = Math.atan2(y - this.y, x - this.x);
     const behindCost =
-      Math.abs(deltaAngle(this.faceAngle, angle)) <= Math.PI / 2
+      Math.abs(deltaAngle(this.faceAngle, angle)) <= Math.PI * 0.25
         ? 0
         : 4 *
           Math.max(0, 6 - Math.hypot(x - this.x, y - this.y) / room.tileSize);
@@ -445,7 +452,6 @@ export class Guard extends Enemy {
   }
 
   private calcCloserGuardCost(room: Room, x: number, y: number): number {
-    return 0;
     const key = `${x},${y}`;
     const dist = Math.hypot(x - this.x, y - this.y);
     const guards = room.getGuards();
@@ -522,22 +528,29 @@ export class Guard extends Enemy {
       deltaAngle(this.faceAngle, Math.atan2(next.y - this.y, next.x - this.x)),
     );
 
-    if (isNewPath && turnAmount > Math.PI * 0.3) {
+    if (isNewPath && turnAmount > 0.3 * Math.PI && !isInLosRange) {
       this.startPause("turnPause");
       return;
     }
 
     this.turnTo(next.x, next.y);
     if (
-      Math.abs(turnAmount) < 0.35 * Math.PI &&
-      !(isInLosRange && !room.player.alive)
+      room.player.alive &&
+      (isInLosRange ? turnAmount < 0.3 * Math.PI : turnAmount < 0.5 * Math.PI)
     ) {
       this.followPath(this.path);
     }
   }
 
   private startPause(pauseType: "enterPause" | "stopPause" | "turnPause") {
-    if (this.pauseType === "enterPause" && pauseType === "turnPause") return;
+    if (
+      (this.pause > 0 ||
+        this.pauseType === "enterPause" ||
+        this.pauseType === "turnPause") &&
+      pauseType === "turnPause"
+    ) {
+      return;
+    }
     this.pause = ALERT_BEHAVIORS[this.alertState][pauseType];
     this.pauseType = pauseType;
   }

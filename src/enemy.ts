@@ -69,8 +69,7 @@ export abstract class Enemy extends Walker {
 
     if (!this.isInFov(room, player.x, player.y)) return false;
 
-    const detectionPoint = player.getDetectionPoint();
-    return room.vision.isVisibleToEnemy(room, this, detectionPoint.x, detectionPoint.y);
+    return room.vision.isVisibleToEnemy(room, this, player.x, player.y);
   }
 
   private renderLineOfSights(room: Room) {
