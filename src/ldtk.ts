@@ -32,12 +32,12 @@ export function findLevelAt(x: number, y: number, depth: number): Level | undefi
   );
 }
 
-export function findEntity(identifier: string): { level: Level; entity: EntityInstance } {
+export function findEntity(identifier: string): { level: Level; entity: EntityInstance } | null {
   for (const level of project.levels) {
     for (const layer of level.layerInstances ?? []) {
       const entity = layer.entityInstances.find((e) => e.__identifier === identifier);
       if (entity) return { level, entity };
     }
   }
-  throw new Error(`Entity ${identifier} not found`);
+  return null;
 }

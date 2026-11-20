@@ -27,7 +27,10 @@ document.body.appendChild(app.canvas);
 const screen = new Container();
 app.stage.addChild(screen);
 
-const start = findEntity(import.meta.env.DEV ? EntityName.TestPlayer : EntityName.Player);
+const start =
+  (import.meta.env.DEV && findEntity(EntityName.TestPlayer)) ||
+  findEntity(EntityName.Player);
+if (!start) throw new Error(`Entity ${EntityName.Player} not found`);
 const hud = new Hud();
 const player = new Player(
   start.entity.px[0],
