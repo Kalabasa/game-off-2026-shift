@@ -116,9 +116,16 @@ export class Vision {
       y: enemy.y - Math.sin(faceAngle) * apexOffset,
     };
 
-    const angle = Math.atan2(y - enemy.y, x - enemy.x);
+    const distance = Math.hypot(x - enemy.x, y - enemy.y);
+    if (distance <= room.tileSize) {
+      const angle = Math.atan2(y - enemy.y, x - enemy.x);
+      const rayEnd = castRay(room, enemy, angle, room.tileSize, this.wallEdges);
+      return Math.hypot(rayEnd.x - enemy.x, rayEnd.y - enemy.y) >= distance;
+    }
+
+    const angle = Math.atan2(y - apex.y, x - apex.x);
     const rayEnd = castViewRay(room, enemy, faceAngle, apex, angle, this.wallEdges);
-    return Math.hypot(rayEnd.x - enemy.x, rayEnd.y - enemy.y) >= Math.hypot(x - enemy.x, y - enemy.y);
+    return Math.hypot(rayEnd.x - apex.x, rayEnd.y - apex.y) >= Math.hypot(x - apex.x, y - apex.y);
   }
 }
 
@@ -249,30 +256,18 @@ function drawVision(
       y: enemyPosition.y - Math.sin(faceAngle) * apexOffset,
     };
 
-    const angles = [faceAngle - Math.PI / 2, faceAngle + Math.PI / 2];
+    const angles = [faceAngle - VIEW_ANGLE / 2, faceAngle + VIEW_ANGLE / 2];
     for (let i = 0; i < 180; i++) angles.push((i * Math.PI) / 90);
 
-    const edgeAngles = [faceAngle - VIEW_ANGLE / 2, faceAngle + VIEW_ANGLE / 2];
-    for (const edgeAngle of edgeAngles) {
-      for (const radius of [room.tileSize, viewRadius]) {
-        const edgeLength =
-          apexOffset * Math.cos(VIEW_ANGLE / 2) +
-          Math.sqrt(
-            radius ** 2 - (apexOffset * Math.sin(VIEW_ANGLE / 2)) ** 2,
-          );
-        angles.push(
-          Math.atan2(
-            apex.y + Math.sin(edgeAngle) * edgeLength - enemyPosition.y,
-            apex.x + Math.cos(edgeAngle) * edgeLength - enemyPosition.x,
-          ),
-        );
-      }
-    }
-
-    const points = getRayPolygon(room, enemyPosition, viewRadius, angles, wallVertices, (angle) =>
+    const conePoints = getRayPolygon(room, apex, apexOffset + viewRadius, angles, wallVertices, (angle) =>
       castViewRay(room, enemyPosition, faceAngle, apex, angle, wallEdges),
     );
-    g.poly(points).fill(WHITE);
+    g.poly(conePoints).fill(WHITE);
+
+    const circlePoints = getRayPolygon(room, enemyPosition, room.tileSize, angles, wallVertices, (angle) =>
+      castRay(room, enemyPosition, angle, room.tileSize, wallEdges),
+    );
+    g.poly(circlePoints).fill(WHITE);
   }
 
   if (room.player.won) return;
@@ -447,20 +442,22 @@ function castViewRay(
   angle: number,
   wallEdges: Edge[],
 ): { x: number; y: number; isBlocked: boolean } {
-  let viewDistance = 0;
-  if (Math.cos(angle - faceAngle) >= 0) {
-    const edgeAngles = [faceAngle - VIEW_ANGLE / 2, faceAngle + VIEW_ANGLE / 2];
-    const edgeDistances = edgeAngles.map((edgeAngle) => {
-      const distance =
-        ((apex.x - origin.x) * Math.sin(edgeAngle) -
-          (apex.y - origin.y) * Math.cos(edgeAngle)) /
-        Math.sin(edgeAngle - angle);
-      return distance >= 0 ? distance : Infinity;
-    });
-    viewDistance = Math.min(VIEW_TILE_RADIUS * room.tileSize, ...edgeDistances);
-  }
-  const maxDistance = Math.max(room.tileSize, viewDistance);
-  return castRay(room, origin, angle, maxDistance, wallEdges);
+  const relativeAngle = Math.atan2(Math.sin(angle - faceAngle), Math.cos(angle - faceAngle));
+  const isInViewCone = Math.abs(relativeAngle) <= VIEW_ANGLE / 2;
+  const coneRelativeAngle = Math.max(-VIEW_ANGLE / 2, Math.min(VIEW_ANGLE / 2, relativeAngle));
+  const coneAngle = faceAngle + coneRelativeAngle;
+
+  const apexOffset = Math.hypot(origin.x - apex.x, origin.y - apex.y);
+  const viewRadius = VIEW_TILE_RADIUS * room.tileSize;
+  const startDistance = apexOffset / Math.cos(coneRelativeAngle);
+  const endDistance =
+    apexOffset * Math.cos(coneRelativeAngle) +
+    Math.sqrt(viewRadius ** 2 - (apexOffset * Math.sin(coneRelativeAngle)) ** 2);
+  const start = {
+    x: apex.x + Math.cos(coneAngle) * startDistance,
+    y: apex.y + Math.sin(coneAngle) * startDistance,
+  };
+  return castRay(room, start, coneAngle, isInViewCone ? endDistance - startDistance : 0, wallEdges);
 }
 
 function castRay(
