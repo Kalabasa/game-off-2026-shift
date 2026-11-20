@@ -79,7 +79,7 @@ const ALERT_BEHAVIORS: Record<
   [AlertState.Idle]: {
     speed: 0.3,
     stopTileRange: 0,
-    stopPause: 240,
+    stopPause: 300,
     turnPause: 240,
     enterPause: 180,
     turnRate: 0.003,
@@ -444,9 +444,9 @@ export class Guard extends Enemy {
   private calcBehindCost(room: Room, y: number, x: number) {
     const angle = Math.atan2(y - this.y, x - this.x);
     const behindCost =
-      Math.abs(deltaAngle(this.faceAngle, angle)) <= Math.PI * 0.25
+      Math.abs(deltaAngle(this.faceAngle, angle)) > Math.PI * 0.5
         ? 0
-        : 4 *
+        : 5 *
           Math.max(0, 6 - Math.hypot(x - this.x, y - this.y) / room.tileSize);
     return behindCost;
   }
