@@ -338,16 +338,9 @@ export class Guard extends Enemy {
     }
     this.alertIcon.show(alertState, iconDelay);
 
-    this.acquireTarget(room);
-    this.path = this.target
-      ? room.pathfinder.findPath(
-          this.x,
-          this.y,
-          this.target.x,
-          this.target.y,
-          (x, y) => this.calcBehindCost(room, x, y),
-        )
-      : null;
+    // recalculate next frame
+    this.target = null;
+    this.path = null;
   }
 
   private getNextAlertState(room: Room): AlertState {
