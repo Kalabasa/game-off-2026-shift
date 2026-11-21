@@ -15,7 +15,7 @@ export const secondEatScene: Scene = {
 
     const dialogTexts = [
       "i can also memorize the " + mimic.name.toUpperCase(),
-      "HOLD down SPACE to choose from memory",
+      "HOLD down SPACE to choose form",
     ];
     dialog.show(createBitmapText(dialogTexts[shownDialogCount]));
     shownDialogCount++;
