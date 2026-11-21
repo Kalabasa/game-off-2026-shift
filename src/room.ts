@@ -532,6 +532,7 @@ export class Room {
     const dx = toX - fromX;
     const dy = toY - fromY;
     const pixelCount = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)));
+    if (pixelCount === 0) return;
     for (let i = 0; i <= pixelCount; i++) {
       const x = fromX + (dx * i) / pixelCount;
       const y = fromY + (dy * i) / pixelCount;
