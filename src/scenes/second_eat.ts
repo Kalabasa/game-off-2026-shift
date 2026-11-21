@@ -10,12 +10,12 @@ export const secondEatScene: Scene = {
     if (room.player.getEatenMimicTargets().size < 2) return;
 
     const mimic = getMimicProperties(
-      [...room.player.getEatenMimicTargets()][0],
+      [...room.player.getEatenMimicTargets()][1],
     );
 
     const dialogTexts = [
-      "i memorized the " + mimic.name,
-      "press SPACE to transform into a " + mimic.name,
+      "i can also memorize the " + mimic.name,
+      "HOLD down SPACE to choose from memory",
     ];
     dialog.show(createBitmapText(dialogTexts[shownDialogCount]));
     shownDialogCount++;
