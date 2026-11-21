@@ -1,12 +1,16 @@
 import "pixi.js/advanced-blend-modes";
 import {
   Application,
+  Assets,
+  BitmapFont,
+  BitmapText,
   Container,
   RenderTexture,
   Sprite,
   Texture,
 } from "pixi.js";
-import { BLACK } from "./colors";
+import m6x11Url from "../assets/m6x11.ttf?url";
+import { BLACK, WHITE } from "./colors";
 import { EntityName, FPS, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
@@ -17,6 +21,7 @@ import { findEntity, findLevelAt } from "./ldtk";
 import { Player, PLAYER_SIZE } from "./player";
 import { PostprocessFilter } from "./postprocess";
 import { findMimicTargetWithTag, hasTileTag, Room } from "./room";
+import { scenes } from "./scenes";
 
 const app = new Application();
 await app.init({
@@ -25,6 +30,8 @@ await app.init({
   useBackBuffer: true,
 });
 document.body.appendChild(app.canvas);
+
+await Assets.load({ src: m6x11Url, data: { family: "m6x11" } });
 
 const screen = new Container();
 app.stage.addChild(screen);
@@ -191,6 +198,13 @@ function getDepthChange() {
 app.renderer.on("resize", fit);
 fit();
 
+BitmapFont.install({
+  name: "m6x11",
+  style: { fontFamily: "m6x11", fontSize: 8, fill: WHITE },
+  resolution: screen.scale.x,
+  textureStyle: { scaleMode: "nearest" },
+});
+
 const TICK = 1 / FPS;
 let elapsed = 0;
 
@@ -238,6 +252,8 @@ function update() {
     return;
   }
 
+  for (const scene of scenes) scene.update(dialog);
+
   frames++;
   postprocessFilter.setWalkerSeed(Math.floor(frames / 20));
 
@@ -255,11 +271,6 @@ function update() {
   if (mimicMenu.isMenuOpen()) {
     mimicMenu.update();
     player.mimicGraphics.update();
-    return;
-  }
-
-  if (Input.Confirm.isJustPressed) {
-    dialog.show("Test dialog");
     return;
   }
 

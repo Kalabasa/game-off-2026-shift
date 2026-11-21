@@ -985,7 +985,7 @@
 					"entityInstances": [
 						{
 							"__identifier": "Player",
-							"__grid": [10,6],
+							"__grid": [10,4],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
 							"__tile": { "tilesetUid": 75, "x": 0, "y": 16, "w": 16, "h": 16 },
@@ -994,10 +994,10 @@
 							"width": 10,
 							"height": 10,
 							"defUid": 8,
-							"px": [168,104],
+							"px": [168,72],
 							"fieldInstances": [],
 							"__worldX": 2088,
-							"__worldY": -280
+							"__worldY": -312
 						}
 					]
 				},

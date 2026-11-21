@@ -1,7 +1,6 @@
-import { Assets, Container, NineSliceSprite, Rectangle, Text, Texture } from "pixi.js";
+import { Assets, Container, NineSliceSprite, Rectangle, Texture } from "pixi.js";
 import dialogSheetData from "../assets/generated/dialog.json";
 import dialogSheetUrl from "../assets/generated/dialog.png?url";
-import { WHITE } from "./colors";
 import { Input } from "./input";
 import { Room } from "./room";
 
@@ -32,35 +31,39 @@ export class Dialog {
     bottomHeight:
       PANEL_SLICE.bounds.h - PANEL_SLICE.center.y - PANEL_SLICE.center.h,
   });
-  private readonly label = new Text({ style: { fill: WHITE, fontSize: 8 } });
-  private isShown = false;
+  private content: Container | undefined;
 
   constructor() {
-    this.label.position.set(8, 8);
-    this.view.addChild(this.panel, this.label);
+    this.view.addChild(this.panel);
   }
 
-  show(text: string) {
-    this.label.text = text;
-    this.isShown = true;
+  show(content: Container) {
+    this.content = content;
+    this.view.addChild(content);
   }
 
   isOpen() {
-    return this.isShown;
+    return !!this.content;
   }
 
   update() {
-    if (Input.Confirm.isJustPressed) this.isShown = false;
+    if (!Input.Confirm.isJustPressed && !Input.Cancel.isJustPressed) return;
+    this.content!.destroy({ children: true });
+    this.content = undefined;
   }
 
   render(room: Room) {
-    this.view.visible = this.isShown;
-    if (!this.view.visible) return;
+    this.view.visible = !!this.content;
+    if (!this.content) return;
 
-    this.label.resolution = this.view.parent!.getGlobalTransform().a;
+    const contentBounds = this.content.getLocalBounds();
+    this.content.position.set(
+      Math.round(8 - contentBounds.x),
+      Math.round(8 - contentBounds.y),
+    );
     this.panel.setSize(
-      Math.ceil(this.label.width) + 16,
-      Math.ceil(this.label.height) + 16,
+      Math.ceil(contentBounds.width) + 16,
+      Math.ceil(contentBounds.height) + 16,
     );
 
     const { pxWid, pxHei } = room.level;

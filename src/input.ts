@@ -8,6 +8,7 @@ const KEYS = {
   mimic: ["Space"],
   eat: ["KeyE"],
   confirm: ["Enter"],
+  cancel: ["Escape"],
 };
 
 const down = new Set<string>();
@@ -45,6 +46,7 @@ export const Input = {
   Mimic: new Command(KEYS.mimic),
   Eat: new Command(KEYS.eat),
   Confirm: new Command(KEYS.confirm),
+  Cancel: new Command(KEYS.cancel),
 
   update() {
     justPressed.clear();
