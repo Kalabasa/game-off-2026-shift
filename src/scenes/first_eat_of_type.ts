@@ -1,5 +1,6 @@
 import { createBitmapText } from "../text";
 import type { Scene } from ".";
+import { getMimicProperties } from "../mimic";
 
 let seenMimicTargetCount = 0;
 
@@ -12,6 +13,10 @@ export const firstEatOfTypeScene: Scene = {
     seenMimicTargetCount = eatenMimicTargetCount;
     if (isFirstOrSecondEat) return;
 
-    dialog.show(createBitmapText("First eat of type"));
+    const mimicName = getMimicProperties(
+      [...room.player.getEatenMimicTargets()].at(-1)!,
+    ).name.toUpperCase();
+
+    dialog.show(createBitmapText("memorized " + mimicName));
   },
 };

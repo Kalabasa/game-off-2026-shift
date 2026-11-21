@@ -8,12 +8,12 @@ export const firstEatScene: Scene = {
   update(room, dialog) {
     if (room.player.getEatenMimicTargets().size === 0) return;
 
-    const mimic = getMimicProperties(
+    const mimicName = getMimicProperties(
       [...room.player.getEatenMimicTargets()][0],
-    );
+    ).name.toUpperCase();
     const dialogTexts = [
-      "i memorized the " + mimic.name,
-      "press SPACE to transform into a " + mimic.name,
+      "i memorized the " + mimicName,
+      "press SPACE to transform into a " + mimicName,
     ];
     if (shownDialogCount === dialogTexts.length) return;
 

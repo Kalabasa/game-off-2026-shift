@@ -217,12 +217,16 @@ export class Player extends Walker {
       walkFrames,
       walkMs,
     );
-    const walkBob =
-      this.isWalking && walkFrameProgress >= 0.5 && walkFrameProgress < 1;
-    this.view.position.set(
-      Math.round(this.x),
-      Math.round(this.y) + (walkBob ? 1 : 0),
-    );
+    const walkBob = !this.isWalking
+      ? 0
+      : this.mimicTarget
+        ? performance.now() % 300 >= 150
+          ? -1
+          : 0
+        : walkFrameProgress >= 0.5
+          ? 1
+          : 0;
+    this.view.position.set(Math.round(this.x), Math.round(this.y) + walkBob);
 
     if (!this.alive) {
       const dieFrame = findFrameAt(DIE_FRAMES, (this.deadFrames * 1000) / FPS);
@@ -253,7 +257,6 @@ export class Player extends Walker {
     const isMimicFlipped = isSuit
       ? isWestward
       : this.getMimicFacing() === Facing.West;
-    const hopFrame = findLoopedFrameAt(walkFrames, walkMs * 3).frame;
     this.mimicGraphics.render({
       texture: isSuit
         ? findLoopedFrameAt(
@@ -263,7 +266,6 @@ export class Player extends Walker {
         : getTileTexture(tileId),
       isFlipped: isMimicFlipped,
       tier: calcMimicTier(room, this),
-      hopHeight: this.isWalking && walkFrames.indexOf(hopFrame) === 1 ? 1 : 0,
     });
   }
 

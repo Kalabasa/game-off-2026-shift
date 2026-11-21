@@ -78,7 +78,7 @@ const mimicProperties: Partial<
     ],
   },
   [TileTagName.Foldable]: {
-    name: "foldable",
+    name: "folding chair",
     moveSpeedFactor: 0.5,
     tierRules: [
       [
@@ -124,7 +124,7 @@ const mimicProperties: Partial<
   },
   [TileTagName.Plant]: {
     name: "plant",
-    moveSpeedFactor: 0.02,
+    moveSpeedFactor: 0.05,
     tierRules: [
       [new RoomWithAnyOf([TileTagName.Plant]), new MovingIs(false)],
       [new InRange([TileTagName.Wall], 0.25), ...blockRules],
@@ -133,7 +133,7 @@ const mimicProperties: Partial<
   },
   [TileTagName.Crate]: {
     name: "crate",
-    moveSpeedFactor: 0.02,
+    moveSpeedFactor: 0.05,
     tierRules: [
       [new RoomWithAnyOf([TileTagName.Crate]), new MovingIs(false)],
       [new InRange([TileTagName.Crate], 1.25), ...blockRules],
@@ -141,8 +141,8 @@ const mimicProperties: Partial<
     ],
   },
   [TileTagName.Launcher]: {
-    name: "launcher",
-    moveSpeedFactor: 0.02,
+    name: "ball launcher",
+    moveSpeedFactor: 0,
     tierRules: [
       [new RoomWithAnyOf([TileTagName.Launcher]), new MovingIs(false)],
       [new InRange([TileTagName.LongTable], 1), ...blockRules],
@@ -182,12 +182,12 @@ const mimicProperties: Partial<
     ],
   },
   [TileTagName.OctoStatue]: {
-    name: "octo statue",
+    name: "statue",
     moveSpeedFactor: 0.5,
     tierRules: [[new InRange([TileTagName.OctoPedestal], -1)], [], []],
   },
   [TileTagName.Suit]: {
-    name: "suit",
+    name: "guard suit",
     moveSpeedFactor: 0.5,
     tierRules: [[]],
   },

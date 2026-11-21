@@ -75,30 +75,25 @@ export class MimicGraphics {
     if (this.isTransforming()) this.transformSprite.update(TICK);
   }
 
-  render(mimic?: {
-    texture: Texture;
-    isFlipped: boolean;
-    tier: number;
-    hopHeight: number;
-  }) {
+  render(mimic?: { texture: Texture; isFlipped: boolean; tier: number }) {
     this.transformSprite.scale.x = this.body.scale.x;
     this.mimicSprite.visible = !!mimic && this.morphStartFrame == null;
     this.morphSprite.visible = this.morphStartFrame != null;
 
     if (mimic) {
-      const { texture, isFlipped, tier, hopHeight } = mimic;
+      const { texture, isFlipped, tier } = mimic;
       this.mimicSprite.texture =
         tier === 3 ? texture : getRecoloredTexture(texture, tier);
       this.mimicSprite.scale.x = isFlipped ? -1 : 1;
 
       const breathDuration = 240 / 2 ** (3 - tier);
       const isBreathingIn =
-      (this.frames - this.morphEndFrame) % breathDuration >=
-      breathDuration / 2;
+        (this.frames - this.morphEndFrame) % breathDuration >=
+        breathDuration / 2;
       const breathHeight = isBreathingIn ? 1 : 0;
       const { height } = this.mimicSprite.texture.frame;
       this.mimicSprite.scale.y = (height + breathHeight) / height;
-      this.mimicSprite.position.y = -breathHeight / 2 - hopHeight;
+      this.mimicSprite.position.y = -breathHeight / 2;
     }
 
     if (this.morphStartFrame == null) return;
@@ -299,13 +294,7 @@ function blurImage(imageData: ImageData, blurRadius: number) {
     blurRadius,
     true,
   );
-  return blurAlongAxis(
-    horizontalPixels,
-    width,
-    height,
-    blurRadius * 3,
-    false,
-  );
+  return blurAlongAxis(horizontalPixels, width, height, blurRadius * 3, false);
 }
 
 function blurAlongAxis(
@@ -330,7 +319,12 @@ function blurAlongAxis(
         const offset = k - kernelRadius;
         const sampleX = isHorizontal ? x + offset : x;
         const sampleY = isHorizontal ? y : y + offset;
-        if (sampleX < 0 || sampleY < 0 || sampleX >= width || sampleY >= height) {
+        if (
+          sampleX < 0 ||
+          sampleY < 0 ||
+          sampleX >= width ||
+          sampleY >= height
+        ) {
           return;
         }
         const i = (y * width + x) * 4;
@@ -350,7 +344,8 @@ function findNearestPlayerColor(r: number, g: number, b: number) {
   let nearestDistance = Infinity;
   for (const color of PLAYER_COLORS) {
     const [playerR, playerG, playerB] = new Color(color).toUint8RgbArray();
-    const distance = (playerR - r) ** 2 + (playerG - g) ** 2 + (playerB - b) ** 2;
+    const distance =
+      (playerR - r) ** 2 + (playerG - g) ** 2 + (playerB - b) ** 2;
     if (distance < nearestDistance) {
       nearestColor = color;
       nearestDistance = distance;
