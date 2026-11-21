@@ -47,7 +47,13 @@ export class Dialog {
   }
 
   update() {
-    if (!Input.Confirm.isJustPressed && !Input.Cancel.isJustPressed) return;
+    if (
+      !Input.Confirm.isJustPressed &&
+      !Input.Cancel.isJustPressed &&
+      !Input.Mimic.isJustPressed
+    ) {
+      return;
+    }
     this.content!.destroy({ children: true });
     this.content = undefined;
   }

@@ -1,8 +1,17 @@
 import type { Dialog } from "../dialog";
+import type { Room } from "../room";
 import { awakeScene } from "./awake";
+import { firstEatScene } from "./first_eat";
+import { firstEatOfTypeScene } from "./first_eat_of_type";
+import { secondEatScene } from "./second_eat";
 
 export type Scene = {
-  update(dialog: Dialog): void;
+  update(room: Room, dialog: Dialog): void;
 };
 
-export const scenes: Scene[] = [awakeScene];
+export const scenes: Scene[] = [
+  awakeScene,
+  firstEatScene,
+  secondEatScene,
+  firstEatOfTypeScene,
+];

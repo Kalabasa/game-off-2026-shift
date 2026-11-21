@@ -252,7 +252,7 @@ function update() {
     return;
   }
 
-  for (const scene of scenes) scene.update(dialog);
+  for (const scene of scenes) scene.update(room, dialog);
 
   frames++;
   postprocessFilter.setWalkerSeed(Math.floor(frames / 20));

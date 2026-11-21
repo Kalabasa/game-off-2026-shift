@@ -4,7 +4,7 @@ import type { Scene } from ".";
 let isPlayed = false;
 
 export const awakeScene: Scene = {
-  update(dialog) {
+  update(_room, dialog) {
     if (isPlayed) return;
 
     isPlayed = true;

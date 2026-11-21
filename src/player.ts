@@ -92,6 +92,7 @@ export class Player extends Walker {
     | undefined;
   private eatableTile:
     { tileCenter: { x: number; y: number }; frames: number } | undefined;
+  private readonly eatenMimicTargets = new Set<number>();
 
   update(room: Room) {
     if (this.won) return;
@@ -284,6 +285,10 @@ export class Player extends Walker {
     return !this.isInMemory(room.getTileIdAt(tileCenter.x, tileCenter.y));
   }
 
+  getEatenMimicTargets(): ReadonlySet<number> {
+    return this.eatenMimicTargets;
+  }
+
   getMimicTarget() {
     return this.mimicTarget;
   }
@@ -389,6 +394,7 @@ export class Player extends Walker {
       room.getTileIdAt(tileCenter.x, tileCenter.y),
       room.getFacingAt(tileCenter.x, tileCenter.y),
     );
+    this.eatenMimicTargets.add(findTileIdWithFacing(mimicTarget, Facing.East));
     room.removeTile(tileCenter.x, tileCenter.y);
     if (this.isInMemory(mimicTarget)) return;
 
