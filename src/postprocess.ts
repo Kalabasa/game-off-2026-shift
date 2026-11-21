@@ -130,8 +130,7 @@ export class PostprocessFilter extends Filter {
       resources: {
         postprocessUniforms: {
           uSeed: { value: 0, type: "f32" },
-          uWalkerSeed: { value: 0, type: "f32" },
-          uScreenPosition: { value: [0, 0], type: "vec2<f32>" },
+          uWalkerSeed: { value: 0, type: "f32" },          uScreenPosition: { value: [0, 0], type: "vec2<f32>" },
           uScreenScale: { value: 1, type: "f32" },
           uScreenSize: { value: 1169, type: "f32" },
         },
@@ -147,7 +146,6 @@ export class PostprocessFilter extends Filter {
   setWalkerSeed(seed: number) {
     this.resources.postprocessUniforms.uniforms.uWalkerSeed = seed;
   }
-
   setScreenTransform(x: number, y: number, scale: number) {
     const { uniforms } = this.resources.postprocessUniforms;
     uniforms.uScreenPosition = [x, y];

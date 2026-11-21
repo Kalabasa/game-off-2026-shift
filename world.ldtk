@@ -1865,6 +1865,31 @@
 							}] }],
 							"__worldX": 2272,
 							"__worldY": -160
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [5,4],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "32ab7280-e4f0-11f1-baae-ab49a5cba423",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [88,72],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Launcher", "Suit" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+								"id": "V_String",
+								"params": ["DeskChair"]
+							}, {
+								"id": "V_String",
+								"params": ["Launcher"]
+							}, {
+								"id": "V_String",
+								"params": ["Suit"]
+							} ] }],
+							"__worldX": 2328,
+							"__worldY": -120
 						}
 					]
 				},

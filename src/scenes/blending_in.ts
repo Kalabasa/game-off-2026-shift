@@ -4,6 +4,8 @@ import { GUARD_SHEET, ICONS_SHEET } from "../guard";
 import { createDiorama } from "./diorama";
 import type { Scene } from ".";
 import type { Room } from "../room";
+import { getMimicProperties } from "../mimic";
+import { TileTagName } from "../constants";
 
 let playedRoom: Room | null = null;
 
@@ -83,7 +85,8 @@ export const blendingInScene: Scene = {
     content.addChild(dioramaRow);
 
     const textBelow = createBitmapText(
-      "WHEELY CHAIRS usually face the CONSOLES",
+      getMimicProperties(TileTagName.DeskChair).name.toUpperCase() +
+        " usually face the CONSOLES",
     );
     textBelow.anchor.set(0.5, 0);
     textBelow.position.set(

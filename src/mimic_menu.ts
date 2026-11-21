@@ -1,10 +1,19 @@
-import { CanvasSource, Container, Sprite, Texture } from "pixi.js";
+import {
+  CanvasSource,
+  Container,
+  Matrix,
+  type Renderer,
+  type RenderTexture,
+  Sprite,
+  Texture,
+} from "pixi.js";
 import mimicMenuSheetData from "../assets/generated/mimic_menu.json";
 import mimicMenuSheetUrl from "../assets/generated/mimic_menu.png?url";
 import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
 import { BLACK, PLAYER } from "./colors";
 import { Facing, FPS, TileTagName } from "./constants";
 import { Input } from "./input";
+import { SurfaceFilter } from "./postprocess";
 import { findTileIdWithFacing, getTileTexture, hasTileTag, Room } from "./room";
 
 const MIMIC_MENU_SHEET = await loadSpritesheet(
@@ -15,7 +24,7 @@ const MIMIC_MENU_START_FRAMES = getTagFrames(MIMIC_MENU_SHEET, "start");
 const outlinedTexturesByKey = new Map<string, Texture>();
 
 type Menu = {
-  body: Sprite;
+  avatar: Sprite;
   facing: Facing;
   mimicMemory: readonly (number | undefined)[];
   isReplaceMenu: boolean;
@@ -29,14 +38,15 @@ export class MimicMenu {
     () => new Sprite({ anchor: 0.5 }),
   );
   private readonly ring = new Sprite({ anchor: 0.5 });
-  private readonly bodyCopy = new Sprite();
+  private readonly avatar = new Sprite();
+  private readonly avatarSurfaceFilter = new SurfaceFilter();
   private menu: Menu | undefined;
   private selectedSlot: number | undefined;
   private menuFrames = 0;
   private readonly cursor = { x: 0, y: 0 };
 
   constructor() {
-    this.view.addChild(this.ring, ...this.slotSprites, this.bodyCopy);
+    this.view.addChild(this.ring, ...this.slotSprites, this.avatar);
   }
 
   openTransformMenu(
@@ -46,7 +56,7 @@ export class MimicMenu {
     onSelect: (slot: number) => void,
   ) {
     this.openMenu({
-      body,
+      avatar: body,
       facing,
       mimicMemory,
       isReplaceMenu: false,
@@ -61,7 +71,7 @@ export class MimicMenu {
     onSelect: (slot: number) => void,
   ) {
     this.openMenu({
-      body,
+      avatar: body,
       facing,
       mimicMemory,
       isReplaceMenu: true,
@@ -69,7 +79,7 @@ export class MimicMenu {
     });
   }
 
-  isMenuOpen() {
+  isOpen() {
     return !!this.menu;
   }
 
@@ -102,26 +112,26 @@ export class MimicMenu {
   }
 
   render(room: Room) {
-    this.view.visible = this.isMenuOpen();
+    this.view.visible = this.isOpen();
     if (!this.view.visible) return;
 
-    const { body, facing, mimicMemory: mimicTargets } = this.menu!;
-    const bodyPosition = body.getGlobalPosition();
-    const bodyCenterY = bodyPosition.y + (0.5 - body.anchor.y) * body.height;
+    const { avatar, facing, mimicMemory: mimicTargets } = this.menu!;
+    const avatarPosition = avatar.getGlobalPosition();
+    const bodyCenterY = avatarPosition.y + (0.5 - avatar.anchor.y) * avatar.height;
     const { pxWid, pxHei } = room.level;
     this.view.position.set(
-      Math.round(Math.min(Math.max(bodyPosition.x, 33), pxWid - 33)),
+      Math.round(Math.min(Math.max(avatarPosition.x, 33), pxWid - 33)),
       Math.round(Math.min(Math.max(bodyCenterY, 33), pxHei - 33)),
     );
 
-    this.bodyCopy.texture = body.texture;
-    const { width, height } = body.texture.frame;
-    this.bodyCopy.anchor.set(
-      Math.round(body.anchor.x * width) / width,
-      Math.round(body.anchor.y * height) / height,
+    this.avatar.texture = avatar.texture;
+    const { width, height } = avatar.texture.frame;
+    this.avatar.anchor.set(
+      Math.round(avatar.anchor.x * width) / width,
+      Math.round(avatar.anchor.y * height) / height,
     );
-    this.bodyCopy.scale.x = body.scale.x;
-    this.bodyCopy.position.set(0, bodyPosition.y - Math.round(bodyCenterY));
+    this.avatar.scale.x = avatar.scale.x;
+    this.avatar.position.set(0, avatarPosition.y - Math.round(bodyCenterY));
 
     const startFrame = findFrameAt(
       MIMIC_MENU_START_FRAMES,
@@ -162,6 +172,19 @@ export class MimicMenu {
         Math.round(Math.sin(angle) * 28),
       );
     });
+  }
+
+  renderSurfaceMask(renderer: Renderer, surfaceMask: RenderTexture) {
+    const x = this.view.x + this.avatar.x;
+    const y = this.view.y + this.avatar.y;
+    this.avatarSurfaceFilter.setSurfacePosition(x, y);
+    this.avatar.filters = this.avatarSurfaceFilter;
+    renderer.render({
+      container: this.avatar,
+      target: surfaceMask,
+      transform: new Matrix(this.avatar.scale.x, 0, 0, 1, x, y),
+    });
+    this.avatar.filters = [];
   }
 
   private openMenu(menu: Menu) {

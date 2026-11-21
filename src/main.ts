@@ -218,11 +218,15 @@ app.ticker.add((t) => {
   player.render(room);
   room.render();
   renderTransitionSurface();
-  dimSurface.visible = mimicMenu.isMenuOpen() || dialog.isVisible();
+  dimSurface.visible = mimicMenu.isOpen() || dialog.isVisible();
   mimicMenu.render(room);
   dialog.render(room);
   room.renderVisionMask(app.renderer);
-  room.renderSurfaceMask(app.renderer, surfaceMask);
+  if (mimicMenu.isOpen()) {
+    mimicMenu.renderSurfaceMask(app.renderer, surfaceMask);
+  } else {
+    room.renderSurfaceMask(app.renderer, surfaceMask);
+  }
   app.renderer.render({ container: world, target: worldTexture });
 });
 
@@ -256,7 +260,7 @@ function update() {
   for (const scene of scenes) scene.update(room, dialog);
 
   frames++;
-  if (!dialog.isVisible() && !mimicMenu.isMenuOpen()) {
+  if (!dialog.isVisible()) {
     postprocessFilter.setWalkerSeed(Math.floor(frames / 20));
   }
 
@@ -271,9 +275,8 @@ function update() {
     return;
   }
 
-  if (mimicMenu.isMenuOpen()) {
+  if (mimicMenu.isOpen()) {
     mimicMenu.update();
-    player.mimicGraphics.update();
     return;
   }
 
@@ -287,7 +290,7 @@ function update() {
   }
 
   player.update(room);
-  if (mimicMenu.isMenuOpen()) return;
+  if (mimicMenu.isOpen()) return;
   checkExit();
   room.update();
 }
