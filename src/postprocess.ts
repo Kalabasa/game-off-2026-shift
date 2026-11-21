@@ -1,0 +1,192 @@
+import { Filter, GlProgram, type Texture } from "pixi.js";
+
+export class PostprocessFilter extends Filter {
+  constructor(surfaceMask: Texture) {
+    super({
+      glProgram: GlProgram.from({
+        name: "postprocess-filter",
+        vertex: `#version 300 es
+          in vec2 aPosition;
+          out vec2 vTextureCoord;
+          out vec2 vPosition;
+
+          uniform vec4 uInputSize;
+          uniform vec4 uOutputFrame;
+          uniform vec4 uOutputTexture;
+
+          void main() {
+            vPosition = aPosition * uOutputFrame.zw + uOutputFrame.xy;
+            gl_Position = vec4(
+              vPosition.x * (2.0 / uOutputTexture.x) - 1.0,
+              vPosition.y * (2.0 * uOutputTexture.z / uOutputTexture.y) - uOutputTexture.z,
+              0.0,
+              1.0
+            );
+            vTextureCoord = aPosition * (uOutputFrame.zw * uInputSize.zw);
+          }
+        `,
+        fragment: `#version 300 es
+          in vec2 vTextureCoord;
+          in vec2 vPosition;
+          out vec4 finalColor;
+
+          uniform sampler2D uTexture;
+          uniform highp vec4 uInputSize;
+          uniform float uSeed;
+          uniform highp sampler2D uSurfaceMask;
+          uniform highp vec2 uScreenPosition;
+          uniform float uScreenScale;
+          uniform float uScreenSize;
+
+          float getRandom(vec2 pixel, float seed) {
+            return fract(sin(dot(pixel, vec2(12.9898, 78.233)) + seed + uSeed * 10.0) * 43758.5453);
+          }
+
+          float getNoise(vec2 position, float seed) {
+            vec2 corner = floor(position);
+            vec2 t = smoothstep(0.0, 1.0, fract(position));
+            return mix(
+              mix(getRandom(corner, seed), getRandom(corner + vec2(1.0, 0.0), seed), t.x),
+              mix(getRandom(corner + vec2(0.0, 1.0), seed), getRandom(corner + vec2(1.0, 1.0), seed), t.x),
+              t.y
+            );
+          }
+
+          highp vec2 getSurfacePosition(highp vec2 screenPosition) {
+            ivec2 surfaceTexel = ivec2(floor((screenPosition - uScreenPosition) / uScreenScale));
+            bool isInSurfaceMask =
+              all(greaterThanEqual(surfaceTexel, ivec2(0))) &&
+              all(lessThan(surfaceTexel, textureSize(uSurfaceMask, 0)));
+            if (!isInSurfaceMask) return vec2(0.0);
+
+            highp vec4 surface = texelFetch(uSurfaceMask, surfaceTexel, 0);
+            if (surface.a != 1.0) return vec2(0.0);
+
+            ivec3 surfaceBytes = ivec3(round(surface.rgb * 255.0));
+            return vec2(
+              surfaceBytes.r + surfaceBytes.b / 16 * 256,
+              surfaceBytes.g + surfaceBytes.b % 16 * 256
+            );
+          }
+
+          void main() {
+            highp vec2 surfacePosition = getSurfacePosition(vPosition);
+            highp vec2 position = vPosition - surfacePosition * uScreenScale;
+            float lengthScale = uScreenSize / 1169.0;
+
+            vec2 displacement = round(
+              (vec2(getNoise(position / (90.0 * lengthScale), 5.0), getNoise(position / (90.0 * lengthScale), 6.0)) * 2.0 - 1.0) *
+                lengthScale
+            );
+            if (getSurfacePosition(vPosition + displacement) != surfacePosition) {
+              displacement = vec2(0.0);
+            }
+            vec2 displacedTextureCoord = vTextureCoord + displacement * uInputSize.zw;
+
+            vec4 color = texture(uTexture, displacedTextureCoord);
+            vec2 pixel = floor(position + displacement);
+            if (getRandom(pixel, 0.0) < 0.1) {
+              float angle = 6.2831853 * getRandom(pixel, 1.0);
+              float radius = min(
+                4.0 / 3.0 * lengthScale * sqrt(-2.0 * log(max(getRandom(pixel, 2.0), 1e-6))),
+                4.0 * lengthScale
+              );
+              vec2 offset = round(radius * vec2(cos(angle), sin(angle)));
+              vec4 scattered = texture(uTexture, displacedTextureCoord + offset * uInputSize.zw);
+              color = min(color, scattered);
+            }
+
+            float noise =
+              (getNoise(position / (2.0 * lengthScale), 3.0) + 0.5 * getNoise(position / lengthScale, 4.0)) / 1.5;
+            float noiseFromNeutral = noise * 2.0 - 1.0;
+            noise = 0.5 + 0.5 * sign(noiseFromNeutral) * pow(abs(noiseFromNeutral), 0.5);
+            vec3 overlay = mix(
+              2.0 * color.rgb * noise,
+              1.0 - 2.0 * (1.0 - color.rgb) * (1.0 - noise),
+              step(0.5, color.rgb)
+            );
+            finalColor = vec4(mix(color.rgb, overlay, 0.1), color.a);
+          }
+        `,
+      }),
+      resources: {
+        postprocessUniforms: {
+          uSeed: { value: 0, type: "f32" },
+          uScreenPosition: { value: [0, 0], type: "vec2<f32>" },
+          uScreenScale: { value: 1, type: "f32" },
+          uScreenSize: { value: 1169, type: "f32" },
+        },
+        uSurfaceMask: surfaceMask.source,
+      },
+    });
+  }
+
+  setSeed(seed: number) {
+    this.resources.postprocessUniforms.uniforms.uSeed = seed;
+  }
+
+  setScreenTransform(x: number, y: number, scale: number) {
+    const { uniforms } = this.resources.postprocessUniforms;
+    uniforms.uScreenPosition = [x, y];
+    uniforms.uScreenScale = scale;
+  }
+
+  setScreenSize(size: number) {
+    this.resources.postprocessUniforms.uniforms.uScreenSize = size;
+  }
+}
+
+export class SurfaceFilter extends Filter {
+  constructor() {
+    super({
+      glProgram: GlProgram.from({
+        name: "surface-filter",
+        vertex: `#version 300 es
+          in vec2 aPosition;
+          out vec2 vTextureCoord;
+          out vec2 vPosition;
+
+          uniform vec4 uInputSize;
+          uniform vec4 uOutputFrame;
+          uniform vec4 uOutputTexture;
+
+          void main() {
+            vPosition = aPosition * uOutputFrame.zw + uOutputFrame.xy;
+            gl_Position = vec4(
+              vPosition.x * (2.0 / uOutputTexture.x) - 1.0,
+              vPosition.y * (2.0 * uOutputTexture.z / uOutputTexture.y) - uOutputTexture.z,
+              0.0,
+              1.0
+            );
+            vTextureCoord = aPosition * (uOutputFrame.zw * uInputSize.zw);
+          }
+        `,
+        fragment: `#version 300 es
+          in vec2 vTextureCoord;
+          out vec4 finalColor;
+
+          uniform sampler2D uTexture;
+          uniform vec4 uSurfaceColor;
+
+          void main() {
+            finalColor = texture(uTexture, vTextureCoord).a > 0.0 ? uSurfaceColor : vec4(0.0);
+          }
+        `,
+      }),
+      resources: {
+        surfaceUniforms: {
+          uSurfaceColor: { value: [0, 0, 0, 1], type: "vec4<f32>" },
+        },
+      },
+    });
+  }
+
+  setSurfacePosition(x: number, y: number) {
+    this.resources.surfaceUniforms.uniforms.uSurfaceColor = [
+      (x & 255) / 255,
+      (y & 255) / 255,
+      ((((x >> 8) & 15) << 4) | ((y >> 8) & 15)) / 255,
+      1,
+    ];
+  }
+}

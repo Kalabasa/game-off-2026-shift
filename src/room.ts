@@ -29,6 +29,7 @@ import { Tripwires } from "./tripwire";
 import { Particles } from "./particles";
 import { Ghosts } from "./ghost";
 import { Vision } from "./vision";
+import { SurfaceFilter } from "./postprocess";
 import { ContributingTiles, EatableIndicator } from "./mimic_overlay";
 
 const tilesDef = project.defs.layers.find(
@@ -156,6 +157,7 @@ export class Room {
   private readonly tunnelLengths: { sprites: Sprite[]; revealedFrames: number | null }[] = [];
   private readonly tunnelLowerHalfSprites: Sprite[] = [];
   private readonly drawnUnderObjectsSprites: Sprite[];
+  private readonly surfaceFilters = new Map<Container, SurfaceFilter>();
 
   constructor(
     readonly level: Level,
@@ -415,6 +417,25 @@ export class Room {
       clear: false,
     });
     for (const view of erasedViews) view.blendMode = "normal";
+  }
+
+  renderSurfaceMask(renderer: Renderer, surfaceMask: RenderTexture) {
+    const walkerViews: Container[] = [this.player.view, ...this.enemies.map((enemy) => enemy.view)];
+    const erasedViews = this.spriteView.children.filter((view) => !walkerViews.includes(view));
+
+    for (const view of walkerViews) {
+      let filter = this.surfaceFilters.get(view);
+      if (!filter) {
+        filter = new SurfaceFilter();
+        this.surfaceFilters.set(view, filter);
+      }
+      filter.setSurfacePosition(view.x, view.y);
+      view.filters = filter;
+    }
+    for (const view of erasedViews) view.blendMode = "erase";
+    renderer.render({ container: this.spriteView, target: surfaceMask });
+    for (const view of erasedViews) view.blendMode = "normal";
+    for (const view of walkerViews) view.filters = [];
   }
 
   addProjectile(projectile: Projectile) {

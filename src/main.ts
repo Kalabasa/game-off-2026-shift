@@ -14,6 +14,7 @@ import { Hud } from "./hud";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
 import { Player, PLAYER_SIZE } from "./player";
+import { PostprocessFilter } from "./postprocess";
 import { findMimicTargetWithTag, hasTileTag, Room } from "./room";
 
 const app = new Application();
@@ -53,6 +54,15 @@ const worldTexture = RenderTexture.create({
 });
 screen.addChild(new Sprite(worldTexture));
 
+const surfaceMask = RenderTexture.create({
+  width: room.level.pxWid,
+  height: room.level.pxHei,
+  scaleMode: "nearest",
+});
+const postprocessFilter = new PostprocessFilter(surfaceMask);
+postprocessFilter.setSeed(room.level.uid);
+app.stage.filters = postprocessFilter;
+
 const transitionSurface = new Sprite({
   texture: Texture.WHITE,
   blendMode: "subtract",
@@ -71,6 +81,7 @@ screen.addChild(hud.view, debugOverlay.view);
 function fit() {
   const { pxWid, pxHei } = room.level;
   worldTexture.resize(pxWid, pxHei);
+  surfaceMask.resize(pxWid, pxHei);
   transitionSurface.setSize(pxWid, pxHei);
   dimSurface.setSize(pxWid, pxHei);
   const scale = Math.max(
@@ -82,6 +93,8 @@ function fit() {
     Math.floor((app.screen.width - pxWid * scale) / 2),
     Math.floor((app.screen.height - pxHei * scale) / 2),
   );
+  postprocessFilter.setScreenTransform(screen.x, screen.y, scale);
+  postprocessFilter.setScreenSize(Math.min(app.screen.width, app.screen.height));
 }
 
 let lastDepthChange = 0;
@@ -130,6 +143,7 @@ function checkExit() {
   player.view.removeFromParent();
   room.view.destroy({ children: true });
   room = new Room(next, player);
+  postprocessFilter.setSeed(room.level.uid);
   if (depth !== worldDepth) {
     const center = room.getTileCenter(player.x, player.y);
     player.x = center.x;
@@ -186,6 +200,7 @@ app.ticker.add((t) => {
   dimSurface.visible = hud.isMenuOpen();
   hud.render(room);
   room.renderVisionMask(app.renderer);
+  room.renderSurfaceMask(app.renderer, surfaceMask);
   app.renderer.render({ container: world, target: worldTexture });
 });
 
