@@ -84,7 +84,7 @@ export class Vision {
 
   render(room: Room) {
     const targetDetectionRadius =
-      room.player.getDetectionTileRadius(room) * room.tileSize;
+      room.player.getDetectionTileRadius() * room.tileSize;
     if (this.detectionRadius == null) {
       this.detectionRadius = targetDetectionRadius;
     } else {

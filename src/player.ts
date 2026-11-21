@@ -76,6 +76,7 @@ export class Player extends Walker {
   private isWalking = false;
   private walkDistance = 0;
   private isInTunnel = false;
+  private detectionTileRadius = 24;
   private previousState = {
     x: 0,
     y: 0,
@@ -120,6 +121,15 @@ export class Player extends Walker {
 
     super.update(room);
     this.isWalking = false;
+
+    const tier = this.mimicTarget == null ? 0 : calcMimicTier(room, this);
+    const tierDetectionTileRadius = [24, 5.25, 2.25, 0.75][tier];
+    if (tierDetectionTileRadius < this.detectionTileRadius) {
+      this.detectionTileRadius = tierDetectionTileRadius;
+    } else {
+      this.detectionTileRadius +=
+        (tierDetectionTileRadius - this.detectionTileRadius) * 0.05;
+    }
 
     if (!this.alive) {
       this.deadFrames++;
@@ -314,9 +324,8 @@ export class Player extends Walker {
     );
   }
 
-  getDetectionTileRadius(room: Room) {
-    const tier = this.mimicTarget == null ? 0 : calcMimicTier(room, this);
-    return [24, 5.25, 2.25, 0.75][tier];
+  getDetectionTileRadius() {
+    return this.detectionTileRadius;
   }
 
   protected override canWalk(room: Room, x: number, y: number): boolean {

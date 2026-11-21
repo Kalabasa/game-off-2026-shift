@@ -1835,12 +1835,12 @@
 							"defUid": 5,
 							"px": [200,104],
 							"fieldInstances": [
-								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [ { "cx": 15, "cy": 10 }, { "cx": 13, "cy": 1 } ], "__tile": null, "defUid": 7, "realEditorValues": [ {
+								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [ { "cx": 14, "cy": 10 }, { "cx": 15, "cy": 1 } ], "__tile": null, "defUid": 7, "realEditorValues": [ {
 									"id": "V_String",
-									"params": ["15,10"]
+									"params": ["14,10"]
 								}, {
 									"id": "V_String",
-									"params": ["13,1"]
+									"params": ["15,1"]
 								} ] },
 								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 18, "realEditorValues": [] }
 							],
