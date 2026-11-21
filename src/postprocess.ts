@@ -97,15 +97,15 @@ export class PostprocessFilter extends Filter {
             }
 
             float noise =
-              (getNoise(position / (2.0 * lengthScale), 3.0) + 0.5 * getNoise(position / lengthScale, 4.0)) / 1.5;
+              (getNoise(position / (2.0 * lengthScale), 3.0) + getNoise(position / lengthScale, 4.0)) / 2.0;
             float noiseFromNeutral = noise * 2.0 - 1.0;
-            noise = 0.5 + 0.5 * sign(noiseFromNeutral) * pow(abs(noiseFromNeutral), 0.5);
+            noise = 0.5 + 0.5 * sign(noiseFromNeutral) * pow(abs(noiseFromNeutral), 0.25);
             vec3 overlay = mix(
               2.0 * color.rgb * noise,
               1.0 - 2.0 * (1.0 - color.rgb) * (1.0 - noise),
               step(0.5, color.rgb)
             );
-            finalColor = vec4(mix(color.rgb, overlay, 0.1), color.a);
+            finalColor = vec4(mix(color.rgb, overlay, 0.07), color.a);
           }
         `,
       }),
