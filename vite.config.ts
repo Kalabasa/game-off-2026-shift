@@ -50,6 +50,7 @@ function exportAsepriteFile(file: string) {
     "--split-tags",
     "--merge-duplicates",
     "--list-tags",
+    "--list-slices",
     "--filename-format",
     isSplit ? "{layer}-{tag}-{tagframe}" : "{tag}-{tagframe}",
   ]);

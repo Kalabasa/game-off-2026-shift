@@ -22,7 +22,7 @@ type Menu = {
   onSelect: (slot: number) => void;
 };
 
-export class Hud {
+export class MimicMenu {
   readonly view = new Container();
   private readonly slotSprites = Array.from(
     { length: 8 },

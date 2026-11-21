@@ -9,7 +9,7 @@ import {
 } from "./animation";
 import { Facing, FPS, TileTagName } from "./constants";
 import { Walker } from "./walker";
-import { findEmptySlot, type Hud } from "./hud";
+import { findEmptySlot, type MimicMenu } from "./mimic_menu";
 import playerSheetData from "../assets/generated/player.json";
 import playerSheetUrl from "../assets/generated/player.png?url";
 import { Input } from "./input";
@@ -56,7 +56,7 @@ export class Player extends Walker {
     x: number,
     y: number,
     mimicMemory: number[],
-    private readonly hud: Hud,
+    private readonly mimicMenu: MimicMenu,
   ) {
     super(x, y);
     this.mimicGraphics = new MimicGraphics(this.body, TRANSFORM_FRAMES);
@@ -170,11 +170,11 @@ export class Player extends Walker {
     } else if (this.mimicHoldFrames != null) {
       if (!Input.Mimic.isPressed) {
         this.mimicHoldFrames = undefined;
-        const selectedSlot = this.hud.getSelectedSlot();
+        const selectedSlot = this.mimicMenu.getSelectedSlot();
         if (selectedSlot != null) this.startMimic(selectedSlot);
       } else if (++this.mimicHoldFrames >= 8) {
         this.mimicHoldFrames = undefined;
-        this.hud.openTransformMenu(
+        this.mimicMenu.openTransformMenu(
           this.body,
           facing,
           this.mimicMemory,
@@ -392,9 +392,9 @@ export class Player extends Walker {
     room.removeTile(tileCenter.x, tileCenter.y);
     if (this.isInMemory(mimicTarget)) return;
 
-    const emptySlot = this.hud.selectEmptySlot(this.mimicMemory);
+    const emptySlot = this.mimicMenu.selectEmptySlot(this.mimicMemory);
     if (emptySlot == null) {
-      this.hud.openReplaceMenu(
+      this.mimicMenu.openReplaceMenu(
         this.body,
         getNearestFacing(this.faceAngle),
         this.mimicMemory,

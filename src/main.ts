@@ -9,8 +9,9 @@ import {
 import { BLACK } from "./colors";
 import { EntityName, FPS, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
+import { Dialog } from "./dialog";
 import { AlertState } from "./guard";
-import { Hud } from "./hud";
+import { MimicMenu } from "./mimic_menu";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
 import { Player, PLAYER_SIZE } from "./player";
@@ -32,7 +33,8 @@ const start =
   (import.meta.env.DEV && findEntity(EntityName.TestPlayer)) ||
   findEntity(EntityName.Player);
 if (!start) throw new Error(`Entity ${EntityName.Player} not found`);
-const hud = new Hud();
+const mimicMenu = new MimicMenu();
+const dialog = new Dialog();
 const player = new Player(
   start.entity.px[0],
   start.entity.px[1],
@@ -41,7 +43,7 @@ const player = new Player(
       (f) => f.__identifier === PlayerFieldName.Memory,
     )?.__value ?? []) as string[]
   ).map(findMimicTargetWithTag),
-  hud,
+  mimicMenu,
 );
 let room = new Room(start.level, player);
 const world = new Container();
@@ -76,7 +78,7 @@ const dimSurface = new Sprite({
 });
 screen.addChild(dimSurface);
 
-screen.addChild(hud.view, debugOverlay.view);
+screen.addChild(mimicMenu.view, dialog.view, debugOverlay.view);
 
 function fit() {
   const { pxWid, pxHei } = room.level;
@@ -202,8 +204,9 @@ app.ticker.add((t) => {
   player.render(room);
   room.render();
   renderTransitionSurface();
-  dimSurface.visible = hud.isMenuOpen();
-  hud.render(room);
+  dimSurface.visible = mimicMenu.isMenuOpen() || dialog.isOpen();
+  mimicMenu.render(room);
+  dialog.render(room);
   room.renderVisionMask(app.renderer);
   room.renderSurfaceMask(app.renderer, surfaceMask);
   app.renderer.render({ container: world, target: worldTexture });
@@ -229,6 +232,12 @@ function renderTransitionSurface() {
 
 function update() {
   Input.update();
+
+  if (dialog.isOpen()) {
+    dialog.update();
+    return;
+  }
+
   frames++;
   postprocessFilter.setWalkerSeed(Math.floor(frames / 20));
 
@@ -243,9 +252,14 @@ function update() {
     return;
   }
 
-  if (hud.isMenuOpen()) {
-    hud.update();
+  if (mimicMenu.isMenuOpen()) {
+    mimicMenu.update();
     player.mimicGraphics.update();
+    return;
+  }
+
+  if (Input.Confirm.isJustPressed) {
+    dialog.show("Test dialog");
     return;
   }
 
@@ -259,7 +273,7 @@ function update() {
   }
 
   player.update(room);
-  if (hud.isMenuOpen()) return;
+  if (mimicMenu.isMenuOpen()) return;
   checkExit();
   room.update();
 }
