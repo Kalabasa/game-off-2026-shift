@@ -115,7 +115,7 @@ export abstract class Walker {
     }
 
     const wallSpeed = Math.hypot(this.velocity.x, this.velocity.y);
-    if (wallSpeed) {
+    if (wallSpeed > 1e-6) {
       this.velocity.x *= speed / wallSpeed;
       this.velocity.y *= speed / wallSpeed;
     }
