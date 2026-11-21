@@ -6,6 +6,7 @@ import { Walker } from "./walker";
 
 export const VIEW_TILE_RADIUS = 30;
 export const VIEW_ANGLE = Math.PI * 0.2;
+export const CIRCLE_TILE_RADIUS = 0.75;
 const NEAR_TILE_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
 const FAR_EXPOSURE = 1e-15;
@@ -83,7 +84,7 @@ export abstract class Enemy extends Walker {
         x,
         y,
         exposure: getExposure(tileDist),
-        fov: tileDist <= 1 || this.isInViewCone(tileDx, tileDy),
+        fov: tileDist <= CIRCLE_TILE_RADIUS || this.isInViewCone(tileDx, tileDy),
       });
     });
   }
@@ -101,7 +102,7 @@ export abstract class Enemy extends Walker {
     ) {
       return false;
     }
-    const offset = 0.75 / Math.sin(VIEW_ANGLE / 2);
+    const offset = CIRCLE_TILE_RADIUS / Math.sin(VIEW_ANGLE / 2);
     const angle = Math.atan2(
       tileDy + Math.sin(this.faceAngle) * offset,
       tileDx + Math.cos(this.faceAngle) * offset,

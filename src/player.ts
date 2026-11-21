@@ -29,7 +29,6 @@ import {
   type Room,
 } from "./room";
 
-export const PLAYER_SIZE = 12;
 export const PLAYER_SPEED = 1.0;
 const EAT_DURATION = 60;
 
@@ -41,7 +40,7 @@ export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
   protected readonly moveFactor = 0.7;
   protected readonly mass = 1;
-  readonly radius = PLAYER_SIZE / 2;
+  readonly radius = 6;
   readonly view = new Container();
   private readonly body = new Sprite({
     texture: PLAYER_SHEET.textures["idle-south-0"],

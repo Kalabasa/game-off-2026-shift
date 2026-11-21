@@ -45,7 +45,7 @@ const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
 const CLICK_SOUND = Sound.from({ url: clickUrl, preload: true });
 const CLATTER_SOUND = Sound.from({ url: clatterUrl, preload: true });
 const HIT_SOUND = Sound.from({ url: hitUrl, preload: true });
-const BEEP_SOUND = Sound.from({ url: beepUrl, preload: true, volume: 0.01 });
+const BEEP_SOUND = Sound.from({ url: beepUrl, preload: true, volume: 0.08 });
 
 export enum AlertState {
   Idle = 0,
@@ -107,7 +107,7 @@ export class Guard extends Enemy {
   protected readonly dampenFactor = 0.8;
   protected readonly moveFactor = 0.1;
   protected readonly mass = 2;
-  readonly radius = 5;
+  readonly radius = 4;
   readonly view = new Sprite({
     texture: GUARD_SHEET.textures["idle-south-0"],
     anchor: { x: 0.5, y: 0.67 },

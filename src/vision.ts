@@ -8,7 +8,7 @@ import {
 import { VISION, FLOOR, VISION_LIGHT, WHITE, RED } from "./colors";
 import { TileTagName } from "./constants";
 import { isDebugMode } from "./debug";
-import { VIEW_ANGLE, VIEW_TILE_RADIUS, type Enemy } from "./enemy";
+import { CIRCLE_TILE_RADIUS, VIEW_ANGLE, VIEW_TILE_RADIUS, type Enemy } from "./enemy";
 import type { Room } from "./room";
 
 export const VISION_MIN_BRIGHTNESS = 0.32;
@@ -110,16 +110,16 @@ export class Vision {
 
   isVisibleToEnemy(room: Room, enemy: Enemy, x: number, y: number) {
     const faceAngle = enemy.getFaceAngle();
-    const apexOffset = (0.75 / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
+    const apexOffset = (CIRCLE_TILE_RADIUS / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
     const apex = {
       x: enemy.x - Math.cos(faceAngle) * apexOffset,
       y: enemy.y - Math.sin(faceAngle) * apexOffset,
     };
 
     const distance = Math.hypot(x - enemy.x, y - enemy.y);
-    if (distance <= room.tileSize) {
+    if (distance <= CIRCLE_TILE_RADIUS * room.tileSize) {
       const angle = Math.atan2(y - enemy.y, x - enemy.x);
-      const rayEnd = castRay(room, enemy, angle, room.tileSize, this.wallEdges);
+      const rayEnd = castRay(room, enemy, angle, CIRCLE_TILE_RADIUS * room.tileSize, this.wallEdges);
       return Math.hypot(rayEnd.x - enemy.x, rayEnd.y - enemy.y) >= distance;
     }
 
@@ -250,7 +250,7 @@ function drawVision(
 
     const enemyPosition = { x: Math.round(enemy.x), y: Math.round(enemy.y) };
     const faceAngle = enemy.getFaceAngle();
-    const apexOffset = (0.75 / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
+    const apexOffset = (CIRCLE_TILE_RADIUS / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
     const apex = {
       x: enemyPosition.x - Math.cos(faceAngle) * apexOffset,
       y: enemyPosition.y - Math.sin(faceAngle) * apexOffset,
@@ -264,8 +264,8 @@ function drawVision(
     );
     g.poly(conePoints).fill(WHITE);
 
-    const circlePoints = getRayPolygon(room, enemyPosition, room.tileSize, angles, wallVertices, (angle) =>
-      castRay(room, enemyPosition, angle, room.tileSize, wallEdges),
+    const circlePoints = getRayPolygon(room, enemyPosition, CIRCLE_TILE_RADIUS * room.tileSize, angles, wallVertices, (angle) =>
+      castRay(room, enemyPosition, angle, CIRCLE_TILE_RADIUS * room.tileSize, wallEdges),
     );
     g.poly(circlePoints).fill(WHITE);
   }

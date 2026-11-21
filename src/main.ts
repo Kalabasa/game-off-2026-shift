@@ -18,7 +18,7 @@ import { AlertState } from "./guard";
 import { MimicMenu } from "./mimic_menu";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
-import { Player, PLAYER_SIZE } from "./player";
+import { Player } from "./player";
 import { PostprocessFilter } from "./postprocess";
 import { findMimicTargetWithTag, hasTileTag, Room } from "./room";
 import { scenes } from "./scenes";
@@ -136,12 +136,12 @@ function checkExit() {
   const next = findLevelAt(worldX + player.x, worldY + player.y, depth);
   if (!next) {
     player.x = Math.min(
-      Math.max(player.x, PLAYER_SIZE / 2),
-      pxWid - PLAYER_SIZE / 2,
+      Math.max(player.x, player.radius),
+      pxWid - player.radius,
     );
     player.y = Math.min(
-      Math.max(player.y, PLAYER_SIZE / 2),
-      pxHei - PLAYER_SIZE / 2,
+      Math.max(player.y, player.radius),
+      pxHei - player.radius,
     );
     return;
   }
