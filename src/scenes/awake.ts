@@ -8,6 +8,6 @@ export const awakeScene: Scene = {
     if (isPlayed) return;
 
     isPlayed = true;
-    dialog.show(createBitmapText("i must get out of here"));
+    dialog.show(createBitmapText("i must get OUT of here"));
   },
 };

@@ -53,7 +53,7 @@ export const blendingInScene: Scene = {
     ];
 
     const content = new Container();
-    const textAbove = createBitmapText("i must blend in to avoid detection");
+    const textAbove = createBitmapText("i must BLEND IN to avoid detection");
     content.addChild(textAbove);
 
     const dioramaRow = new Container();
@@ -83,7 +83,7 @@ export const blendingInScene: Scene = {
     content.addChild(dioramaRow);
 
     const textBelow = createBitmapText(
-      "wheely chairs usually face the consoles",
+      "WHEELY CHAIRS usually face the CONSOLES",
     );
     textBelow.anchor.set(0.5, 0);
     textBelow.position.set(
