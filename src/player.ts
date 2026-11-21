@@ -29,7 +29,7 @@ import {
   type Room,
 } from "./room";
 
-export const PLAYER_SIZE = 10;
+export const PLAYER_SIZE = 12;
 export const PLAYER_SPEED = 1.0;
 const EAT_DURATION = 60;
 
@@ -41,7 +41,7 @@ export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
   protected readonly moveFactor = 0.7;
   protected readonly mass = 1;
-  readonly radius = 5;
+  readonly radius = PLAYER_SIZE / 2;
   readonly view = new Container();
   private readonly body = new Sprite({
     texture: PLAYER_SHEET.textures["idle-south-0"],
@@ -210,11 +210,21 @@ export class Player extends Walker {
 
   render(room: Room) {
     this.view.visible = !this.won;
-    this.view.position.set(Math.round(this.x), Math.round(this.y));
+
     const direction = getDirection(this.faceAngle);
     const walkMs = ((this.walkDistance / PLAYER_SPEED) * 1000) / FPS;
     const walkFrames = getTagFrames(PLAYER_SHEET, `walk-${direction}`);
-    const walkFrame = findLoopedFrameAt(walkFrames, walkMs).frame;
+    const { frame: walkFrame, progress: walkFrameProgress } = findLoopedFrameAt(
+      walkFrames,
+      walkMs,
+    );
+    const walkBob =
+      this.isWalking && walkFrameProgress >= 0.5 && walkFrameProgress < 1;
+    this.view.position.set(
+      Math.round(this.x),
+      Math.round(this.y) + (walkBob ? 1 : 0),
+    );
+
     if (!this.alive) {
       const dieFrame = findFrameAt(DIE_FRAMES, (this.deadFrames * 1000) / FPS);
       this.body.texture = dieFrame?.texture ?? PLAYER_SHEET.textures["dead-0"];
@@ -223,6 +233,7 @@ export class Player extends Walker {
         ? walkFrame.texture
         : PLAYER_SHEET.textures[`idle-${direction}-0`];
     }
+
     const isWestward = isAngleWestward(this.faceAngle);
     this.body.scale.x = isWestward ? -1 : 1;
     this.body.visible =

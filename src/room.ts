@@ -366,6 +366,7 @@ export class Room {
 
     for (const sprite of this.tunnelLowerHalfSprites) sprite.zIndex = -Infinity;
     for (const sprite of this.drawnUnderObjectsSprites) sprite.zIndex = -Infinity;
+    if (!this.player.alive) this.player.view.zIndex = Infinity;
     for (const { sprites, revealedFrames } of this.tunnelLengths) {
       const progress = Math.min((revealedFrames ?? 0) / 60, 1);
       for (const sprite of sprites) sprite.alpha = Math.floor(progress * 3) / 3;

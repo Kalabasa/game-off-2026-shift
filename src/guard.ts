@@ -277,13 +277,13 @@ export class Guard extends Enemy {
       walkMs,
     );
 
-    const bobDown =
+    const walkBob =
       this.isWalking &&
       walkFrameProgress >= 0.15 &&
       walkFrameProgress < 0.7 - this.alertState * 0.1;
     this.view.position.set(
       Math.round(this.x),
-      Math.round(this.y) + (bobDown ? 1 : 0),
+      Math.round(this.y) + (walkBob ? 1 : 0),
     );
 
     if (this.isAiming) {
