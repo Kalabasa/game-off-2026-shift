@@ -13,7 +13,7 @@ import { findEmptySlot, type MimicMenu } from "./mimic_menu";
 import playerSheetData from "../assets/generated/player.json";
 import playerSheetUrl from "../assets/generated/player.png?url";
 import { Input } from "./input";
-import { calcMimicTier, canMove } from "./mimic";
+import { calcMimicTier, getMimicProperties } from "./mimic";
 import { MimicGraphics } from "./mimic_graphics";
 import {
   LAUNCHER_FIRE_INTERVAL,
@@ -199,9 +199,7 @@ export class Player extends Walker {
     const speed =
       this.mimicTarget == null || this.isInTunnel
         ? PLAYER_SPEED
-        : canMove(this.mimicTarget)
-          ? PLAYER_SPEED / 2
-          : PLAYER_SPEED * 0.02;
+        : PLAYER_SPEED * getMimicProperties(this.mimicTarget).moveSpeedFactor;
     this.move(d.x * speed, d.y * speed);
 
     if (!d.x && !d.y) return;
