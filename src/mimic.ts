@@ -33,7 +33,7 @@ const mimicProperties: Partial<
   >
 > = {
   [TileTagName.DeskChair]: {
-    name: "wheely chair",
+    name: "swivel chair",
     moveSpeedFactor: 0.8,
     tierRules: [
       [
