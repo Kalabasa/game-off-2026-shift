@@ -256,7 +256,9 @@ function update() {
   for (const scene of scenes) scene.update(room, dialog);
 
   frames++;
-  postprocessFilter.setWalkerSeed(Math.floor(frames / 20));
+  if (!dialog.isVisible() && !mimicMenu.isMenuOpen()) {
+    postprocessFilter.setWalkerSeed(Math.floor(frames / 20));
+  }
 
   if (transition) {
     transition.frames++;

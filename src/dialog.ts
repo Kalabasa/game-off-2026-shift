@@ -1,4 +1,10 @@
-import { Assets, Container, NineSliceSprite, Rectangle, Texture } from "pixi.js";
+import {
+  Assets,
+  Container,
+  NineSliceSprite,
+  Rectangle,
+  Texture,
+} from "pixi.js";
 import dialogSheetData from "../assets/generated/dialog.json";
 import dialogSheetUrl from "../assets/generated/dialog.png?url";
 import { Input } from "./input";
@@ -33,6 +39,7 @@ export class Dialog {
   });
   private content: Container | undefined;
   private open = false;
+  private shownTime = 0;
 
   constructor() {
     this.view.addChild(this.panel);
@@ -42,6 +49,7 @@ export class Dialog {
     this.content?.destroy({ children: true });
     this.content = content;
     this.open = true;
+    this.shownTime = performance.now();
     this.view.addChild(content);
   }
 
@@ -54,6 +62,8 @@ export class Dialog {
   }
 
   update() {
+    if (performance.now() - this.shownTime < 400) return;
+
     if (
       !Input.Confirm.isJustPressed &&
       !Input.Cancel.isJustPressed &&
