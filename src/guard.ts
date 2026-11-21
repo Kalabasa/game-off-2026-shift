@@ -38,7 +38,7 @@ const AIM_CLOSE_RANGE = 2;
 const BEEP_INTERVAL = 6;
 const BEEP_MAX_PITCH_OFFSET = 2;
 
-const GUARD_SHEET = await loadSpritesheet(guardSheetUrl, guardSheetData);
+export const GUARD_SHEET = await loadSpritesheet(guardSheetUrl, guardSheetData);
 export const ICONS_SHEET = await loadSpritesheet(iconsSheetUrl, iconsSheetData);
 
 const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });

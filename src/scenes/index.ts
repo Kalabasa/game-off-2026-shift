@@ -1,6 +1,7 @@
 import type { Dialog } from "../dialog";
 import type { Room } from "../room";
 import { awakeScene } from "./awake";
+import { blendingInScene } from "./blending_in";
 import { firstEatScene } from "./first_eat";
 import { firstEatOfTypeScene } from "./first_eat_of_type";
 import { secondEatScene } from "./second_eat";
@@ -14,4 +15,5 @@ export const scenes: Scene[] = [
   firstEatScene,
   secondEatScene,
   firstEatOfTypeScene,
+  blendingInScene,
 ];

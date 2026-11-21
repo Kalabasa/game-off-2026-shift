@@ -13,6 +13,7 @@ import {
   GuardFieldName,
   LayerName,
   LayoutValue,
+  RectRegionFieldName,
   TileTagName,
 } from "./constants";
 import type { Enemy } from "./enemy";
@@ -131,6 +132,7 @@ export class Room {
   readonly view = new Container();
   readonly tileSize: number;
   readonly enemies: Enemy[] = [];
+  readonly regions: { x: number; y: number; width: number; height: number; name: string }[] = [];
   readonly projectiles: Projectile[] = [];
   private readonly darts: Dart[] = [];
   readonly field: PotentialField;
@@ -196,6 +198,18 @@ export class Room {
 
     for (const layer of layers) {
       for (const e of layer.entityInstances) {
+        if (e.__identifier === EntityName.RectRegion) {
+          this.regions.push({
+            x: e.px[0],
+            y: e.px[1],
+            width: e.width,
+            height: e.height,
+            name: e.fieldInstances.find(
+              (f) => f.__identifier === RectRegionFieldName.Name,
+            )!.__value as string,
+          });
+          continue;
+        }
         if (e.__identifier === EntityName.Forklift) {
           const tileCenter = this.getTileCenter(e.px[0], e.px[1]);
           const { cx: tx, cy: ty } = e.fieldInstances.find(
@@ -578,6 +592,13 @@ export class Room {
 
   isMimicTarget(x: number, y: number): boolean {
     return this.hasTag(x, y, TileTagName.MimicTarget);
+  }
+
+  getRegionNameAt(x: number, y: number): string | null {
+    const region = this.regions.find(
+      (r) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height,
+    );
+    return region?.name ?? null;
   }
 
   isTripwire(x: number, y: number): boolean {

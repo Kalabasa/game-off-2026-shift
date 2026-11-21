@@ -12,6 +12,7 @@ export enum EntityName {
   Guard = "Guard",
   Player = "Player",
   TestPlayer = "TestPlayer",
+  RectRegion = "RectRegion",
 }
 
 export enum LayerName {
@@ -65,6 +66,10 @@ export enum ForkliftFieldName {
 export enum GuardFieldName {
   Facing = "facing",
   Patrol = "patrol",
+}
+
+export enum RectRegionFieldName {
+  Name = "name",
 }
 
 export enum PlayerFieldName {
