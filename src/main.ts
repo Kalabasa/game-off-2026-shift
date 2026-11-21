@@ -94,7 +94,9 @@ function fit() {
     Math.floor((app.screen.height - pxHei * scale) / 2),
   );
   postprocessFilter.setScreenTransform(screen.x, screen.y, scale);
-  postprocessFilter.setScreenSize(Math.min(app.screen.width, app.screen.height));
+  postprocessFilter.setScreenSize(
+    Math.min(app.screen.width, app.screen.height),
+  );
 }
 
 let lastDepthChange = 0;
@@ -135,7 +137,9 @@ function checkExit() {
     return;
   }
 
-  if (room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)) {
+  if (
+    room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)
+  ) {
     blackFrames = 72;
   }
 
@@ -227,6 +231,7 @@ function update() {
   Input.update();
   frames++;
   postprocessFilter.setWalkerSeed(Math.floor(frames / 20));
+
   if (transition) {
     transition.frames++;
     if (transition.frames === 30) transition.swapRoom();
@@ -237,18 +242,22 @@ function update() {
     blackFrames--;
     return;
   }
+
   if (hud.isMenuOpen()) {
     hud.update();
     player.mimicGraphics.update();
     return;
   }
+
   if (!player.alive) deadFrames++;
+  if (deadFrames > 1 && deadFrames < 40) return;
   if (deadFrames >= 120 / (1 + deaths * 0.5)) {
     deadFrames = 0;
     deaths++;
     transition = { frames: 0, swapRoom: restartRoom };
     return;
   }
+
   player.update(room);
   if (hud.isMenuOpen()) return;
   checkExit();
