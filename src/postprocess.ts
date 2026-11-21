@@ -73,7 +73,7 @@ export class PostprocessFilter extends Filter {
             vec4 color = texture(uTexture, textureCoord);
             vec4 above = texture(uTexture, textureCoord - vec2(0.0, round(0.0013 * uScreenSize)) * uInputSize.zw);
             if ((above.r + above.g + above.b) / 3.0 <= (color.r + color.g + color.b) / 3.0) return color;
-            return vec4(max(color.rgb - 20.0 / 255.0, 0.0), color.a);
+            return vec4(max(color.rgb - 32.0 / 255.0, 0.0), color.a);
           }
 
           void main() {
@@ -92,11 +92,11 @@ export class PostprocessFilter extends Filter {
 
             vec4 color = getShadowedColor(displacedTextureCoord);
             vec2 pixel = floor(position + displacement);
-            if (getRandom(pixel, 0.0) < 0.1) {
+            if (getRandom(pixel, 0.0) < 0.3) {
               float angle = 6.2831853 * getRandom(pixel, 1.0);
-              float radius = min(
-                4.0 / 3.0 * lengthScale * sqrt(-2.0 * log(max(getRandom(pixel, 2.0), 1e-6))),
-                4.0 * lengthScale
+              float radius = 1.7 * lengthScale * min(
+                sqrt(-2.0 * log(max(getRandom(pixel, 2.0), 1e-6))),
+                3.0
               );
               vec2 offset = round(radius * vec2(cos(angle), sin(angle)));
               vec4 scattered = getShadowedColor(displacedTextureCoord + offset * uInputSize.zw);
@@ -118,7 +118,7 @@ export class PostprocessFilter extends Filter {
               1.0 - 2.0 * (1.0 - color.rgb) * (1.0 - noise),
               step(0.5, color.rgb)
             );
-            finalColor = vec4(mix(color.rgb, overlay, 0.6), color.a);
+            finalColor = vec4(mix(color.rgb, overlay, 0.8), color.a);
           }
         `,
       }),
