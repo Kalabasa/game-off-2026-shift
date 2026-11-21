@@ -218,7 +218,7 @@ app.ticker.add((t) => {
   player.render(room);
   room.render();
   renderTransitionSurface();
-  dimSurface.visible = mimicMenu.isMenuOpen() || dialog.isOpen();
+  dimSurface.visible = mimicMenu.isMenuOpen() || dialog.isVisible();
   mimicMenu.render(room);
   dialog.render(room);
   room.renderVisionMask(app.renderer);
@@ -252,6 +252,7 @@ function update() {
     return;
   }
 
+  dialog.removeClosedContent();
   for (const scene of scenes) scene.update(room, dialog);
 
   frames++;

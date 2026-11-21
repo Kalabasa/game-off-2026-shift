@@ -32,17 +32,24 @@ export class Dialog {
       PANEL_SLICE.bounds.h - PANEL_SLICE.center.y - PANEL_SLICE.center.h,
   });
   private content: Container | undefined;
+  private open = false;
 
   constructor() {
     this.view.addChild(this.panel);
   }
 
   show(content: Container) {
+    this.content?.destroy({ children: true });
     this.content = content;
+    this.open = true;
     this.view.addChild(content);
   }
 
   isOpen() {
+    return this.open;
+  }
+
+  isVisible() {
     return !!this.content;
   }
 
@@ -54,7 +61,13 @@ export class Dialog {
     ) {
       return;
     }
-    this.content!.destroy({ children: true });
+    this.open = false;
+  }
+
+  removeClosedContent() {
+    if (!this.content || this.open) return;
+
+    this.content.destroy({ children: true });
     this.content = undefined;
   }
 

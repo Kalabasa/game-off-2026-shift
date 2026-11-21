@@ -1373,7 +1373,27 @@
 					"seed": 7770331,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": []
+					"entityInstances": [
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [11,7],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "9a7da7c0-e4f0-11f1-896b-9f1383c69192",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [184,120],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": ["DeskChair"], "__tile": null, "defUid": 78, "realEditorValues": [{
+								"id": "V_String",
+								"params": ["DeskChair"]
+							}] }],
+							"__worldX": 2104,
+							"__worldY": -72
+						}
+					]
 				},
 				{
 					"__identifier": "Furniture",

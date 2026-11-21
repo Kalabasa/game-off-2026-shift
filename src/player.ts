@@ -61,9 +61,10 @@ export class Player extends Walker {
     super(x, y);
     this.mimicGraphics = new MimicGraphics(this.body, TRANSFORM_FRAMES);
     this.view.addChild(this.body, this.mimicGraphics.view);
-    mimicMemory.forEach(
-      (tileId) => (this.mimicMemory[findEmptySlot(this.mimicMemory)!] = tileId),
-    );
+    mimicMemory.forEach((tileId) => {
+      this.mimicMemory[findEmptySlot(this.mimicMemory)!] = tileId;
+      this.eatenMimicTargets.add(findTileIdWithFacing(tileId, Facing.East));
+    });
   }
 
   private readonly mimicMemory: (number | undefined)[] = new Array(8).fill(
