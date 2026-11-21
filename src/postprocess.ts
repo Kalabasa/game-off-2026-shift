@@ -33,13 +33,16 @@ export class PostprocessFilter extends Filter {
           uniform sampler2D uTexture;
           uniform highp vec4 uInputSize;
           uniform float uSeed;
+          uniform float uWalkerSeed;
           uniform highp sampler2D uSurfaceMask;
           uniform highp vec2 uScreenPosition;
           uniform float uScreenScale;
           uniform float uScreenSize;
 
+          float spriteSeed;
+
           float getRandom(vec2 pixel, float seed) {
-            return fract(sin(dot(pixel, vec2(12.9898, 78.233)) + seed + uSeed * 10.0) * 43758.5453);
+            return fract(sin(dot(pixel, vec2(12.9898, 78.233)) + seed + spriteSeed * 10.0) * 43758.5453);
           }
 
           float getNoise(vec2 position, float seed) {
@@ -78,11 +81,13 @@ export class PostprocessFilter extends Filter {
 
           void main() {
             highp vec2 surfacePosition = getSurfacePosition(vPosition);
+            spriteSeed = surfacePosition == vec2(0.0) ? uSeed : uSeed + uWalkerSeed;
             highp vec2 position = vPosition - surfacePosition * uScreenScale;
             float lengthScale = uScreenSize / 1169.0;
 
+            float displacementNoiseScale = (surfacePosition == vec2(0.0) ? 90.0 : 4.0) * lengthScale;
             vec2 displacement = round(
-              (vec2(getNoise(position / (90.0 * lengthScale), 5.0), getNoise(position / (90.0 * lengthScale), 6.0)) * 2.0 - 1.0) *
+              (vec2(getNoise(position / displacementNoiseScale, 5.0), getNoise(position / displacementNoiseScale, 6.0)) * 2.0 - 1.0) *
                 lengthScale
             );
             if (getSurfacePosition(vPosition + displacement) != surfacePosition) {
@@ -125,6 +130,7 @@ export class PostprocessFilter extends Filter {
       resources: {
         postprocessUniforms: {
           uSeed: { value: 0, type: "f32" },
+          uWalkerSeed: { value: 0, type: "f32" },
           uScreenPosition: { value: [0, 0], type: "vec2<f32>" },
           uScreenScale: { value: 1, type: "f32" },
           uScreenSize: { value: 1169, type: "f32" },
@@ -136,6 +142,10 @@ export class PostprocessFilter extends Filter {
 
   setSeed(seed: number) {
     this.resources.postprocessUniforms.uniforms.uSeed = seed;
+  }
+
+  setWalkerSeed(seed: number) {
+    this.resources.postprocessUniforms.uniforms.uWalkerSeed = seed;
   }
 
   setScreenTransform(x: number, y: number, scale: number) {

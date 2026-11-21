@@ -108,6 +108,7 @@ let deadFrames = 0;
 let deaths = 0;
 let transition: { frames: number; swapRoom: () => void } | undefined;
 let blackFrames = 0;
+let frames = 0;
 
 function checkExit() {
   const { worldX, worldY, worldDepth, pxWid, pxHei } = room.level;
@@ -224,6 +225,8 @@ function renderTransitionSurface() {
 
 function update() {
   Input.update();
+  frames++;
+  postprocessFilter.setWalkerSeed(Math.floor(frames / 20));
   if (transition) {
     transition.frames++;
     if (transition.frames === 30) transition.swapRoom();
