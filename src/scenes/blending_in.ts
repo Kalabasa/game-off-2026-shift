@@ -61,7 +61,15 @@ export const blendingInScene: Scene = {
     const dioramaRow = new Container();
     dioramaRow.y = textAbove.height + 4;
     const iconNames = [null, "sus-0", "alert-0"];
+    const playerIndicators = [3, 2, 1];
     dioramas.forEach((diorama, i) => {
+      const playerIndicator = new Sprite({
+        texture: ICONS_SHEET.textures[`t${playerIndicators[i]}-0`],
+        anchor: 0.5,
+        position: { x: 1.5 * 16, y: 1.5 * 16 + 16 * 0.75 },
+      });
+      diorama.addChild(playerIndicator);
+
       const guard = new Sprite({
         texture:
           GUARD_SHEET.textures[
