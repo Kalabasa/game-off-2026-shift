@@ -40,6 +40,9 @@ export class MimicMenu {
   private readonly ring = new Sprite({ anchor: 0.5 });
   private readonly avatar = new Sprite();
   private readonly avatarSurfaceFilter = new SurfaceFilter();
+  private readonly avatarSurface = new Sprite({
+    filters: this.avatarSurfaceFilter,
+  });
   private menu: Menu | undefined;
   private selectedSlot: number | undefined;
   private menuFrames = 0;
@@ -179,13 +182,13 @@ export class MimicMenu {
     const x = this.view.x + this.avatar.x;
     const y = this.view.y + this.avatar.y;
     this.avatarSurfaceFilter.setSurfacePosition(x, y);
-    this.avatar.filters = this.avatarSurfaceFilter;
+    this.avatarSurface.texture = this.avatar.texture;
+    this.avatarSurface.anchor.copyFrom(this.avatar.anchor);
     renderer.render({
-      container: this.avatar,
+      container: this.avatarSurface,
       target: surfaceMask,
       transform: new Matrix(this.avatar.scale.x, 0, 0, 1, x, y),
     });
-    this.avatar.filters = [];
   }
 
   private openMenu(menu: Menu) {

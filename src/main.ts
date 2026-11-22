@@ -342,6 +342,8 @@ app.ticker.add((t) => {
   room.renderVisionMask(app.renderer);
   if (mimicMenu.isOpen()) {
     mimicMenu.renderSurfaceMask(app.renderer, surfaceMask);
+  } else if (dialog.isVisible()) {
+    app.renderer.clear({ target: surfaceMask, clearColor: [0, 0, 0, 0] });
   } else {
     room.renderSurfaceMask(app.renderer, surfaceMask);
   }
