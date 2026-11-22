@@ -9,6 +9,7 @@ const KEYS = {
   eat: ["KeyE"],
   confirm: ["Enter"],
   cancel: ["Escape"],
+  start: ["Enter", "Space"],
 };
 
 const down = new Set<string>();
@@ -47,6 +48,7 @@ export const Input = {
   Eat: new Command(KEYS.eat),
   Confirm: new Command(KEYS.confirm),
   Cancel: new Command(KEYS.cancel),
+  Start: new Command(KEYS.start),
 
   update() {
     justPressed.clear();

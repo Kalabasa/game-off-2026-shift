@@ -10937,30 +10937,7 @@
 					"seed": 4361116,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": [
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [11,5],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "fec145e0-e4f0-11f1-8025-0de3a887cca9",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [184,88],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Foldable", "Crate" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-								"id": "V_String",
-								"params": ["Foldable"]
-							}, {
-								"id": "V_String",
-								"params": ["Crate"]
-							} ] }],
-							"__worldX": 2104,
-							"__worldY": 280
-						}
-					]
+					"entityInstances": []
 				},
 				{
 					"__identifier": "Furniture",

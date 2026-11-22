@@ -42,6 +42,7 @@ import {
 } from "./room";
 import { scenes } from "./scenes";
 import { createBitmapText } from "./text";
+import { TitleScreen } from "./title_screen";
 
 const HUD_STRIP_HEIGHT = 16;
 
@@ -261,6 +262,20 @@ BitmapFont.install({
   resolution: screen.scale.x,
   textureStyle: { scaleMode: "nearest" },
 });
+
+const titleScreen = new TitleScreen();
+app.stage.addChild(titleScreen.view);
+const fitTitleScreen = () =>
+  titleScreen.fit(
+    screen.x,
+    screen.y - HUD_STRIP_HEIGHT * screen.scale.x,
+    screen.scale.x,
+  );
+app.renderer.on("resize", fitTitleScreen);
+fitTitleScreen();
+await titleScreen.waitForStart(app.ticker);
+app.renderer.off("resize", fitTitleScreen);
+titleScreen.view.destroy({ children: true });
 
 const TICK = 1 / FPS;
 let elapsed = 0;
