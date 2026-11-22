@@ -1,8 +1,10 @@
 import {
+  CanvasSource,
   Container,
   type FrameObject,
   Graphics,
   Sprite,
+  Texture,
   type TextureSource,
 } from "pixi.js";
 import mimicOverlaySheetData from "../assets/generated/mimic_overlay.json";
@@ -25,19 +27,51 @@ export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
 );
 const imageDataBySource = new Map<TextureSource, ImageData>();
 
+const VIGNETTE_FADE_START_FROM_EDGE = 0.4;
+const VIGNETTE_BLACK_FROM_EDGE = -0.1;
+const vignetteCanvas = new OffscreenCanvas(256, 256);
+const vignetteImageData = new ImageData(256, 256);
+for (let row = 0; row < 256; row++) {
+  for (let column = 0; column < 256; column++) {
+    const dx = (column + 0.5) / 128 - 1;
+    const dy = (row + 0.5) / 128 - 1;
+    const distanceFromEdge = 1 - (dx ** 4 + dy ** 4) ** (1 / 4);
+    const brightness =
+      Math.min(
+        Math.max(
+          (VIGNETTE_FADE_START_FROM_EDGE - distanceFromEdge) /
+            (VIGNETTE_FADE_START_FROM_EDGE - VIGNETTE_BLACK_FROM_EDGE),
+          0,
+        ),
+        1,
+      ) ** 2;
+    vignetteImageData.data.set(
+      [brightness * 255, brightness * 255, brightness * 255, 255],
+      (row * 256 + column) * 4,
+    );
+  }
+}
+vignetteCanvas.getContext("2d")!.putImageData(vignetteImageData, 0, 0);
+const VIGNETTE_TEXTURE = new Texture({
+  source: new CanvasSource({ resource: vignetteCanvas }),
+});
+
 export class MimicIndicators {
   readonly view = new Container();
   private previousIndicator: MimicIndicator | undefined;
   private playingIndicator:
-    | { x: number; y: number; icon: string; startMs: number }
-    | undefined;
+    { x: number; y: number; icon: string; startMs: number } | undefined;
 
   update(room: Room) {
     const nowMs = performance.now();
     if (
       this.playingIndicator &&
       !findRepeatedFrameAt(
-        getTagFrames(MIMIC_OVERLAY_SHEET, this.playingIndicator.icon, "overlay"),
+        getTagFrames(
+          MIMIC_OVERLAY_SHEET,
+          this.playingIndicator.icon,
+          "overlay",
+        ),
         getTagRepeat(MIMIC_OVERLAY_SHEET, this.playingIndicator.icon),
         nowMs - this.playingIndicator.startMs,
       )
@@ -64,7 +98,8 @@ export class MimicIndicators {
     if (player.won || !player.isMimicking()) return;
 
     const nowMs = performance.now();
-    const { playerIndicator, worldIndicator: indicator } = player.mimicEvaluation;
+    const { playerIndicator, worldIndicator: indicator } =
+      player.mimicEvaluation;
     this.view.addChild(
       new Sprite({
         texture: findLoopedFrameAt(
@@ -162,6 +197,25 @@ function createEffectSprites(
         position: { x, y },
       }),
   );
+}
+
+export class Vignette {
+  readonly view = new Sprite({
+    texture: VIGNETTE_TEXTURE,
+    blendMode: "subtract",
+  });
+  private strength = 0;
+
+  update(room: Room) {
+    const tierStrength = [0, 0.05, 0.1, 0.2, 1.0][
+      room.player.mimicEvaluation.tier
+    ];
+    this.strength += (tierStrength - this.strength) * 0.05;
+  }
+
+  render() {
+    this.view.tint = [this.strength, this.strength, this.strength];
+  }
 }
 
 export class DetectionCircle {

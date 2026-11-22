@@ -28,7 +28,7 @@ import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
 import { AlertState } from "./guard";
 import { MimicMenu } from "./mimic_menu";
-import { MIMIC_OVERLAY_SHEET } from "./mimic_overlay";
+import { MIMIC_OVERLAY_SHEET, Vignette } from "./mimic_overlay";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
 import { Player } from "./player";
@@ -92,7 +92,10 @@ const surfaceMask = RenderTexture.create({
 });
 const postprocessFilter = new PostprocessFilter(surfaceMask);
 postprocessFilter.setSeed(room.level.uid);
-app.stage.filters = postprocessFilter;
+screen.filters = postprocessFilter;
+
+const vignette = new Vignette();
+app.stage.addChild(vignette.view);
 
 const transitionSurface = new Sprite({
   texture: Texture.WHITE,
@@ -155,6 +158,8 @@ function fit() {
       HUD_STRIP_HEIGHT * scale,
   );
   postprocessFilter.setScreenTransform(screen.x, screen.y, scale);
+  vignette.view.position.set(screen.x, screen.y);
+  vignette.view.setSize(pxWid * scale, pxHei * scale);
   postprocessFilter.setScreenSize(
     Math.min(app.screen.width, app.screen.height),
   );
@@ -271,6 +276,7 @@ app.ticker.add((t) => {
   }
   player.render(room);
   room.render();
+  vignette.render();
 
   const roomNameIndicator =
     !player.won && player.isMimicking()
@@ -390,6 +396,7 @@ function update() {
   if (mimicMenu.isOpen()) return;
   checkExit();
   room.update();
+  vignette.update(room);
 }
 
 function restartRoom() {
