@@ -1,5 +1,7 @@
 import { Assets, Container, Sprite, type Texture, type Ticker } from "pixi.js";
+import { Sound } from "@pixi/sound";
 import titleUrl from "../assets/title.png?url";
+import startUrl from "../assets/start.wav?url";
 import { Input } from "./input";
 import { createBitmapText } from "./text";
 
@@ -7,6 +9,7 @@ const TITLE_TEXTURE = await Assets.load<Texture>({
   src: titleUrl,
   data: { scaleMode: "nearest" },
 });
+const START_SOUND = Sound.from({ url: startUrl, preload: true });
 
 export class TitleScreen {
   readonly view = new Container();
@@ -36,6 +39,7 @@ export class TitleScreen {
       const start = () => {
         ticker.remove(checkStartInput);
         this.startText.off("pointertap", start);
+        START_SOUND.play();
         resolve();
       };
       const checkStartInput = () => {

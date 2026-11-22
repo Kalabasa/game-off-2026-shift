@@ -7,8 +7,12 @@ import {
   Sprite,
   Texture,
 } from "pixi.js";
+import { Sound } from "@pixi/sound";
 import mimicMenuSheetData from "../assets/generated/mimic_menu.json";
 import mimicMenuSheetUrl from "../assets/generated/mimic_menu.png?url";
+import menuOpenUrl from "../assets/menu_open.wav?url";
+import menuSelectUrl from "../assets/menu_select.wav?url";
+import menuConfirmUrl from "../assets/menu_confirm.wav?url";
 import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
 import { BLACK, STEALTH } from "./colors";
 import { Facing, FPS, TileTagName } from "./constants";
@@ -22,6 +26,9 @@ const MIMIC_MENU_SHEET = await loadSpritesheet(
 );
 const MIMIC_MENU_START_FRAMES = getTagFrames(MIMIC_MENU_SHEET, "start");
 const outlinedTexturesByKey = new Map<string, Texture>();
+const MENU_OPEN_SOUND = Sound.from({ url: menuOpenUrl, preload: true });
+const MENU_SELECT_SOUND = Sound.from({ url: menuSelectUrl, preload: true });
+const MENU_CONFIRM_SOUND = Sound.from({ url: menuConfirmUrl, preload: true });
 
 type Menu = {
   avatar: Sprite;
@@ -111,6 +118,7 @@ export class MimicMenu {
     if (!isMenuDone) return;
 
     this.menu = undefined;
+    if (menu.isReplaceMenu) MENU_CONFIRM_SOUND.play();
     if (this.selectedSlot != null) menu.onSelect(this.selectedSlot);
   }
 
@@ -196,6 +204,7 @@ export class MimicMenu {
     this.menuFrames = 0;
     this.cursor.x = 0;
     this.cursor.y = 0;
+    MENU_OPEN_SOUND.play();
   }
 
   private selectSlotByDirectionPress(menu: Menu) {
@@ -207,7 +216,9 @@ export class MimicMenu {
       menu.mimicMemory,
       this.selectedSlot,
     );
-    if (nearestSlot != null) this.selectedSlot = nearestSlot;
+    if (nearestSlot == null || nearestSlot === this.selectedSlot) return;
+    this.selectedSlot = nearestSlot;
+    MENU_SELECT_SOUND.play();
   }
 
   private moveCursorByDirectionPress() {
