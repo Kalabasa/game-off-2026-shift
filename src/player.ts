@@ -72,6 +72,7 @@ export class Player extends Walker {
   private mimicTarget: number | undefined;
   mimicEvaluation: MimicEvaluation = { tier: 0, playerIndicator: 0 };
   private mimicHoldFrames: number | undefined;
+  private isMimicHoldAfterStopMimic = false;
   private cooldown = 0;
   private faceAngle = Math.PI / 2;
   private isWalking = false;
@@ -184,7 +185,9 @@ export class Player extends Walker {
       if (!Input.Mimic.isPressed) {
         this.mimicHoldFrames = undefined;
         const selectedSlot = this.mimicMenu.getSelectedSlot();
-        if (selectedSlot != null) this.startMimic(selectedSlot);
+        if (selectedSlot != null && !this.isMimicHoldAfterStopMimic) {
+          this.startMimic(selectedSlot);
+        }
       } else if (++this.mimicHoldFrames >= 10) {
         this.mimicHoldFrames = undefined;
         this.mimicMenu.openTransformMenu(
@@ -362,10 +365,15 @@ export class Player extends Walker {
     if (this.isMimicking()) {
       this.stopMimic();
       this.mimicGraphics.startReverseMorph();
+      if (this.mimicMemory.filter((t) => t != null).length > 1) {
+        this.mimicHoldFrames = 0;
+        this.isMimicHoldAfterStopMimic = true;
+      }
     } else if (this.mimicMemory.filter((t) => t != null).length === 1) {
       this.startMimic(this.mimicMemory.findIndex((t) => t != null));
     } else if (this.mimicMemory.some((t) => t != null)) {
       this.mimicHoldFrames = 0;
+      this.isMimicHoldAfterStopMimic = false;
     }
   }
 
