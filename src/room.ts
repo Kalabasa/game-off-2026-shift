@@ -387,6 +387,7 @@ export class Room {
 
     for (const sprite of this.tunnelLowerHalfSprites) sprite.zIndex = -Infinity;
     for (const sprite of this.drawnUnderObjectsSprites) sprite.zIndex = -Infinity;
+    for (const projectile of this.projectiles) projectile.view.zIndex = Infinity;
     if (!this.player.alive) this.player.view.zIndex = Infinity;
     for (const { sprites, revealedFrames } of this.tunnelLengths) {
       const progress = Math.min((revealedFrames ?? 0) / 60, 1);
