@@ -10,7 +10,11 @@ import {
   Texture,
 } from "pixi.js";
 import m6x11Url from "../assets/m6x11.ttf?url";
-import { findFrameAt, findLoopedFrameAt, getTagFrames } from "./animation";
+import {
+  findRepeatedFrameAt,
+  getTagFrames,
+  getTagRepeat,
+} from "./animation";
 import { BLACK, WHITE } from "./colors";
 import {
   EntityName,
@@ -23,7 +27,6 @@ import {
 import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
 import { AlertState } from "./guard";
-import { getMimicProperties } from "./mimic";
 import { MimicMenu } from "./mimic_menu";
 import { MIMIC_OVERLAY_SHEET } from "./mimic_overlay";
 import { Input } from "./input";
@@ -271,11 +274,7 @@ app.ticker.add((t) => {
 
   const roomNameIndicator =
     !player.won && player.isMimicking()
-      ? getMimicProperties(player.getMimicTarget()!).evaluate(
-          room,
-          player,
-          player.mimicTier,
-        ).indicator
+      ? player.mimicEvaluation.indicator
       : undefined;
   const roomNameIconName =
     roomNameIndicator && "room" in roomNameIndicator
@@ -293,13 +292,13 @@ app.ticker.add((t) => {
       roomNameIconName,
       "overlay",
     );
-    roomNameIcon.texture =
-      roomNameIconName === "t1-effect"
-        ? (
-            findFrameAt(frames, performance.now() - roomNameIconStartMs) ??
-            frames.at(-1)!
-          ).texture
-        : findLoopedFrameAt(frames, performance.now()).frame.texture;
+    roomNameIcon.texture = (
+      findRepeatedFrameAt(
+        frames,
+        getTagRepeat(MIMIC_OVERLAY_SHEET, roomNameIconName),
+        performance.now() - roomNameIconStartMs,
+      ) ?? frames.at(-1)!
+    ).texture;
 
     const roomNameTextRight = roomNameText.x + roomNameText.width;
     if (roomNameIconName === "cons-effect") {

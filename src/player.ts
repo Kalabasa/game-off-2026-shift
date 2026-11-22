@@ -13,7 +13,11 @@ import { findEmptySlot, type MimicMenu } from "./mimic_menu";
 import playerSheetData from "../assets/generated/player.json";
 import playerSheetUrl from "../assets/generated/player.png?url";
 import { Input } from "./input";
-import { calcMimicTier, getMimicProperties } from "./mimic";
+import {
+  evaluateMimic,
+  getMimicProperties,
+  type MimicEvaluation,
+} from "./mimic";
 import { MimicGraphics } from "./mimic_graphics";
 import {
   LAUNCHER_FIRE_INTERVAL,
@@ -70,7 +74,7 @@ export class Player extends Walker {
     undefined,
   );
   private mimicTarget: number | undefined;
-  mimicTier = 0;
+  mimicEvaluation: MimicEvaluation = { tier: 0 };
   private mimicHoldFrames: number | undefined;
   private cooldown = 0;
   private faceAngle = Math.PI / 2;
@@ -123,16 +127,9 @@ export class Player extends Walker {
     super.update(room);
     this.isWalking = false;
 
-    this.mimicTier =
-      this.mimicTarget == null
-        ? 0
-        : getMimicProperties(this.mimicTarget).evaluate(
-            room,
-            this,
-            this.mimicTier,
-          ).tier;
-    const tier = this.mimicTarget == null ? 0 : calcMimicTier(this);
-    const tierDetectionTileRadius = [24, 5.25, 2.25, 0.75][tier];
+    const tierDetectionTileRadius = [24, 5.25, 2.25, 0.75][
+      this.mimicEvaluation.tier
+    ];
     if (tierDetectionTileRadius < this.detectionTileRadius) {
       this.detectionTileRadius = tierDetectionTileRadius;
     } else {
@@ -215,6 +212,11 @@ export class Player extends Walker {
       }
     }
 
+    this.mimicEvaluation =
+      this.mimicTarget == null
+        ? { tier: 0 }
+        : evaluateMimic(room, this, this.mimicEvaluation.indicator);
+
     const speed =
       this.mimicTarget == null || this.isInTunnel
         ? PLAYER_SPEED
@@ -284,7 +286,7 @@ export class Player extends Walker {
           ).frame.texture
         : getTileTexture(tileId),
       isFlipped: isMimicFlipped,
-      tier: calcMimicTier(this),
+      tier: this.mimicEvaluation.tier,
     });
   }
 

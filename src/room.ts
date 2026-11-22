@@ -352,6 +352,7 @@ export class Room {
     }
     this.field.update(this.enemies, this.player);
     this.tripwires.update(this, this.player);
+    this.mimicFeedback.update(this);
     this.particles.update();
 
     const playerTileCenter = this.getTileCenter(this.player.x, this.player.y);

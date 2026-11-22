@@ -6,4 +6,5 @@ export const PLAYER = "#00F9A3";
 export const RED = "#FF008B";
 export const VISION = "#26252F";
 export const VISION_LIGHT = "#FFE060";
+export const STEALTH = "#B93EFF";
 export const DEBUG = "#FFFF00";

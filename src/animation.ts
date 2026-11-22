@@ -33,6 +33,23 @@ export function getTagFrames(
   });
 }
 
+export function getTagRepeat(sheet: Spritesheet, tagName: string) {
+  const tag = sheet.data.meta.frameTags!.find(
+    (tag) => tag.name === tagName,
+  )! as { repeat?: string };
+  return tag.repeat == null ? undefined : Number(tag.repeat);
+}
+
+export function findRepeatedFrameAt(
+  frames: FrameObject[],
+  repeat: number | undefined,
+  elapsedMs: number,
+) {
+  const loopMs = frames.reduce((sum, { time }) => sum + time, 0);
+  if (repeat != null && elapsedMs >= loopMs * repeat) return undefined;
+  return findLoopedFrameAt(frames, elapsedMs).frame;
+}
+
 export function findFrameAt(frames: FrameObject[], elapsedMs: number) {
   let frameEndMs = 0;
   return frames.find(({ time }) => {

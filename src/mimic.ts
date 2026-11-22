@@ -33,94 +33,94 @@ const mimicProperties: Partial<
     {
       name: string;
       moveSpeedFactor: number;
-      keepsTierWhileMoving?: boolean;
-      evaluate: (
-        room: Room,
-        player: Player,
-        currentTier: number,
-      ) => MimicEvaluation;
+      evaluate: (room: Room, player: Player) => MimicEvaluation;
     }
   >
 > = {
   [TileTagName.DeskChair]: {
     name: "swivel chair",
     moveSpeedFactor: 0.8,
-    evaluate: evaluateDeskChairMimic,
+    evaluate: dropTierWhileMoving(evaluateDeskChairMimic),
   },
   [TileTagName.DiningChair]: {
     name: "wooden chair",
     moveSpeedFactor: 0.5,
-    evaluate: (room, player, currentTier) =>
-      evaluateTableChairMimic(
-        room,
-        player,
-        currentTier,
-        TileTagName.DiningChair,
-      ),
+    evaluate: dropTierWhileMoving((room, player) =>
+      evaluateTableChairMimic(room, player, TileTagName.DiningChair),
+    ),
   },
   [TileTagName.Foldable]: {
     name: "folding chair",
     moveSpeedFactor: 0.5,
-    evaluate: (room, player, currentTier) =>
-      evaluateTableChairMimic(
-        room,
-        player,
-        currentTier,
-        TileTagName.Foldable,
-      ),
+    evaluate: dropTierWhileMoving((room, player) =>
+      evaluateTableChairMimic(room, player, TileTagName.Foldable),
+    ),
   },
   [TileTagName.Table]: {
     name: "table",
     moveSpeedFactor: 0.5,
-    evaluate: evaluateTableMimic,
+    evaluate: dropTierWhileMoving(evaluateTableMimic),
   },
   [TileTagName.Plant]: {
     name: "plant",
     moveSpeedFactor: 0.05,
-    evaluate: evaluatePlantMimic,
+    evaluate: dropTierWhileMoving(evaluatePlantMimic),
   },
   [TileTagName.Crate]: {
     name: "crate",
     moveSpeedFactor: 0.05,
-    evaluate: evaluateCrateMimic,
+    evaluate: dropTierWhileMoving(evaluateCrateMimic),
   },
   [TileTagName.Launcher]: {
     name: "ball launcher",
     moveSpeedFactor: 0,
-    evaluate: evaluateLauncherMimic,
+    evaluate: dropTierWhileMoving(evaluateLauncherMimic),
   },
   [TileTagName.LoungeChair]: {
     name: "lounge chair",
     moveSpeedFactor: 0.5,
-    evaluate: evaluateLoungeChairMimic,
+    evaluate: dropTierWhileMoving(evaluateLoungeChairMimic),
   },
   [TileTagName.OctoStatue]: {
     name: "statue",
     moveSpeedFactor: 0.5,
-    keepsTierWhileMoving: true,
     evaluate: evaluateStatueMimic,
   },
   [TileTagName.Suit]: {
     name: "guard suit",
     moveSpeedFactor: 0.5,
-    keepsTierWhileMoving: true,
     evaluate: () => ({ tier: 1 }),
   },
 };
 
-export function calcMimicTier(player: Player): number {
-  const { keepsTierWhileMoving } = getMimicProperties(
-    player.getMimicTarget()!,
-  );
-  if (player.isMoving() && !keepsTierWhileMoving) return 0;
-  return player.mimicTier;
-}
-
-function evaluateDeskChairMimic(
+export function evaluateMimic(
   room: Room,
   player: Player,
-  currentTier: number,
+  previousIndicator: MimicIndicator | undefined,
 ): MimicEvaluation {
+  const evaluation = getMimicProperties(player.getMimicTarget()!).evaluate(
+    room,
+    player,
+  );
+  const previousIndicatorTier = getIndicatorTier(previousIndicator);
+  if (
+    getIndicatorTier(evaluation.indicator) < previousIndicatorTier &&
+    previousIndicator &&
+    "icon" in previousIndicator
+  ) {
+    return {
+      ...evaluation,
+      indicator: {
+        x: previousIndicator.x,
+        y: previousIndicator.y,
+        icon: previousIndicatorTier === 3 ? "t3-break" : "t2-break",
+      },
+    };
+  }
+  return evaluation;
+}
+
+function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
   const { x, y } = player;
   if (!room.hadTag(TileTagName.Desk) && !room.hadTag(TileTagName.DeskChair)) {
     return { tier: 0, indicator: { room: "cons-effect" } };
@@ -136,10 +136,10 @@ function evaluateDeskChairMimic(
     TileTagName.Desk,
   );
   if (isDeskInFront && isTileFacing(room, tileInFrontCenter, x, y)) {
-    return createTierEvaluation(3, currentTier, tileInFrontCenter);
+    return createTierEvaluation(3, tileInFrontCenter);
   }
   if (isDeskInFront) {
-    return createTierEvaluation(2, currentTier, tileInFrontCenter);
+    return createTierEvaluation(2, tileInFrontCenter);
   }
 
   const adjacentDeskCenters = getAdjacentTileCenters(room, x, y).filter(
@@ -149,16 +149,15 @@ function evaluateDeskChairMimic(
     adjacentDeskCenters.length > 0 &&
     room.isTransparent(tileInFrontCenter.x, tileInFrontCenter.y)
   ) {
-    return createTierEvaluation(2, currentTier, adjacentDeskCenters[0]);
+    return createTierEvaluation(2, adjacentDeskCenters[0]);
   }
 
-  return createTierEvaluation(1, currentTier, adjacentDeskCenters[0]);
+  return { tier: 1, indicator: { room: "t1-effect" } };
 }
 
 function evaluateTableChairMimic(
   room: Room,
   player: Player,
-  currentTier: number,
   chairTagName: TileTagName,
 ): MimicEvaluation {
   const { x, y } = player;
@@ -173,7 +172,7 @@ function evaluateTableChairMimic(
   if (
     room.hasTag(tileInFrontCenter.x, tileInFrontCenter.y, TileTagName.Table)
   ) {
-    return createTierEvaluation(3, currentTier, tileInFrontCenter);
+    return createTierEvaluation(3, tileInFrontCenter);
   }
 
   const adjacentTableCenters = getAdjacentTileCenters(room, x, y).filter(
@@ -183,17 +182,13 @@ function evaluateTableChairMimic(
     adjacentTableCenters.length > 0 &&
     room.isTransparent(tileInFrontCenter.x, tileInFrontCenter.y)
   ) {
-    return createTierEvaluation(2, currentTier, adjacentTableCenters[0]);
+    return createTierEvaluation(2, adjacentTableCenters[0]);
   }
 
-  return createTierEvaluation(1, currentTier, adjacentTableCenters[0]);
+  return { tier: 1, indicator: { room: "t1-effect" } };
 }
 
-function evaluateTableMimic(
-  room: Room,
-  player: Player,
-  currentTier: number,
-): MimicEvaluation {
+function evaluateTableMimic(room: Room, player: Player): MimicEvaluation {
   const { x, y } = player;
   if (
     !room.hadTag(TileTagName.Table) &&
@@ -216,20 +211,16 @@ function evaluateTableMimic(
     isTileFacing(room, tileCenter, x, y),
   );
   if (facingChairCenters.length > 0) {
-    return createTierEvaluation(3, currentTier, facingChairCenters[0]);
+    return createTierEvaluation(3, facingChairCenters[0]);
   }
   if (adjacentChairCenters.length > 0) {
-    return createTierEvaluation(2, currentTier, adjacentChairCenters[0]);
+    return createTierEvaluation(2, adjacentChairCenters[0]);
   }
 
-  return createTierEvaluation(1, currentTier, undefined);
+  return { tier: 1, indicator: { room: "t1-effect" } };
 }
 
-function evaluatePlantMimic(
-  room: Room,
-  player: Player,
-  currentTier: number,
-): MimicEvaluation {
+function evaluatePlantMimic(room: Room, player: Player): MimicEvaluation {
   const { x, y } = player;
   if (!room.hadTag(TileTagName.Plant)) {
     return { tier: 0, indicator: { room: "cons-effect" } };
@@ -252,20 +243,16 @@ function evaluatePlantMimic(
   );
   const wallCenter = cornerWallCenter ?? adjacentWallCenters[0];
   if (adjacentWallCenters.length > 0 && ringWallCenters.length >= 4) {
-    return createTierEvaluation(3, currentTier, wallCenter);
+    return createTierEvaluation(3, wallCenter);
   }
   if (adjacentWallCenters.length > 0) {
-    return createTierEvaluation(2, currentTier, wallCenter);
+    return createTierEvaluation(2, wallCenter);
   }
 
-  return createTierEvaluation(1, currentTier, undefined);
+  return { tier: 1, indicator: { room: "t1-effect" } };
 }
 
-function evaluateCrateMimic(
-  room: Room,
-  player: Player,
-  currentTier: number,
-): MimicEvaluation {
+function evaluateCrateMimic(room: Room, player: Player): MimicEvaluation {
   const { x, y } = player;
   if (!room.hadTag(TileTagName.Crate)) {
     return { tier: 0, indicator: { room: "cons-effect" } };
@@ -284,20 +271,16 @@ function evaluateCrateMimic(
   );
   const nearestCrateCenter = findNearestTileCenter(nearbyCrateCenters, x, y);
   if (nearbyCrateCenters.length >= 2) {
-    return createTierEvaluation(3, currentTier, nearestCrateCenter);
+    return createTierEvaluation(3, nearestCrateCenter);
   }
   if (nearbyCrateCenters.length > 0) {
-    return createTierEvaluation(2, currentTier, nearestCrateCenter);
+    return createTierEvaluation(2, nearestCrateCenter);
   }
 
-  return createTierEvaluation(1, currentTier, undefined);
+  return { tier: 1, indicator: { room: "t1-effect" } };
 }
 
-function evaluateLauncherMimic(
-  room: Room,
-  player: Player,
-  currentTier: number,
-): MimicEvaluation {
+function evaluateLauncherMimic(room: Room, player: Player): MimicEvaluation {
   const { x, y } = player;
   if (!room.hadTag(TileTagName.Launcher)) {
     return { tier: 0, indicator: { room: "cons-effect" } };
@@ -314,7 +297,7 @@ function evaluateLauncherMimic(
       TileTagName.LongTable,
     )
   ) {
-    return createTierEvaluation(3, currentTier, tileInFrontCenter);
+    return createTierEvaluation(3, tileInFrontCenter);
   }
 
   const nearbyLongTableCenters = getTileCentersInTileRadius(
@@ -328,18 +311,16 @@ function evaluateLauncherMimic(
   if (nearbyLongTableCenters.length > 0) {
     return createTierEvaluation(
       2,
-      currentTier,
       findNearestTileCenter(nearbyLongTableCenters, x, y),
     );
   }
 
-  return createTierEvaluation(1, currentTier, undefined);
+  return { tier: 1, indicator: { room: "t1-effect" } };
 }
 
 function evaluateLoungeChairMimic(
   room: Room,
   player: Player,
-  currentTier: number,
 ): MimicEvaluation {
   const { x, y } = player;
   if (!room.hadTag(TileTagName.LoungeChair) && !room.hadTag(TileTagName.TV)) {
@@ -385,35 +366,23 @@ function evaluateLoungeChairMimic(
     sideChairCenters.length === 0 ||
     !room.isTransparent(tileInFrontCenter.x, tileInFrontCenter.y)
   ) {
-    return createTierEvaluation(
-      1,
-      currentTier,
-      facingTVCenters[0] ?? sideChairCenters[0],
-    );
+    return { tier: 1, indicator: { room: "t1-effect" } };
   }
 
   if (!room.isWalkable(tileInFrontCenter.x, tileInFrontCenter.y)) {
-    return createTierEvaluation(
-      2,
-      currentTier,
-      currentTier > 2 ? tileInFrontCenter : facingTVCenters[0],
-    );
+    return createTierEvaluation(2, facingTVCenters[0]);
   }
 
-  return createTierEvaluation(3, currentTier, tileInFrontCenter);
+  return createTierEvaluation(3, tileInFrontCenter);
 }
 
-function evaluateStatueMimic(
-  room: Room,
-  player: Player,
-  currentTier: number,
-): MimicEvaluation {
+function evaluateStatueMimic(room: Room, player: Player): MimicEvaluation {
   const { x, y } = player;
   if (!room.hasTag(x, y, TileTagName.OctoPedestal)) {
     return { tier: 0 };
   }
 
-  return createTierEvaluation(3, currentTier, room.getTileCenter(x, y));
+  return createTierEvaluation(3, room.getTileCenter(x, y));
 }
 
 function findBlockingIndicator(
@@ -438,29 +407,13 @@ function findBlockingIndicator(
 }
 
 function createTierEvaluation(
-  tier: number,
-  currentTier: number,
-  tileCenter: { x: number; y: number } | undefined,
+  tier: 2 | 3,
+  tileCenter: { x: number; y: number },
 ): MimicEvaluation {
-  if (tileCenter && tier < currentTier) {
-    return {
-      tier,
-      indicator: {
-        ...tileCenter,
-        icon: currentTier === 3 ? "t3-break" : "t2-break",
-      },
-    };
-  }
-  if (tileCenter && tier >= 2) {
-    return {
-      tier,
-      indicator: {
-        ...tileCenter,
-        icon: tier === 3 ? "t3-effect" : "t2-effect",
-      },
-    };
-  }
-  return { tier, indicator: { room: "t1-effect" } };
+  return {
+    tier,
+    indicator: { ...tileCenter, icon: tier === 3 ? "t3-effect" : "t2-effect" },
+  };
 }
 
 function findNearestTileCenter(
@@ -471,6 +424,22 @@ function findNearestTileCenter(
   return tileCenters.sort(
     (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y),
   )[0];
+}
+
+function getIndicatorTier(indicator: MimicIndicator | undefined) {
+  if (!indicator || !("icon" in indicator)) return 1;
+  if (indicator.icon === "t3-effect") return 3;
+  if (indicator.icon === "t2-effect") return 2;
+  return 1;
+}
+
+function dropTierWhileMoving(
+  evaluate: (room: Room, player: Player) => MimicEvaluation,
+) {
+  return (room: Room, player: Player): MimicEvaluation => {
+    const evaluation = evaluate(room, player);
+    return player.isMoving() ? { ...evaluation, tier: 0 } : evaluation;
+  };
 }
 
 export function getMimicProperties(tileIdOrTagName: number | TileTagName) {

@@ -8,14 +8,15 @@ import {
 import mimicOverlaySheetData from "../assets/generated/mimic_overlay.json";
 import mimicOverlaySheetUrl from "../assets/generated/mimic_overlay.png?url";
 import {
-  findFrameAt,
   findLoopedFrameAt,
+  findRepeatedFrameAt,
   getTagFrames,
+  getTagRepeat,
   loadSpritesheet,
 } from "./animation";
-import { PLAYER, PLAYER_DARK, VISION_LIGHT, WHITE } from "./colors";
+import { PLAYER, STEALTH, VISION_LIGHT, WHITE } from "./colors";
 import { ICONS_SHEET } from "./guard";
-import { getMimicProperties } from "./mimic";
+import type { MimicIndicator } from "./mimic";
 import type { Room } from "./room";
 
 export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
@@ -26,88 +27,87 @@ const imageDataBySource = new Map<TextureSource, ImageData>();
 
 export class MimicFeedback {
   readonly view = new Container();
-  private shownMimicTier = 0;
-  private changeIndicator:
+  private previousIndicator: MimicIndicator | undefined;
+  private playingIndicator:
     | { x: number; y: number; icon: string; startMs: number }
     | undefined;
-  private tierEffectTileCenter: { x: number; y: number } | undefined;
+
+  update(room: Room) {
+    const nowMs = performance.now();
+    if (
+      this.playingIndicator &&
+      !findRepeatedFrameAt(
+        getTagFrames(MIMIC_OVERLAY_SHEET, this.playingIndicator.icon, "overlay"),
+        getTagRepeat(MIMIC_OVERLAY_SHEET, this.playingIndicator.icon),
+        nowMs - this.playingIndicator.startMs,
+      )
+    ) {
+      this.playingIndicator = undefined;
+    }
+
+    const { indicator } = room.player.mimicEvaluation;
+    if (
+      !this.playingIndicator &&
+      !isSameIndicator(indicator, this.previousIndicator) &&
+      indicator &&
+      "icon" in indicator &&
+      getTagRepeat(MIMIC_OVERLAY_SHEET, indicator.icon) != null
+    ) {
+      this.playingIndicator = { ...indicator, startMs: nowMs };
+    }
+    this.previousIndicator = indicator;
+  }
 
   render(room: Room) {
     const { player } = room;
     for (const child of this.view.removeChildren()) child.destroy();
-    if (player.won || !player.isMimicking()) {
-      this.shownMimicTier = 0;
-      this.changeIndicator = undefined;
-      this.tierEffectTileCenter = undefined;
-      return;
-    }
+    if (player.won || !player.isMimicking()) return;
 
-    const { evaluate } = getMimicProperties(player.getMimicTarget()!);
     const nowMs = performance.now();
-    if (player.mimicTier !== this.shownMimicTier) {
-      const { indicator } = evaluate(room, player, this.shownMimicTier);
-      this.changeIndicator = undefined;
-      if (indicator && "icon" in indicator && indicator.icon !== "cons-effect") {
-        const isBreak =
-          indicator.icon === "t2-break" || indicator.icon === "t3-break";
-        const { x, y } =
-          isBreak && this.tierEffectTileCenter
-            ? this.tierEffectTileCenter
-            : indicator;
-        this.changeIndicator = { x, y, icon: indicator.icon, startMs: nowMs };
-      }
-      this.shownMimicTier = player.mimicTier;
-    }
-
-    const { tier, indicator } = evaluate(room, player, player.mimicTier);
+    const { tier, indicator } = player.mimicEvaluation;
     this.view.addChild(
       new Sprite({
-        texture: findLoopedFrameAt(getTagFrames(ICONS_SHEET, `t${tier}`), nowMs)
-          .frame.texture,
+        texture: findLoopedFrameAt(
+          getTagFrames(ICONS_SHEET, `t${tier}`),
+          nowMs,
+        ).frame.texture,
         anchor: 0.5,
         position: { x: player.x, y: player.y + room.tileSize * 0.75 },
       }),
     );
 
-    if (
-      this.changeIndicator &&
-      !findFrameAt(
-        getTagFrames(MIMIC_OVERLAY_SHEET, this.changeIndicator.icon, "overlay"),
-        nowMs - this.changeIndicator.startMs,
-      )
-    ) {
-      this.changeIndicator = undefined;
-    }
     const tileIndicator =
-      this.changeIndicator ??
-      (indicator && "icon" in indicator
-        ? { ...indicator, startMs: -Infinity }
-        : undefined);
+      this.playingIndicator ??
+      (indicator && "icon" in indicator ? indicator : undefined);
     if (!tileIndicator) return;
 
-    const { x, y, icon, startMs } = tileIndicator;
-    if (icon === "cons-effect") {
-      this.view.addChild(
-        ...createEffectSprites(
-          icon,
-          x,
-          y,
-          (frames) => findLoopedFrameAt(frames, nowMs).frame,
-        ),
-      );
-      return;
-    }
-
-    if (icon === "t2-effect" || icon === "t3-effect") {
-      this.tierEffectTileCenter = { x, y };
-    }
-
+    const { x, y, icon } = tileIndicator;
+    const repeat = getTagRepeat(MIMIC_OVERLAY_SHEET, icon);
+    const { playingIndicator } = this;
     const [maskedSprite, overlaySprite] = createEffectSprites(
       icon,
       x,
       y,
-      (frames) => findFrameAt(frames, nowMs - startMs) ?? frames.at(-1)!,
+      (frames) => {
+        if (playingIndicator) {
+          return (
+            findRepeatedFrameAt(
+              frames,
+              repeat,
+              nowMs - playingIndicator.startMs,
+            ) ?? frames.at(-1)!
+          );
+        }
+        return repeat == null
+          ? findLoopedFrameAt(frames, nowMs).frame
+          : frames.at(-1)!;
+      },
     );
+    if (icon === "cons-effect") {
+      this.view.addChild(maskedSprite, overlaySprite);
+      return;
+    }
+
     const { tileSize } = room;
     const furnitureSprite = room.findFurnitureSprite(x, y);
     const mask = furnitureSprite
@@ -123,6 +123,25 @@ export class MimicFeedback {
     maskedSprite.setMask({ mask, channel: "alpha" });
     this.view.addChild(maskedSprite, overlaySprite, mask);
   }
+}
+
+function isSameIndicator(
+  indicator: MimicIndicator | undefined,
+  otherIndicator: MimicIndicator | undefined,
+) {
+  if (!indicator || !otherIndicator) return indicator === otherIndicator;
+  if ("room" in indicator || "room" in otherIndicator) {
+    return (
+      "room" in indicator &&
+      "room" in otherIndicator &&
+      indicator.room === otherIndicator.room
+    );
+  }
+  return (
+    indicator.icon === otherIndicator.icon &&
+    indicator.x === otherIndicator.x &&
+    indicator.y === otherIndicator.y
+  );
 }
 
 function createEffectSprites(
@@ -143,7 +162,7 @@ function createEffectSprites(
 }
 
 export class DetectionCircle {
-  readonly view = new Graphics();
+  readonly view = new Graphics({ blendMode: "lighten" });
 
   render(room: Room) {
     this.view.clear();
@@ -152,7 +171,7 @@ export class DetectionCircle {
     const { center, radius } = room.vision.getDetectionCircle();
     this.view
       .circle(center.x, center.y, radius - 0.5)
-      .stroke({ width: 1, color: PLAYER_DARK });
+      .stroke({ width: 1, color: STEALTH });
     for (const warningPoints of room.vision.findDetectionWarningPolygons(
       room,
     )) {
