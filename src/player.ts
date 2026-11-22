@@ -339,6 +339,10 @@ export class Player extends Walker {
     return this.detectionTileRadius;
   }
 
+  resetDetectionTileRadius() {
+    this.detectionTileRadius = 24;
+  }
+
   protected override canWalk(room: Room, x: number, y: number): boolean {
     if (
       this.mimicTarget == null ||

@@ -63,10 +63,12 @@ const mimicProperties: Partial<
   [TileTagName.Foldable]: {
     name: "folding chair",
     moveSpeedFactor: 0.5,
-    evaluate: withBreak(
-      withMoveableCheck((room, player) =>
-        evaluateTableChairMimic(room, player, TileTagName.Foldable),
-      ),
+    evaluate: withBreak((room, player) =>
+      room.isTunnel(player.x, player.y)
+        ? { tier: 3, playerIndicator: 3 }
+        : withMoveableCheck((room, player) =>
+            evaluateTableChairMimic(room, player, TileTagName.Foldable),
+          )(room, player),
     ),
   },
   [TileTagName.Table]: {
@@ -176,7 +178,14 @@ function evaluateTableChairMimic(
   ) {
     return makeEvaluation(3, posInFront);
   }
-  if (posInFront && !room.isTransparent(posInFront.x, posInFront.y)) {
+  if (
+    posInFront &&
+    !room.isTransparent(posInFront.x, posInFront.y) &&
+    !(
+      chairTagName === TileTagName.Foldable &&
+      room.isTunnel(posInFront.x, posInFront.y)
+    )
+  ) {
     return {
       tier: 1,
       playerIndicator: 1,

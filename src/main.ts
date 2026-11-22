@@ -405,6 +405,8 @@ function restartRoom() {
   player.x = tilePos.x;
   player.y = tilePos.y;
   player.setMimicTarget(entry.mimicTarget);
+  player.resetDetectionTileRadius();
+  player.mimicEvaluation = { tier: 0, playerIndicator: 0 };
   lastDepthChange = entry.lastDepthChange;
   room.destroyAttachedDarts();
   player.view.removeFromParent();

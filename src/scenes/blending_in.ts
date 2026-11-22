@@ -94,7 +94,7 @@ export const blendingInScene: Scene = {
 
     const textBelow = createBitmapText(
       getMimicProperties(TileTagName.DeskChair).name.toUpperCase() +
-        "S usually face the CONSOLES",
+        "S normally face the CONSOLES",
     );
     textBelow.anchor.set(0.5, 0);
     textBelow.position.set(
