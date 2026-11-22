@@ -130,7 +130,11 @@ function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
     return makeEvaluation(3, posInFront);
   }
   if (isDeskInFront) return makeEvaluation(2, posInFront);
-  if (posInFront && !room.isTransparent(posInFront.x, posInFront.y)) {
+  if (
+    posInFront &&
+    (!room.isTransparent(posInFront.x, posInFront.y) ||
+      !room.isWalkable(posInFront.x, posInFront.y))
+  ) {
     return {
       tier: 1,
       playerIndicator: 1,
@@ -180,7 +184,8 @@ function evaluateTableChairMimic(
   }
   if (
     posInFront &&
-    !room.isTransparent(posInFront.x, posInFront.y) &&
+    (!room.isTransparent(posInFront.x, posInFront.y) ||
+      !room.isWalkable(posInFront.x, posInFront.y)) &&
     !(
       chairTagName === TileTagName.Foldable &&
       room.isTunnel(posInFront.x, posInFront.y)
