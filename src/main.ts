@@ -274,7 +274,7 @@ app.ticker.add((t) => {
 
   const roomNameIndicator =
     !player.won && player.isMimicking()
-      ? player.mimicEvaluation.indicator
+      ? player.mimicEvaluation.worldIndicator
       : undefined;
   const roomNameIconName =
     roomNameIndicator && "room" in roomNameIndicator

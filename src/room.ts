@@ -34,7 +34,7 @@ import { SurfaceFilter } from "./postprocess";
 import {
   DetectionCircle,
   EatableIndicator,
-  MimicFeedback,
+  MimicIndicators,
 } from "./mimic_overlay";
 
 const tilesDef = project.defs.layers.find(
@@ -158,7 +158,7 @@ export class Room {
   readonly vision: Vision;
   private readonly detectionCircle = new DetectionCircle();
   private readonly eatableIndicator = new EatableIndicator();
-  private readonly mimicFeedback = new MimicFeedback();
+  private readonly mimicIndicators = new MimicIndicators();
   private readonly spriteView = new Container({ sortableChildren: true });
   private readonly furnitureSprites: Sprite[];
   private readonly tunnelLengths: { sprites: Sprite[]; revealedFrames: number | null }[] = [];
@@ -327,7 +327,7 @@ export class Room {
       this.vision.view,
       this.detectionCircle.view,
       this.eatableIndicator.view,
-      this.mimicFeedback.view,
+      this.mimicIndicators.view,
       ...this.getGuards().map((guard) => guard.aimLineView),
       this.particles.view,
       this.ghosts.view,
@@ -352,7 +352,7 @@ export class Room {
     }
     this.field.update(this.enemies, this.player);
     this.tripwires.update(this, this.player);
-    this.mimicFeedback.update(this);
+    this.mimicIndicators.update(this);
     this.particles.update();
 
     const playerTileCenter = this.getTileCenter(this.player.x, this.player.y);
@@ -374,7 +374,7 @@ export class Room {
     this.ghosts.render(this);
     this.vision.render(this);
     this.detectionCircle.render(this);
-    this.mimicFeedback.render(this);
+    this.mimicIndicators.render(this);
     this.eatableIndicator.render(this);
     this.tripwires.render();
     this.particles.render();

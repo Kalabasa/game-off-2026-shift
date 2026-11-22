@@ -25,7 +25,7 @@ export function getTileCenterInFront(room: Room, player: Player) {
   };
 }
 
-export function getAdjacentTileCenters(room: Room, x: number, y: number) {
+export function getAdjacentTiles(room: Room, x: number, y: number) {
   const tileCenter = room.getTileCenter(x, y);
   return [
     [1, 0],

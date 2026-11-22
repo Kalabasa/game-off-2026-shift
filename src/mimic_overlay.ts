@@ -25,7 +25,7 @@ export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
 );
 const imageDataBySource = new Map<TextureSource, ImageData>();
 
-export class MimicFeedback {
+export class MimicIndicators {
   readonly view = new Container();
   private previousIndicator: MimicIndicator | undefined;
   private playingIndicator:
@@ -45,7 +45,7 @@ export class MimicFeedback {
       this.playingIndicator = undefined;
     }
 
-    const { indicator } = room.player.mimicEvaluation;
+    const { worldIndicator: indicator } = room.player.mimicEvaluation;
     if (
       !this.playingIndicator &&
       !isSameIndicator(indicator, this.previousIndicator) &&
@@ -64,11 +64,11 @@ export class MimicFeedback {
     if (player.won || !player.isMimicking()) return;
 
     const nowMs = performance.now();
-    const { tier, indicator } = player.mimicEvaluation;
+    const { playerIndicator, worldIndicator: indicator } = player.mimicEvaluation;
     this.view.addChild(
       new Sprite({
         texture: findLoopedFrameAt(
-          getTagFrames(ICONS_SHEET, `t${tier}`),
+          getTagFrames(ICONS_SHEET, `t${playerIndicator}`),
           nowMs,
         ).frame.texture,
         anchor: 0.5,

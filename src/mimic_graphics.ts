@@ -9,7 +9,16 @@ import {
   type Ticker,
 } from "pixi.js";
 import { findFrameAt } from "./animation";
-import { FLOOR, PLAYER, PLAYER_DARK, RED } from "./colors";
+import {
+  FLOOR,
+  PLAYER,
+  PLAYER_DARK,
+  RED,
+  STEALTH,
+  STEALTH_DARK,
+  VISION,
+  VISION_LIGHT,
+} from "./colors";
 import { FPS } from "./constants";
 
 const TICK = { deltaTime: 1 } as Ticker;
@@ -130,17 +139,18 @@ export class MimicGraphics {
   }
 }
 
-function getRecoloredTexture(
-  originalTexture: Texture,
-  restoredColorCount: number,
-) {
-  const key = `${originalTexture.uid}-${restoredColorCount}`;
-  const recoloredTexture = recoloredTexturesByKey.get(key);
-  if (recoloredTexture) return recoloredTexture;
+function getRecoloredTexture(srcTexture: Texture, tier: number) {
+  const key = `${srcTexture.uid}-${tier}`;
+  const cached = recoloredTexturesByKey.get(key);
+  if (cached) return cached;
 
-  const playerColors =
-    restoredColorCount === 0 ? [RED, PLAYER, PLAYER_DARK] : PLAYER_COLORS;
-  const imageData = getImageData(originalTexture);
+  const playerColors = [
+    [RED, PLAYER, PLAYER_DARK],
+    [PLAYER, STEALTH, STEALTH_DARK],
+    [PLAYER, PLAYER_DARK, STEALTH_DARK],
+    PLAYER_COLORS,
+  ][tier];
+  const imageData = getImageData(srcTexture);
   const colors = findColorsByBrightness(imageData);
   const { data } = imageData;
   for (let i = 0; i < data.length; i += 4) {
@@ -148,7 +158,7 @@ function getRecoloredTexture(
     const colorIndex = colors.indexOf(
       new Color(data.subarray(i, i + 3)).toNumber(),
     );
-    if (colorIndex < restoredColorCount) continue;
+    if (colorIndex < tier) continue;
     const playerColor =
       playerColors[Math.min(colorIndex, playerColors.length - 1)];
     data.set(new Color(playerColor).toUint8RgbArray(), i);

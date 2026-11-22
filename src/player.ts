@@ -13,11 +13,7 @@ import { findEmptySlot, type MimicMenu } from "./mimic_menu";
 import playerSheetData from "../assets/generated/player.json";
 import playerSheetUrl from "../assets/generated/player.png?url";
 import { Input } from "./input";
-import {
-  evaluateMimic,
-  getMimicProperties,
-  type MimicEvaluation,
-} from "./mimic";
+import { getMimicProperties, type MimicEvaluation } from "./mimic";
 import { MimicGraphics } from "./mimic_graphics";
 import {
   LAUNCHER_FIRE_INTERVAL,
@@ -74,7 +70,7 @@ export class Player extends Walker {
     undefined,
   );
   private mimicTarget: number | undefined;
-  mimicEvaluation: MimicEvaluation = { tier: 0 };
+  mimicEvaluation: MimicEvaluation = { tier: 0, playerIndicator: 0 };
   private mimicHoldFrames: number | undefined;
   private cooldown = 0;
   private faceAngle = Math.PI / 2;
@@ -214,8 +210,12 @@ export class Player extends Walker {
 
     this.mimicEvaluation =
       this.mimicTarget == null
-        ? { tier: 0 }
-        : evaluateMimic(room, this, this.mimicEvaluation.indicator);
+        ? { tier: 0, playerIndicator: 0 }
+        : getMimicProperties(this.mimicTarget).evaluate(
+            room,
+            this,
+            this.mimicEvaluation,
+          );
 
     const speed =
       this.mimicTarget == null || this.isInTunnel

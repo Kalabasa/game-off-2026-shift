@@ -10,7 +10,7 @@ import {
 import mimicMenuSheetData from "../assets/generated/mimic_menu.json";
 import mimicMenuSheetUrl from "../assets/generated/mimic_menu.png?url";
 import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
-import { BLACK, PLAYER } from "./colors";
+import { BLACK, STEALTH } from "./colors";
 import { Facing, FPS, TileTagName } from "./constants";
 import { Input } from "./input";
 import { SurfaceFilter } from "./postprocess";
@@ -117,7 +117,8 @@ export class MimicMenu {
 
     const { avatar, facing, mimicMemory: mimicTargets } = this.menu!;
     const avatarPosition = avatar.getGlobalPosition();
-    const bodyCenterY = avatarPosition.y + (0.5 - avatar.anchor.y) * avatar.height;
+    const bodyCenterY =
+      avatarPosition.y + (0.5 - avatar.anchor.y) * avatar.height;
     const { pxWid, pxHei } = room.level;
     this.view.position.set(
       Math.round(Math.min(Math.max(avatarPosition.x, 33), pxWid - 33)),
@@ -159,7 +160,7 @@ export class MimicMenu {
         const tileId = findTileIdWithFacing(mimicTarget, facing);
         sprite.texture = getOutlinedTexture(
           getTileTexture(tileId),
-          i === this.selectedSlot ? PLAYER : BLACK,
+          i === this.selectedSlot ? STEALTH : BLACK,
         );
         const isFlippedEast =
           facing === Facing.West &&
