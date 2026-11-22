@@ -1,12 +1,29 @@
-import type { Facing } from "./constants";
+import { type Facing, TileTagName } from "./constants";
 import type { Player } from "./player";
 import type { Room } from "./room";
 
 type Direction =
   "frontStraight" | "front" | "side" | "sideStraight" | "back" | "backStraight";
 
+export function findBlocked(room: Room, x: number, y: number) {
+  const blockingChairPos = getAdjacentPositions(room, x, y).find(
+    (pos) =>
+      [
+        TileTagName.DeskChair,
+        TileTagName.DiningChair,
+        TileTagName.Foldable,
+        TileTagName.LoungeChair,
+      ].some((tagName) => room.hasTag(pos.x, pos.y, tagName)) &&
+      isTileFacing(room, pos, x, y),
+  );
+  if (blockingChairPos) {
+    return blockingChairPos;
+  }
+  return arePathsBlocked(room, x, y) ? { x, y } : undefined;
+}
+
 export function arePathsBlocked(room: Room, x: number, y: number) {
-  const ringWalls = getRingPositions(room, x, y).map((pos) =>
+  const ringWalls = getRingPositions(room, x, y, true).map((pos) =>
     room.isWall(pos.x, pos.y),
   );
 
@@ -19,15 +36,23 @@ export function arePathsBlocked(room: Room, x: number, y: number) {
 export function getPosInFront(room: Room, player: Player) {
   const playerTilePos = room.getTilePos(player.x, player.y);
   const angle = (player.getMimicFacing() * Math.PI) / 2;
-  return {
-    x: playerTilePos.x + Math.round(Math.cos(angle)) * room.tileSize,
-    y: playerTilePos.y + Math.round(Math.sin(angle)) * room.tileSize,
+  const tileDx = Math.round(Math.cos(angle));
+  const tileDy = Math.round(Math.sin(angle));
+  const posInFront = {
+    x: playerTilePos.x + tileDx * room.tileSize,
+    y: playerTilePos.y + tileDy * room.tileSize,
   };
+
+  const forwardDist =
+    (posInFront.x - player.x) * tileDx + (posInFront.y - player.y) * tileDy;
+  if (forwardDist > 1.25 * room.tileSize) return null;
+
+  return posInFront;
 }
 
 export function getAdjacentPositions(room: Room, x: number, y: number) {
   const tilePos = room.getTilePos(x, y);
-  return [
+  const positions = [
     [1, 0],
     [0, 1],
     [-1, 0],
@@ -36,11 +61,17 @@ export function getAdjacentPositions(room: Room, x: number, y: number) {
     x: tilePos.x + tileDx * room.tileSize,
     y: tilePos.y + tileDy * room.tileSize,
   }));
+  return sortPositionsByDistance(positions, x, y);
 }
 
-export function getRingPositions(room: Room, x: number, y: number) {
+export function getRingPositions(
+  room: Room,
+  x: number,
+  y: number,
+  orderByAngle = false,
+) {
   const tilePos = room.getTilePos(x, y);
-  return [
+  const positions = [
     [0, -1],
     [1, -1],
     [1, 0],
@@ -53,6 +84,7 @@ export function getRingPositions(room: Room, x: number, y: number) {
     x: tilePos.x + tileDx * room.tileSize,
     y: tilePos.y + tileDy * room.tileSize,
   }));
+  return orderByAngle ? positions : sortPositionsByDistance(positions, x, y);
 }
 
 export function getPositionsInTileRadius(
@@ -63,7 +95,7 @@ export function getPositionsInTileRadius(
 ) {
   const tilePos = room.getTilePos(x, y);
   const radius = tileRadius * room.tileSize;
-  return room
+  const positions = room
     .getTilePositionsInRect(
       tilePos.x - radius,
       tilePos.y - radius,
@@ -77,6 +109,17 @@ export function getPositionsInTileRadius(
           pos.y - tilePos.y,
         ) <= radius,
     );
+  return sortPositionsByDistance(positions, x, y);
+}
+
+function sortPositionsByDistance(
+  positions: { x: number; y: number }[],
+  x: number,
+  y: number,
+) {
+  return positions.sort(
+    (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y),
+  );
 }
 
 export function isTileFacing(

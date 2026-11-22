@@ -1,6 +1,7 @@
 import { TileTagName } from "./constants";
 import {
   arePathsBlocked,
+  findBlocked,
   getAdjacentPositions,
   getRingPositions,
   getPosInFront,
@@ -113,35 +114,19 @@ function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
-  const blockingIndicator = findBlockingIndicator(room, player);
+  const blockingIndicator = findBlockedIndicator(room, player);
   if (blockingIndicator) {
     return { tier: 1, playerIndicator: 1, worldIndicator: blockingIndicator };
   }
 
   const posInFront = getPosInFront(room, player);
-  const isDeskInFront = room.hasTag(
-    posInFront.x,
-    posInFront.y,
-    TileTagName.Desk,
-  );
+  const isDeskInFront =
+    posInFront && room.hasTag(posInFront.x, posInFront.y, TileTagName.Desk);
   if (isDeskInFront && isTileFacing(room, posInFront, x, y)) {
-    return createTierEvaluation(3, posInFront);
+    return makeEvaluation(3, posInFront);
   }
-  if (isDeskInFront) {
-    return createTierEvaluation(2, posInFront);
-  }
-
-  const adjacentDeskPositions = getAdjacentPositions(room, x, y).filter((p) =>
-    room.hasTag(p.x, p.y, TileTagName.Desk),
-  );
-  if (
-    adjacentDeskPositions.length > 0 &&
-    room.isTransparent(posInFront.x, posInFront.y)
-  ) {
-    return createTierEvaluation(2, adjacentDeskPositions[0]);
-  }
-
-  if (!room.isTransparent(posInFront.x, posInFront.y)) {
+  if (isDeskInFront) return makeEvaluation(2, posInFront);
+  if (posInFront && !room.isTransparent(posInFront.x, posInFront.y)) {
     return {
       tier: 1,
       playerIndicator: 1,
@@ -151,6 +136,13 @@ function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
         icon: "cons-effect",
       },
     };
+  }
+
+  const adjacentDeskPositions = getAdjacentPositions(room, x, y).filter((p) =>
+    room.hasTag(p.x, p.y, TileTagName.Desk),
+  );
+  if (adjacentDeskPositions.length > 0) {
+    return makeEvaluation(2, adjacentDeskPositions[0]);
   }
 
   return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
@@ -170,26 +162,35 @@ function evaluateTableChairMimic(
     };
   }
 
-  const blockingIndicator = findBlockingIndicator(room, player);
+  const blockingIndicator = findBlockedIndicator(room, player);
   if (blockingIndicator) {
     return { tier: 1, playerIndicator: 1, worldIndicator: blockingIndicator };
   }
 
   const posInFront = getPosInFront(room, player);
   if (
+    posInFront &&
     room.hasTag(posInFront.x, posInFront.y, TileTagName.Table)
   ) {
-    return createTierEvaluation(3, posInFront);
+    return makeEvaluation(3, posInFront);
+  }
+  if (posInFront && !room.isTransparent(posInFront.x, posInFront.y)) {
+    return {
+      tier: 1,
+      playerIndicator: 1,
+      worldIndicator: {
+        x: posInFront.x,
+        y: posInFront.y,
+        icon: "cons-effect",
+      },
+    };
   }
 
   const adjacentTablePositions = getAdjacentPositions(room, x, y).filter(
     (pos) => room.hasTag(pos.x, pos.y, TileTagName.Table),
   );
-  if (
-    adjacentTablePositions.length > 0 &&
-    room.isTransparent(posInFront.x, posInFront.y)
-  ) {
-    return createTierEvaluation(2, adjacentTablePositions[0]);
+  if (adjacentTablePositions.length > 0) {
+    return makeEvaluation(2, adjacentTablePositions[0]);
   }
 
   return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
@@ -226,10 +227,10 @@ function evaluateTableMimic(room: Room, player: Player): MimicEvaluation {
     isTileFacing(room, pos, x, y),
   );
   if (facingChairPositions.length > 0) {
-    return createTierEvaluation(3, facingChairPositions[0]);
+    return makeEvaluation(3, facingChairPositions[0]);
   }
   if (adjacentChairPositions.length > 0) {
-    return createTierEvaluation(2, adjacentChairPositions[0]);
+    return makeEvaluation(2, adjacentChairPositions[0]);
   }
 
   return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
@@ -245,30 +246,24 @@ function evaluatePlantMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
-  const blockingIndicator = findBlockingIndicator(room, player);
+  const blockingIndicator = findBlockedIndicator(room, player);
   if (blockingIndicator) {
     return { tier: 1, playerIndicator: 1, worldIndicator: blockingIndicator };
   }
 
-  const adjacentWallPositions = getAdjacentPositions(room, x, y).filter(
-    (pos) => room.isWall(pos.x, pos.y),
-  );
-  const ringWallPositions = getRingPositions(room, x, y).filter((pos) =>
-    room.isWall(pos.x, pos.y),
-  );
   const playerTilePos = room.getTilePos(x, y);
-  const cornerWallPos = ringWallPositions.find(
+  const cornerWallPos = getRingPositions(room, x, y).find(
     (pos) =>
+      room.isWall(pos.x, pos.y) &&
       room.isWall(pos.x, playerTilePos.y) &&
       room.isWall(playerTilePos.x, pos.y),
   );
-  const wallPos = cornerWallPos ?? adjacentWallPositions[0];
-  if (adjacentWallPositions.length > 0 && ringWallPositions.length >= 4) {
-    return createTierEvaluation(3, wallPos);
-  }
-  if (adjacentWallPositions.length > 0) {
-    return createTierEvaluation(2, wallPos);
-  }
+  if (cornerWallPos) return makeEvaluation(3, cornerWallPos);
+
+  const adjacentWallPos = getAdjacentPositions(room, x, y).find((pos) =>
+    room.isWall(pos.x, pos.y),
+  );
+  if (adjacentWallPos) return makeEvaluation(2, adjacentWallPos);
 
   return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
 }
@@ -283,26 +278,20 @@ function evaluateCrateMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
-  const blockingIndicator = findBlockingIndicator(room, player);
+  const blockingIndicator = findBlockedIndicator(room, player);
   if (blockingIndicator) {
     return { tier: 1, playerIndicator: 1, worldIndicator: blockingIndicator };
   }
 
-  const nearbyCratePositions = getPositionsInTileRadius(
-    room,
-    x,
-    y,
-    2.25,
-  ).filter((pos) =>
+  const adjacentCratePos = getAdjacentPositions(room, x, y).find((pos) =>
     room.hasTag(pos.x, pos.y, TileTagName.Crate),
   );
-  const nearestCratePos = findNearestPos(nearbyCratePositions, x, y);
-  if (nearbyCratePositions.length >= 2) {
-    return createTierEvaluation(3, nearestCratePos);
-  }
-  if (nearbyCratePositions.length > 0) {
-    return createTierEvaluation(2, nearestCratePos);
-  }
+  if (adjacentCratePos) return makeEvaluation(3, adjacentCratePos);
+
+  const nearbyCratePos = getPositionsInTileRadius(room, x, y, 2.25).find(
+    (pos) => room.hasTag(pos.x, pos.y, TileTagName.Crate),
+  );
+  if (nearbyCratePos) return makeEvaluation(2, nearbyCratePos);
 
   return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
 }
@@ -317,31 +306,24 @@ function evaluateLauncherMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
-  const blockingIndicator = findBlockingIndicator(room, player);
+  const blockingIndicator = findBlockedIndicator(room, player);
   if (blockingIndicator) {
     return { tier: 1, playerIndicator: 1, worldIndicator: blockingIndicator };
   }
 
   const posInFront = getPosInFront(room, player);
   if (
+    posInFront &&
     room.hasTag(posInFront.x, posInFront.y, TileTagName.LongTable)
   ) {
-    return createTierEvaluation(3, posInFront);
+    return makeEvaluation(3, posInFront);
   }
 
-  const nearbyLongTablePositions = getPositionsInTileRadius(
-    room,
-    x,
-    y,
-    2,
-  ).filter((pos) =>
+  const nearbyLongTablePositions = getRingPositions(room, x, y).filter((pos) =>
     room.hasTag(pos.x, pos.y, TileTagName.LongTable),
   );
   if (nearbyLongTablePositions.length > 0) {
-    return createTierEvaluation(
-      2,
-      findNearestPos(nearbyLongTablePositions, x, y),
-    );
+    return makeEvaluation(2, nearbyLongTablePositions[0]);
   }
 
   return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
@@ -357,22 +339,16 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
-  const blockingIndicator = findBlockingIndicator(room, player);
+  const blockingIndicator = findBlockedIndicator(room, player);
   if (blockingIndicator) {
     return { tier: 1, playerIndicator: 1, worldIndicator: blockingIndicator };
   }
 
   const facing = player.getMimicFacing();
-  const facingTVPositions = getPositionsInTileRadius(room, x, y, 5).filter(
+  const facingTVPos = getPositionsInTileRadius(room, x, y, 5).find(
     (pos) =>
       room.hasTag(pos.x, pos.y, TileTagName.TV) &&
-      isInDirection(
-        room,
-        "front",
-        facing,
-        pos.x - x,
-        pos.y - y,
-      ) &&
+      isInDirection(room, "front", facing, pos.x - x, pos.y - y) &&
       isInDirection(
         room,
         "front",
@@ -381,35 +357,34 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
         y - pos.y,
       ),
   );
-  const sideChairPositions = getAdjacentPositions(room, x, y).filter(
-    (pos) =>
-      room.hasTag(pos.x, pos.y, TileTagName.LoungeChair) &&
-      isInDirection(
-        room,
-        "sideStraight",
-        facing,
-        pos.x - x,
-        pos.y - y,
-      ),
-  );
+  if (facingTVPos) return makeEvaluation(3, facingTVPos);
+
   const posInFront = getPosInFront(room, player);
   if (
-    facingTVPositions.length === 0 ||
-    sideChairPositions.length === 0 ||
-    !room.isTransparent(posInFront.x, posInFront.y)
+    posInFront &&
+    (!room.isTransparent(posInFront.x, posInFront.y) ||
+      !room.isWalkable(posInFront.x, posInFront.y))
   ) {
     return {
       tier: 1,
       playerIndicator: 1,
-      worldIndicator: { room: "t1-effect" },
+      worldIndicator: {
+        x: posInFront.x,
+        y: posInFront.y,
+        icon: "cons-effect",
+      },
     };
   }
 
-  if (!room.isWalkable(posInFront.x, posInFront.y)) {
-    return createTierEvaluation(2, facingTVPositions[0]);
-  }
+  const sideChairPos = getAdjacentPositions(room, x, y).find(
+    (pos) =>
+      room.hasTag(pos.x, pos.y, TileTagName.LoungeChair) &&
+      room.getFacingAt(pos.x, pos.y) === facing &&
+      isInDirection(room, "sideStraight", facing, pos.x - x, pos.y - y),
+  );
+  if (sideChairPos) return makeEvaluation(2, sideChairPos);
 
-  return createTierEvaluation(3, posInFront);
+  return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
 }
 
 function evaluateStatueMimic(room: Room, player: Player): MimicEvaluation {
@@ -418,33 +393,18 @@ function evaluateStatueMimic(room: Room, player: Player): MimicEvaluation {
     return { tier: 0, playerIndicator: 0 };
   }
 
-  return createTierEvaluation(3, room.getTilePos(x, y));
+  return makeEvaluation(3, room.getTilePos(x, y));
 }
 
-function findBlockingIndicator(
+function findBlockedIndicator(
   room: Room,
   player: Player,
 ): MimicIndicator | undefined {
-  const { x, y } = player;
-  const blockingChairPos = getAdjacentPositions(room, x, y).find(
-    (pos) =>
-      [
-        TileTagName.DeskChair,
-        TileTagName.DiningChair,
-        TileTagName.Foldable,
-        TileTagName.LoungeChair,
-      ].some((tagName) => room.hasTag(pos.x, pos.y, tagName)) &&
-      isTileFacing(room, pos, x, y),
-  );
-  if (blockingChairPos) {
-    return { ...blockingChairPos, icon: "cons-effect" };
-  }
-  return arePathsBlocked(room, x, y)
-    ? { x, y, icon: "cons-effect" }
-    : undefined;
+  const blockedPos = findBlocked(room, player.x, player.y);
+  return blockedPos ? { ...blockedPos, icon: "cons-effect" } : undefined;
 }
 
-function createTierEvaluation(
+function makeEvaluation(
   tier: 2 | 3,
   pos: { x: number; y: number },
 ): MimicEvaluation {
@@ -456,16 +416,6 @@ function createTierEvaluation(
       icon: tier === 3 ? "t3-effect" : "t2-effect",
     },
   };
-}
-
-function findNearestPos(
-  positions: { x: number; y: number }[],
-  x: number,
-  y: number,
-) {
-  return positions.sort(
-    (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y),
-  )[0];
 }
 
 function withMoveCheck(
