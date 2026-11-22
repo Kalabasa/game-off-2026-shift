@@ -7,4 +7,5 @@ export const RED = "#FF008B";
 export const VISION = "#26252F";
 export const VISION_LIGHT = "#FFE060";
 export const STEALTH = "#B93EFF";
+export const STEALTH_DARK = "#420092";
 export const DEBUG = "#FFFF00";

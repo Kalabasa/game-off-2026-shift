@@ -14,7 +14,7 @@ import {
   getTagRepeat,
   loadSpritesheet,
 } from "./animation";
-import { PLAYER, STEALTH, VISION_LIGHT, WHITE } from "./colors";
+import { PLAYER, STEALTH_DARK, VISION_LIGHT, WHITE } from "./colors";
 import { ICONS_SHEET } from "./guard";
 import type { MimicIndicator } from "./mimic";
 import type { Room } from "./room";
@@ -171,7 +171,7 @@ export class DetectionCircle {
     const { center, radius } = room.vision.getDetectionCircle();
     this.view
       .circle(center.x, center.y, radius - 0.5)
-      .stroke({ width: 1, color: STEALTH });
+      .stroke({ width: 1, color: STEALTH_DARK });
     for (const warningPoints of room.vision.findDetectionWarningPolygons(
       room,
     )) {
