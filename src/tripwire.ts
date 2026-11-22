@@ -1,11 +1,16 @@
 import type { Container } from "pixi.js";
+import { Sound } from "@pixi/sound";
+import tripwireUrl from "../assets/tripwire.wav?url";
 import { TileTagName } from "./constants";
 import type { Walker } from "./walker";
 import type { Player } from "./player";
 import { hasTileTag, type Room } from "./room";
 
+const TRIPWIRE_SOUND = Sound.from({ url: tripwireUrl, preload: true });
+
 export class Tripwires {
   private disabled = new Set<Container>();
+  private wasActive = false;
 
   constructor(private readonly sprites: Container[]) {}
 
@@ -14,6 +19,8 @@ export class Tripwires {
     const sprite = room.findFurnitureSprite(player.x, player.y);
     const active = !!sprite && room.isTripwire(player.x, player.y) && !this.disabled.has(sprite);
     if (active) room.field.collapse(player.x, player.y);
+    if (active && !this.wasActive) TRIPWIRE_SOUND.play();
+    this.wasActive = active;
   }
 
   render() {

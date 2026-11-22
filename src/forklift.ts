@@ -1,6 +1,9 @@
 import { Sprite } from "pixi.js";
+import { Sound } from "@pixi/sound";
 import forkliftSheetData from "../assets/generated/forklift.json";
 import forkliftSheetUrl from "../assets/generated/forklift.png?url";
+import crateLiftUrl from "../assets/crate_lift.wav?url";
+import crateDropUrl from "../assets/crate_drop.wav?url";
 import {
   findLoopedFrameAt,
   getDirection,
@@ -24,6 +27,8 @@ const FORKLIFT_SHEET = await loadSpritesheet(
   forkliftSheetUrl,
   forkliftSheetData,
 );
+const CRATE_LIFT_SOUND = Sound.from({ url: crateLiftUrl, preload: true });
+const CRATE_DROP_SOUND = Sound.from({ url: crateDropUrl, preload: true });
 
 export class Forklift extends Enemy {
   protected readonly dampenFactor = 0.8;
@@ -129,6 +134,7 @@ export class Forklift extends Enemy {
         TileTagName.Crate,
       );
       if (isCrateMimicInFront || isCrateInFront) {
+        CRATE_LIFT_SOUND.play();
         if (isCrateMimicInFront) {
           room.player.won = true;
         } else if (room.countTilesWithTag(TileTagName.Crate) > 2) {
@@ -163,6 +169,7 @@ export class Forklift extends Enemy {
       if (this.isCarrying) {
         this.isCarrying = false;
         this.pause = 60;
+        CRATE_DROP_SOUND.play();
       }
       return;
     }

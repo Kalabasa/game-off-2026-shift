@@ -26,6 +26,9 @@ import clickUrl from "../assets/click.wav?url";
 import clatterUrl from "../assets/clatter.wav?url";
 import hitUrl from "../assets/hit.wav?url";
 import beepUrl from "../assets/beep.wav?url";
+import idleUrl from "../assets/idle.wav?url";
+import susUrl from "../assets/sus.wav?url";
+import alertUrl from "../assets/alert.wav?url";
 import type { Player } from "./player";
 import type { Room } from "./room";
 
@@ -57,6 +60,12 @@ const ALERT_ICONS: Record<AlertState, Texture> = {
   [AlertState.Idle]: ICONS_SHEET.textures["idle-0"],
   [AlertState.Sus]: ICONS_SHEET.textures["sus-0"],
   [AlertState.Alert]: ICONS_SHEET.textures["alert-0"],
+};
+
+const ALERT_SOUNDS: Record<AlertState, Sound> = {
+  [AlertState.Idle]: Sound.from({ url: idleUrl, preload: true }),
+  [AlertState.Sus]: Sound.from({ url: susUrl, preload: true }),
+  [AlertState.Alert]: Sound.from({ url: alertUrl, preload: true }),
 };
 
 interface Target {
@@ -661,6 +670,7 @@ function getVisibleCellPositions(room: Room, x: number, y: number): Set<string> 
 
 class AlertIcon {
   readonly view = new Sprite({ anchor: 0.5, visible: false });
+  private alertState = AlertState.Idle;
   private height = 0;
   private velocity = 0;
   private timeout = 0;
@@ -668,6 +678,7 @@ class AlertIcon {
 
   show(alertState: AlertState, delay: number) {
     this.view.texture = ALERT_ICONS[alertState];
+    this.alertState = alertState;
     this.height = 0;
     this.velocity = 1.5;
     this.timeout = 60;
@@ -679,6 +690,7 @@ class AlertIcon {
       this.delay--;
       return;
     }
+    if (this.timeout === 60) ALERT_SOUNDS[this.alertState].play();
     if (this.timeout > 0) this.timeout--;
 
     this.velocity -= 0.15;

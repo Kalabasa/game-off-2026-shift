@@ -6,6 +6,8 @@ import {
   Texture,
   type Renderer,
 } from "pixi.js";
+import { Sound } from "@pixi/sound";
+import glassBreakUrl from "../assets/glass_break.wav?url";
 import {
   EntityName,
   Facing,
@@ -48,6 +50,7 @@ const tileIdsByTagName = new Map(
   tileset.enumTags.map((tag) => [tag.enumValueId, new Set(tag.tileIds)]),
 );
 const texturesByTileId = new Map<number, Texture>();
+const GLASS_BREAK_SOUND = Sound.from({ url: glassBreakUrl, preload: true });
 const lowerHalfTexturesByTileId = new Map<number, Texture>();
 const upperHalfTexturesByTileId = new Map<number, Texture>();
 for (const tag of tileset.enumTags) {
@@ -571,6 +574,7 @@ export class Room {
       const tilePos = this.getTilePos(x, y);
       const dist = Math.hypot(dx, dy);
       this.particles.addShatter(tilePos.x, tilePos.y, this.tileSize, dx / dist, dy / dist);
+      GLASS_BREAK_SOUND.play();
     }
   }
 
