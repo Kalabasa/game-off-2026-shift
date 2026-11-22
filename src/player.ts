@@ -123,7 +123,7 @@ export class Player extends Walker {
     super.update(room);
     this.isWalking = false;
 
-    const tierDetectionTileRadius = [24, 5.25, 2.25, 0.75][
+    const tierDetectionTileRadius = [24, 5.25, 2.25, 0.75, 0][
       this.mimicEvaluation.tier
     ];
     if (tierDetectionTileRadius < this.detectionTileRadius) {

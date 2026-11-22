@@ -92,7 +92,7 @@ export class MimicGraphics {
     if (mimic) {
       const { texture, isFlipped, tier } = mimic;
       this.mimicSprite.texture =
-        tier === 3 ? texture : getRecoloredTexture(texture, tier);
+        tier >= 3 ? texture : getRecoloredTexture(texture, tier);
       this.mimicSprite.scale.x = isFlipped ? -1 : 1;
 
       const breathDuration = 240 / 2 ** (3 - tier);

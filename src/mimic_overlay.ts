@@ -72,7 +72,10 @@ export class MimicIndicators {
           nowMs,
         ).frame.texture,
         anchor: 0.5,
-        position: { x: player.x, y: player.y + room.tileSize * 0.75 },
+        position: {
+          x: Math.round(player.x),
+          y: Math.round(player.y + room.tileSize * 0.75),
+        },
       }),
     );
 
