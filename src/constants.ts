@@ -75,3 +75,7 @@ export enum RectRegionFieldName {
 export enum PlayerFieldName {
   Memory = "memory",
 }
+
+export enum LevelFieldName {
+  Name = "name",
+}

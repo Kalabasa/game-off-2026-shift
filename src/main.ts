@@ -11,10 +11,17 @@ import {
 } from "pixi.js";
 import m6x11Url from "../assets/m6x11.ttf?url";
 import { BLACK, WHITE } from "./colors";
-import { EntityName, FPS, PlayerFieldName, TileTagName } from "./constants";
+import {
+  EntityName,
+  FPS,
+  LevelFieldName,
+  PlayerFieldName,
+  TileTagName,
+} from "./constants";
 import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
-import { AlertState } from "./guard";
+import { AlertState, ICONS_SHEET } from "./guard";
+import { getMimicProperties } from "./mimic";
 import { MimicMenu } from "./mimic_menu";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
@@ -22,6 +29,9 @@ import { Player } from "./player";
 import { PostprocessFilter } from "./postprocess";
 import { findMimicTargetWithTag, hasTileTag, Room } from "./room";
 import { scenes } from "./scenes";
+import { createBitmapText } from "./text";
+
+const HUD_STRIP_HEIGHT = 12;
 
 const app = new Application();
 await app.init({
@@ -87,20 +97,41 @@ screen.addChild(dimSurface);
 
 screen.addChild(mimicMenu.view, dialog.view, debugOverlay.view);
 
+const hudStrip = new Container({ y: -HUD_STRIP_HEIGHT });
+const hudStripBackground = new Sprite({ texture: Texture.WHITE, tint: BLACK });
+const roomNameText = createBitmapText("");
+roomNameText.anchor.set(0, 0.5);
+roomNameText.position.set(4, HUD_STRIP_HEIGHT / 2);
+const roomNameIcon = new Sprite({
+  anchor: { x: 0, y: 0.5 },
+  y: HUD_STRIP_HEIGHT / 2,
+});
+hudStrip.addChild(hudStripBackground, roomNameText, roomNameIcon);
+screen.addChild(hudStrip);
+
 function fit() {
   const { pxWid, pxHei } = room.level;
   worldTexture.resize(pxWid, pxHei);
   surfaceMask.resize(pxWid, pxHei);
   transitionSurface.setSize(pxWid, pxHei);
   dimSurface.setSize(pxWid, pxHei);
+  hudStripBackground.setSize(pxWid, HUD_STRIP_HEIGHT);
+  roomNameText.text = room.level.fieldInstances.find(
+    (f) => f.__identifier === LevelFieldName.Name,
+  )!.__value as string;
+
+  const gameHeight = HUD_STRIP_HEIGHT + pxHei;
   const scale = Math.max(
     1,
-    Math.floor(Math.min(app.screen.width / pxWid, app.screen.height / pxHei)),
+    Math.floor(
+      Math.min(app.screen.width / pxWid, app.screen.height / gameHeight),
+    ),
   );
   screen.scale.set(scale);
   screen.position.set(
     Math.floor((app.screen.width - pxWid * scale) / 2),
-    Math.floor((app.screen.height - pxHei * scale) / 2),
+    Math.floor((app.screen.height - gameHeight * scale) / 2) +
+      HUD_STRIP_HEIGHT * scale,
   );
   postprocessFilter.setScreenTransform(screen.x, screen.y, scale);
   postprocessFilter.setScreenSize(
@@ -217,6 +248,18 @@ app.ticker.add((t) => {
   }
   player.render(room);
   room.render();
+
+  const roomNameIconName =
+    !player.won && player.isMimicking()
+      ? getMimicProperties(player.getMimicTarget()!).evaluate(room, player)
+          .roomNameIcon
+      : undefined;
+  roomNameIcon.visible = !!roomNameIconName;
+  if (roomNameIconName) {
+    roomNameIcon.texture = ICONS_SHEET.textures[`${roomNameIconName}-0`];
+    roomNameIcon.x = roomNameText.x + roomNameText.width;
+  }
+
   renderTransitionSurface();
   dimSurface.visible = mimicMenu.isOpen() || dialog.isVisible();
   mimicMenu.render(room);

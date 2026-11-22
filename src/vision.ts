@@ -5,7 +5,7 @@ import {
   Graphics,
   type Texture,
 } from "pixi.js";
-import { VISION, FLOOR, VISION_LIGHT, WHITE, RED } from "./colors";
+import { VISION, FLOOR, VISION_LIGHT, WHITE } from "./colors";
 import { TileTagName } from "./constants";
 import { isDebugMode } from "./debug";
 import { CIRCLE_TILE_RADIUS, VIEW_ANGLE, VIEW_TILE_RADIUS, type Enemy } from "./enemy";
@@ -15,7 +15,6 @@ export const VISION_MIN_BRIGHTNESS = 0.32;
 const VISION_FLOOR_COLOR = new Color(VISION);
 const VISION_HIGHLIGHT_COLOR = new Color(VISION_LIGHT);
 export const VISION_SHADOW_COLOR = new Color(FLOOR);
-const VISION_WARNING_COLOR = new Color(RED);
 
 type Edge = { start: { x: number; y: number }; end: { x: number; y: number } };
 
@@ -23,6 +22,7 @@ export class Vision {
   readonly view: Graphics;
   private readonly filter: VisionFilter;
   private detectionRadius: number | null = null;
+  private detectionCenter = { x: 0, y: 0 };
   private readonly wallEdges: Edge[] = [];
   private readonly wallVertices: { x: number; y: number }[] = [];
 
@@ -92,20 +92,76 @@ export class Vision {
         (targetDetectionRadius - this.detectionRadius) * 0.1;
     }
 
-    const detectionCenter = { x: Math.round(room.player.x), y: Math.round(room.player.y) };
-    drawVision(
-      this.view,
-      room,
-      detectionCenter,
-      this.detectionRadius,
-      this.wallEdges,
-      this.wallVertices,
-    );
+    this.detectionCenter = { x: Math.round(room.player.x), y: Math.round(room.player.y) };
+    drawVision(this.view, room, this.wallEdges, this.wallVertices);
     this.filter.setPlayerDetectionRadius(
-      detectionCenter.x,
-      detectionCenter.y,
+      this.detectionCenter.x,
+      this.detectionCenter.y,
       room.player.won ? 0 : this.detectionRadius,
     );
+  }
+
+  getDetectionCircle() {
+    return { center: this.detectionCenter, radius: this.detectionRadius! };
+  }
+
+  findDetectionWarningPolygons(room: Room) {
+    const { detectionCenter, wallEdges, wallVertices } = this;
+    const detectionRadius = this.detectionRadius!;
+    const playerAngles: number[] = [];
+    for (let i = 0; i < 180; i++) playerAngles.push((i * Math.PI) / 90);
+    const playerPoints = getRayPolygon(
+      room,
+      detectionCenter,
+      detectionRadius,
+      playerAngles,
+      wallVertices,
+      (angle) => castRay(room, detectionCenter, angle, detectionRadius, wallEdges),
+    );
+
+    const smallerRadius = Math.max(0, detectionRadius - 1);
+    const playerPolygonPieces: { x: number; y: number }[][] = [];
+    for (let i = 0; i < playerPoints.length; i++) {
+      const piecePoints = [playerPoints[i], playerPoints[(i + 1) % playerPoints.length]];
+      const distances = piecePoints.map((point) =>
+        Math.hypot(point.x - detectionCenter.x, point.y - detectionCenter.y),
+      );
+      if (distances.every((distance) => distance <= smallerRadius)) continue;
+
+      const [outerPoints, innerPoints] = [true, false].map((isOuter) =>
+        piecePoints.map((point, j) => {
+          const angle = Math.atan2(point.y - detectionCenter.y, point.x - detectionCenter.x);
+          const distance = isOuter ? Math.max(distances[j], smallerRadius) : smallerRadius;
+          return {
+            x: detectionCenter.x + Math.cos(angle) * distance,
+            y: detectionCenter.y + Math.sin(angle) * distance,
+          };
+        }),
+      );
+      playerPolygonPieces.push([...outerPoints, ...innerPoints.reverse()]);
+    }
+
+    const warningPolygons: { x: number; y: number }[][] = [];
+    for (const enemy of room.enemies) {
+      if (!enemy.isProvidingVision()) continue;
+      const enemyPosition = { x: Math.round(enemy.x), y: Math.round(enemy.y) };
+      const circlePoints: { x: number; y: number }[] = [];
+      for (let i = 0; i < 32; i++) {
+        const angle = (i * Math.PI) / 16;
+        circlePoints.push({
+          x: enemyPosition.x + Math.cos(angle) * room.tileSize,
+          y: enemyPosition.y + Math.sin(angle) * room.tileSize,
+        });
+      }
+
+      for (const piecePoints of playerPolygonPieces) {
+        const warningPoints = clipPolygon(piecePoints, circlePoints);
+        if (warningPoints.length < 3) continue;
+
+        warningPolygons.push(warningPoints);
+      }
+    }
+    return warningPolygons;
   }
 
   isVisibleToEnemy(room: Room, enemy: Enemy, x: number, y: number) {
@@ -166,14 +222,11 @@ class VisionFilter extends Filter {
           uniform vec4 uFloorColor;
           uniform vec4 uHighlightColor;
           uniform vec4 uShadowColor;
-          uniform vec4 uWarningColor;
           uniform vec2 uPlayerPosition;
           uniform float uDetectionRadius;
 
           void main() {
-            vec4 texel = texture(uTexture, vTextureCoord);
-            float coverage = texel.a;
-            bool isWarning = texel.g < texel.a * 0.5;
+            float coverage = texture(uTexture, vTextureCoord).a;
             vec4 mask = texelFetch(uVisionMask, ivec2(vPosition), 0);
             bool isDrawnUnderObjects =
               texelFetch(uDrawnUnderObjectsMask, ivec2(vPosition), 0).a > 0.0;
@@ -187,11 +240,9 @@ class VisionFilter extends Filter {
 
             float brightness = dot(mask.rgb, vec3(0.299, 0.587, 0.114));
             bool isHighlight = brightness >= uMinBrightness;
-            vec4 color = isWarning
-              ? uWarningColor
-              : isHighlight
-                ? uHighlightColor
-                : isDrawnUnderObjects ? uFloorColor : uShadowColor;
+            vec4 color = isHighlight
+              ? uHighlightColor
+              : isDrawnUnderObjects ? uFloorColor : uShadowColor;
             finalColor = vec4(color.rgb * color.a, color.a) * coverage;
           }
         `,
@@ -206,10 +257,6 @@ class VisionFilter extends Filter {
           },
           uShadowColor: {
             value: VISION_SHADOW_COLOR.toArray(),
-            type: "vec4<f32>",
-          },
-          uWarningColor: {
-            value: VISION_WARNING_COLOR.toArray(),
             type: "vec4<f32>",
           },
           uPlayerPosition: { value: [0, 0], type: "vec2<f32>" },
@@ -231,8 +278,6 @@ class VisionFilter extends Filter {
 function drawVision(
   g: Graphics,
   room: Room,
-  detectionCenter: { x: number; y: number },
-  detectionRadius: number,
   wallEdges: Edge[],
   wallVertices: { x: number; y: number }[],
 ) {
@@ -269,65 +314,6 @@ function drawVision(
     );
     g.poly(circlePoints).fill(WHITE);
   }
-
-  if (room.player.won) return;
-  const playerAngles: number[] = [];
-  for (let i = 0; i < 180; i++) playerAngles.push((i * Math.PI) / 90);
-  const playerPoints = getRayPolygon(
-    room,
-    detectionCenter,
-    detectionRadius,
-    playerAngles,
-    wallVertices,
-    (angle) => castRay(room, detectionCenter, angle, detectionRadius, wallEdges),
-  );
-
-  const smallerRadius = Math.max(0, detectionRadius - 2);
-  const playerPolygonPieces: { x: number; y: number }[][] = [];
-  for (let i = 0; i < playerPoints.length; i++) {
-    const piecePoints = [playerPoints[i], playerPoints[(i + 1) % playerPoints.length]];
-    const distances = piecePoints.map((point) =>
-      Math.hypot(point.x - detectionCenter.x, point.y - detectionCenter.y),
-    );
-    if (distances.every((distance) => distance <= smallerRadius)) continue;
-
-    const [outerPoints, innerPoints] = [true, false].map((isOuter) =>
-      piecePoints.map((point, j) => {
-        const angle = Math.atan2(point.y - detectionCenter.y, point.x - detectionCenter.x);
-        const distance = isOuter ? Math.max(distances[j], smallerRadius) : smallerRadius;
-        return {
-          x: detectionCenter.x + Math.cos(angle) * distance,
-          y: detectionCenter.y + Math.sin(angle) * distance,
-        };
-      }),
-    );
-    playerPolygonPieces.push([...outerPoints, ...innerPoints.reverse()]);
-  }
-
-  for (const enemy of room.enemies) {
-    if (!enemy.isProvidingVision()) continue;
-    const enemyPosition = { x: Math.round(enemy.x), y: Math.round(enemy.y) };
-    const circlePoints: { x: number; y: number }[] = [];
-    for (let i = 0; i < 32; i++) {
-      const angle = (i * Math.PI) / 16;
-      circlePoints.push({
-        x: enemyPosition.x + Math.cos(angle) * room.tileSize,
-        y: enemyPosition.y + Math.sin(angle) * room.tileSize,
-      });
-    }
-
-    for (const piecePoints of playerPolygonPieces) {
-      const warningPoints = clipPolygon(piecePoints, circlePoints);
-      if (warningPoints.length < 3) continue;
-
-      g.poly(warningPoints).fill(RED);
-    }
-  }
-
-  g.circle(detectionCenter.x, detectionCenter.y, detectionRadius - 0.5).stroke({
-    width: 1,
-    color: WHITE,
-  });
 }
 
 function getRayPolygon(

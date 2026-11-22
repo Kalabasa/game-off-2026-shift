@@ -31,7 +31,11 @@ import { Particles } from "./particles";
 import { Ghosts } from "./ghost";
 import { Vision } from "./vision";
 import { SurfaceFilter } from "./postprocess";
-import { ContributingTiles, EatableIndicator } from "./mimic_overlay";
+import {
+  DetectionCircle,
+  EatableIndicator,
+  MimicFeedback,
+} from "./mimic_overlay";
 
 const tilesDef = project.defs.layers.find(
   (l) => l.identifier === LayerName.Furniture,
@@ -152,8 +156,9 @@ export class Room {
   private readonly floorMask: Container;
   private readonly wallView: Container;
   readonly vision: Vision;
-  private readonly contributingTiles: ContributingTiles;
+  private readonly detectionCircle = new DetectionCircle();
   private readonly eatableIndicator = new EatableIndicator();
+  private readonly mimicFeedback = new MimicFeedback();
   private readonly spriteView = new Container({ sortableChildren: true });
   private readonly furnitureSprites: Sprite[];
   private readonly tunnelLengths: { sprites: Sprite[]; revealedFrames: number | null }[] = [];
@@ -189,7 +194,6 @@ export class Room {
       height: level.pxHei,
     });
     this.vision = new Vision(this, this.visionMask, this.drawnUnderObjectsMask);
-    this.contributingTiles = new ContributingTiles(this.visionMask);
     this.floorMask = this.drawTiles(
       grid,
       grid.autoLayerTiles.filter((t) => hasTileTag(t.t, TileTagName.DrawnUnderObjects)),
@@ -321,8 +325,9 @@ export class Room {
       this.wallView,
       this.spriteView,
       this.vision.view,
-      this.contributingTiles.view,
+      this.detectionCircle.view,
       this.eatableIndicator.view,
+      this.mimicFeedback.view,
       ...this.getGuards().map((guard) => guard.aimLineView),
       this.particles.view,
       this.ghosts.view,
@@ -367,7 +372,8 @@ export class Room {
     for (const enemy of this.enemies) enemy.render(this);
     this.ghosts.render(this);
     this.vision.render(this);
-    this.contributingTiles.render(this);
+    this.detectionCircle.render(this);
+    this.mimicFeedback.render(this);
     this.eatableIndicator.render(this);
     this.tripwires.render();
     this.particles.render();

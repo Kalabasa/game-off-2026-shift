@@ -9,7 +9,7 @@ import {
   type Ticker,
 } from "pixi.js";
 import { findFrameAt } from "./animation";
-import { FLOOR, PLAYER, PLAYER_DARK } from "./colors";
+import { FLOOR, PLAYER, PLAYER_DARK, RED } from "./colors";
 import { FPS } from "./constants";
 
 const TICK = { deltaTime: 1 } as Ticker;
@@ -138,6 +138,8 @@ function getRecoloredTexture(
   const recoloredTexture = recoloredTexturesByKey.get(key);
   if (recoloredTexture) return recoloredTexture;
 
+  const playerColors =
+    restoredColorCount === 0 ? [RED, PLAYER, PLAYER_DARK] : PLAYER_COLORS;
   const imageData = getImageData(originalTexture);
   const colors = findColorsByBrightness(imageData);
   const { data } = imageData;
@@ -148,7 +150,7 @@ function getRecoloredTexture(
     );
     if (colorIndex < restoredColorCount) continue;
     const playerColor =
-      PLAYER_COLORS[Math.min(colorIndex, PLAYER_COLORS.length - 1)];
+      playerColors[Math.min(colorIndex, playerColors.length - 1)];
     data.set(new Color(playerColor).toUint8RgbArray(), i);
   }
 
