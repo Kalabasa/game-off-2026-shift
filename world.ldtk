@@ -1912,28 +1912,6 @@
 							}] }],
 							"__worldX": 2272,
 							"__worldY": -160
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [11,1],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "5bb85180-e4f0-11f1-8025-650104719de7",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [184,24],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Plant" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-								"id": "V_String",
-								"params": ["DeskChair"]
-							}, {
-								"id": "V_String",
-								"params": ["Plant"]
-							} ] }],
-							"__worldX": 2424,
-							"__worldY": -168
 						}
 					]
 				},
@@ -4055,6 +4033,43 @@
 							],
 							"__worldX": 1752,
 							"__worldY": 24
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [15,5],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "5bb85180-e4f0-11f1-8025-650104719de7",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [248,88],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Plant", "Launcher", "Foldable", "DiningChair" ], "__tile": null, "defUid": 78, "realEditorValues": [
+								{
+									"id": "V_String",
+									"params": ["DeskChair"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Plant"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Launcher"]
+								},
+								{
+									"id": "V_String",
+									"params": ["Foldable"]
+								},
+								{
+									"id": "V_String",
+									"params": ["DiningChair"]
+								}
+							] }],
+							"__worldX": 1848,
+							"__worldY": 88
 						}
 					]
 				},

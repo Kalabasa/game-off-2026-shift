@@ -10,9 +10,11 @@ import {
   Texture,
 } from "pixi.js";
 import m6x11Url from "../assets/m6x11.ttf?url";
+import { findFrameAt, findLoopedFrameAt, getTagFrames } from "./animation";
 import { BLACK, WHITE } from "./colors";
 import {
   EntityName,
+  Facing,
   FPS,
   LevelFieldName,
   PlayerFieldName,
@@ -20,18 +22,25 @@ import {
 } from "./constants";
 import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
-import { AlertState, ICONS_SHEET } from "./guard";
+import { AlertState } from "./guard";
 import { getMimicProperties } from "./mimic";
 import { MimicMenu } from "./mimic_menu";
+import { MIMIC_OVERLAY_SHEET } from "./mimic_overlay";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
 import { Player } from "./player";
 import { PostprocessFilter } from "./postprocess";
-import { findMimicTargetWithTag, hasTileTag, Room } from "./room";
+import {
+  findMimicTargetWithTag,
+  findTileIdWithFacing,
+  getTileTexture,
+  hasTileTag,
+  Room,
+} from "./room";
 import { scenes } from "./scenes";
 import { createBitmapText } from "./text";
 
-const HUD_STRIP_HEIGHT = 12;
+const HUD_STRIP_HEIGHT = 16;
 
 const app = new Application();
 await app.init({
@@ -102,11 +111,20 @@ const hudStripBackground = new Sprite({ texture: Texture.WHITE, tint: BLACK });
 const roomNameText = createBitmapText("");
 roomNameText.anchor.set(0, 0.5);
 roomNameText.position.set(4, HUD_STRIP_HEIGHT / 2);
+const roomNameMimicTargetSprite = new Sprite({
+  anchor: { x: 0, y: 0.5 },
+  y: HUD_STRIP_HEIGHT / 2,
+});
 const roomNameIcon = new Sprite({
   anchor: { x: 0, y: 0.5 },
   y: HUD_STRIP_HEIGHT / 2,
 });
-hudStrip.addChild(hudStripBackground, roomNameText, roomNameIcon);
+hudStrip.addChild(
+  hudStripBackground,
+  roomNameText,
+  roomNameMimicTargetSprite,
+  roomNameIcon,
+);
 screen.addChild(hudStrip);
 
 function fit() {
@@ -238,6 +256,8 @@ BitmapFont.install({
 
 const TICK = 1 / FPS;
 let elapsed = 0;
+let shownRoomNameIconName: string | undefined;
+let roomNameIconStartMs = 0;
 
 app.ticker.add((t) => {
   debugOverlay.clear();
@@ -249,15 +269,50 @@ app.ticker.add((t) => {
   player.render(room);
   room.render();
 
-  const roomNameIconName =
+  const roomNameIndicator =
     !player.won && player.isMimicking()
-      ? getMimicProperties(player.getMimicTarget()!).evaluate(room, player)
-          .roomNameIcon
+      ? getMimicProperties(player.getMimicTarget()!).evaluate(
+          room,
+          player,
+          player.mimicTier,
+        ).indicator
       : undefined;
+  const roomNameIconName =
+    roomNameIndicator && "room" in roomNameIndicator
+      ? roomNameIndicator.room
+      : undefined;
+  if (roomNameIconName !== shownRoomNameIconName) {
+    shownRoomNameIconName = roomNameIconName;
+    roomNameIconStartMs = performance.now();
+  }
   roomNameIcon.visible = !!roomNameIconName;
+  roomNameMimicTargetSprite.visible = roomNameIconName === "cons-effect";
   if (roomNameIconName) {
-    roomNameIcon.texture = ICONS_SHEET.textures[`${roomNameIconName}-0`];
-    roomNameIcon.x = roomNameText.x + roomNameText.width;
+    const frames = getTagFrames(
+      MIMIC_OVERLAY_SHEET,
+      roomNameIconName,
+      "overlay",
+    );
+    roomNameIcon.texture =
+      roomNameIconName === "t1-effect"
+        ? (
+            findFrameAt(frames, performance.now() - roomNameIconStartMs) ??
+            frames.at(-1)!
+          ).texture
+        : findLoopedFrameAt(frames, performance.now()).frame.texture;
+
+    const roomNameTextRight = roomNameText.x + roomNameText.width;
+    if (roomNameIconName === "cons-effect") {
+      roomNameIcon.anchor.set(0, 0.5);
+      roomNameIcon.position.set(roomNameTextRight, HUD_STRIP_HEIGHT / 2);
+      roomNameMimicTargetSprite.texture = getTileTexture(
+        findTileIdWithFacing(player.getMimicTarget()!, Facing.South),
+      );
+      roomNameMimicTargetSprite.x = roomNameTextRight;
+    } else {
+      roomNameIcon.anchor.set(1, 0.5);
+      roomNameIcon.position.set(roomNameTextRight, HUD_STRIP_HEIGHT / 2);
+    }
   }
 
   renderTransitionSurface();

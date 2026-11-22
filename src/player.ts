@@ -70,6 +70,7 @@ export class Player extends Walker {
     undefined,
   );
   private mimicTarget: number | undefined;
+  mimicTier = 0;
   private mimicHoldFrames: number | undefined;
   private cooldown = 0;
   private faceAngle = Math.PI / 2;
@@ -122,7 +123,15 @@ export class Player extends Walker {
     super.update(room);
     this.isWalking = false;
 
-    const tier = this.mimicTarget == null ? 0 : calcMimicTier(room, this);
+    this.mimicTier =
+      this.mimicTarget == null
+        ? 0
+        : getMimicProperties(this.mimicTarget).evaluate(
+            room,
+            this,
+            this.mimicTier,
+          ).tier;
+    const tier = this.mimicTarget == null ? 0 : calcMimicTier(this);
     const tierDetectionTileRadius = [24, 5.25, 2.25, 0.75][tier];
     if (tierDetectionTileRadius < this.detectionTileRadius) {
       this.detectionTileRadius = tierDetectionTileRadius;
@@ -275,7 +284,7 @@ export class Player extends Walker {
           ).frame.texture
         : getTileTexture(tileId),
       isFlipped: isMimicFlipped,
-      tier: calcMimicTier(room, this),
+      tier: calcMimicTier(this),
     });
   }
 
