@@ -6,8 +6,8 @@ type Direction =
   "frontStraight" | "front" | "side" | "sideStraight" | "back" | "backStraight";
 
 export function arePathsBlocked(room: Room, x: number, y: number) {
-  const ringWalls = getRingTileCenters(room, x, y).map((tileCenter) =>
-    room.isWall(tileCenter.x, tileCenter.y),
+  const ringWalls = getRingPositions(room, x, y).map((pos) =>
+    room.isWall(pos.x, pos.y),
   );
 
   const nonWallGroupCount = ringWalls.filter(
@@ -16,30 +16,30 @@ export function arePathsBlocked(room: Room, x: number, y: number) {
   return nonWallGroupCount >= 2;
 }
 
-export function getTileCenterInFront(room: Room, player: Player) {
-  const playerTileCenter = room.getTileCenter(player.x, player.y);
+export function getPosInFront(room: Room, player: Player) {
+  const playerTilePos = room.getTilePos(player.x, player.y);
   const angle = (player.getMimicFacing() * Math.PI) / 2;
   return {
-    x: playerTileCenter.x + Math.round(Math.cos(angle)) * room.tileSize,
-    y: playerTileCenter.y + Math.round(Math.sin(angle)) * room.tileSize,
+    x: playerTilePos.x + Math.round(Math.cos(angle)) * room.tileSize,
+    y: playerTilePos.y + Math.round(Math.sin(angle)) * room.tileSize,
   };
 }
 
-export function getAdjacentTiles(room: Room, x: number, y: number) {
-  const tileCenter = room.getTileCenter(x, y);
+export function getAdjacentPositions(room: Room, x: number, y: number) {
+  const tilePos = room.getTilePos(x, y);
   return [
     [1, 0],
     [0, 1],
     [-1, 0],
     [0, -1],
   ].map(([tileDx, tileDy]) => ({
-    x: tileCenter.x + tileDx * room.tileSize,
-    y: tileCenter.y + tileDy * room.tileSize,
+    x: tilePos.x + tileDx * room.tileSize,
+    y: tilePos.y + tileDy * room.tileSize,
   }));
 }
 
-export function getRingTileCenters(room: Room, x: number, y: number) {
-  const tileCenter = room.getTileCenter(x, y);
+export function getRingPositions(room: Room, x: number, y: number) {
+  const tilePos = room.getTilePos(x, y);
   return [
     [0, -1],
     [1, -1],
@@ -50,47 +50,47 @@ export function getRingTileCenters(room: Room, x: number, y: number) {
     [-1, 0],
     [-1, -1],
   ].map(([tileDx, tileDy]) => ({
-    x: tileCenter.x + tileDx * room.tileSize,
-    y: tileCenter.y + tileDy * room.tileSize,
+    x: tilePos.x + tileDx * room.tileSize,
+    y: tilePos.y + tileDy * room.tileSize,
   }));
 }
 
-export function getTileCentersInTileRadius(
+export function getPositionsInTileRadius(
   room: Room,
   x: number,
   y: number,
   tileRadius: number,
 ) {
-  const tileCenter = room.getTileCenter(x, y);
+  const tilePos = room.getTilePos(x, y);
   const radius = tileRadius * room.tileSize;
   return room
-    .getTileCentersInRect(
-      tileCenter.x - radius,
-      tileCenter.y - radius,
+    .getTilePositionsInRect(
+      tilePos.x - radius,
+      tilePos.y - radius,
       radius * 2,
       radius * 2,
     )
     .filter(
-      (otherTileCenter) =>
+      (pos) =>
         Math.hypot(
-          otherTileCenter.x - tileCenter.x,
-          otherTileCenter.y - tileCenter.y,
+          pos.x - tilePos.x,
+          pos.y - tilePos.y,
         ) <= radius,
     );
 }
 
 export function isTileFacing(
   room: Room,
-  tileCenter: { x: number; y: number },
+  tilePos: { x: number; y: number },
   x: number,
   y: number,
 ) {
   return isInDirection(
     room,
     "frontStraight",
-    room.getFacingAt(tileCenter.x, tileCenter.y),
-    x - tileCenter.x,
-    y - tileCenter.y,
+    room.getFacingAt(tilePos.x, tilePos.y),
+    x - tilePos.x,
+    y - tilePos.y,
   );
 }
 

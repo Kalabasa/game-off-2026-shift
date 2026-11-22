@@ -55,7 +55,7 @@ export abstract class Walker {
 
   private resolveWallCollisions(room: Room) {
     const s = room.tileSize;
-    const tileCenters = room.getTileCentersInRect(
+    const tilePositions = room.getTilePositionsInRect(
       this.x - this.radius,
       this.y - this.radius,
       this.radius * 2,
@@ -64,11 +64,11 @@ export abstract class Walker {
 
     const penetrations: { normalX: number; normalY: number; overlap: number }[] =
       [];
-    for (const tileCenter of tileCenters) {
-      if (this.canWalk(room, tileCenter.x, tileCenter.y)) continue;
+    for (const tilePos of tilePositions) {
+      if (this.canWalk(room, tilePos.x, tilePos.y)) continue;
 
-      const awayX = this.x - tileCenter.x;
-      const awayY = this.y - tileCenter.y;
+      const awayX = this.x - tilePos.x;
+      const awayY = this.y - tilePos.y;
       const overlaps = [
         { x: 1, y: 0 },
         { x: 0, y: 1 },

@@ -55,14 +55,14 @@ export class Forklift extends Enemy {
     this.time++;
 
     if (this.operator) {
-      const operatorTileCenter = room.getTileCenter(
+      const operatorTilePos = room.getTilePos(
         this.operator.x,
         this.operator.y,
       );
-      const tileCenter = room.getTileCenter(this.x, this.y);
+      const tilePos = room.getTilePos(this.x, this.y);
       const isOperatorNear =
-        Math.abs(operatorTileCenter.x - tileCenter.x) <= room.tileSize &&
-        Math.abs(operatorTileCenter.y - tileCenter.y) <= room.tileSize;
+        Math.abs(operatorTilePos.x - tilePos.x) <= room.tileSize &&
+        Math.abs(operatorTilePos.y - tilePos.y) <= room.tileSize;
       if (this.operator.getAlertState() === AlertState.Idle && isOperatorNear) {
         this.pause--;
       } else {
@@ -81,20 +81,20 @@ export class Forklift extends Enemy {
         .getGuards()
         .some((guard) => guard.getAlertState() === AlertState.Alert)
     ) {
-      const operatorTileCenter = [
+      const operatorTilePos = [
         getClockwiseFacing(this.facing),
         getCounterclockwiseFacing(this.facing),
       ]
         .map((sideFacing) =>
-          room.getTileCenterInFront(this.x, this.y, sideFacing),
+          room.getTilePosInFront(this.x, this.y, sideFacing),
         )
-        .find((tileCenter) => room.isWalkable(tileCenter.x, tileCenter.y));
-      if (operatorTileCenter) {
+        .find((pos) => room.isWalkable(pos.x, pos.y));
+      if (operatorTilePos) {
         this.operator = new Guard(
-          operatorTileCenter.x,
-          operatorTileCenter.y,
+          operatorTilePos.x,
+          operatorTilePos.y,
           [],
-          [operatorTileCenter],
+          [operatorTilePos],
         );
         room.addGuard(this.operator);
         this.los = [];
@@ -113,26 +113,26 @@ export class Forklift extends Enemy {
     }
 
     if (!this.isCarrying) {
-      const tileCenterInFront = room.getTileCenterInFront(
+      const posInFront = room.getTilePosInFront(
         this.x,
         this.y,
         this.facing,
       );
       const isCrateMimicInFront = isCrateMimicAt(
         room,
-        tileCenterInFront.x,
-        tileCenterInFront.y,
+        posInFront.x,
+        posInFront.y,
       );
       const isCrateInFront = room.hasTag(
-        tileCenterInFront.x,
-        tileCenterInFront.y,
+        posInFront.x,
+        posInFront.y,
         TileTagName.Crate,
       );
       if (isCrateMimicInFront || isCrateInFront) {
         if (isCrateMimicInFront) {
           room.player.won = true;
         } else if (room.countTilesWithTag(TileTagName.Crate) > 2) {
-          room.removeTile(tileCenterInFront.x, tileCenterInFront.y);
+          room.removeTile(posInFront.x, posInFront.y);
         }
         this.isCarrying = true;
         this.path = [];
@@ -211,10 +211,10 @@ function isCrateMimicAt(room: Room, x: number, y: number) {
   const mimicTarget = player.getMimicTarget();
   if (player.won || mimicTarget == null) return false;
 
-  const playerTileCenter = room.getTileCenter(player.x, player.y);
+  const playerTilePos = room.getTilePos(player.x, player.y);
   return (
     hasTileTag(mimicTarget, TileTagName.Crate) &&
-    playerTileCenter.x === x &&
-    playerTileCenter.y === y
+    playerTilePos.x === x &&
+    playerTilePos.y === y
   );
 }

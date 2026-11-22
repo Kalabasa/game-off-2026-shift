@@ -1,10 +1,10 @@
 import { TileTagName } from "./constants";
 import {
   arePathsBlocked,
-  getAdjacentTiles,
-  getRingTileCenters,
-  getTileCenterInFront,
-  getTileCentersInTileRadius,
+  getAdjacentPositions,
+  getRingPositions,
+  getPosInFront,
+  getPositionsInTileRadius,
   isInDirection,
   isTileFacing,
 } from "./mimic_rules";
@@ -118,36 +118,36 @@ function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
     return { tier: 1, playerIndicator: 1, worldIndicator: blockingIndicator };
   }
 
-  const tileInFrontCenter = getTileCenterInFront(room, player);
+  const posInFront = getPosInFront(room, player);
   const isDeskInFront = room.hasTag(
-    tileInFrontCenter.x,
-    tileInFrontCenter.y,
+    posInFront.x,
+    posInFront.y,
     TileTagName.Desk,
   );
-  if (isDeskInFront && isTileFacing(room, tileInFrontCenter, x, y)) {
-    return createTierEvaluation(3, tileInFrontCenter);
+  if (isDeskInFront && isTileFacing(room, posInFront, x, y)) {
+    return createTierEvaluation(3, posInFront);
   }
   if (isDeskInFront) {
-    return createTierEvaluation(2, tileInFrontCenter);
+    return createTierEvaluation(2, posInFront);
   }
 
-  const adjacentDeskCenters = getAdjacentTiles(room, x, y).filter((p) =>
+  const adjacentDeskPositions = getAdjacentPositions(room, x, y).filter((p) =>
     room.hasTag(p.x, p.y, TileTagName.Desk),
   );
   if (
-    adjacentDeskCenters.length > 0 &&
-    room.isTransparent(tileInFrontCenter.x, tileInFrontCenter.y)
+    adjacentDeskPositions.length > 0 &&
+    room.isTransparent(posInFront.x, posInFront.y)
   ) {
-    return createTierEvaluation(2, adjacentDeskCenters[0]);
+    return createTierEvaluation(2, adjacentDeskPositions[0]);
   }
 
-  if (!room.isTransparent(tileInFrontCenter.x, tileInFrontCenter.y)) {
+  if (!room.isTransparent(posInFront.x, posInFront.y)) {
     return {
       tier: 1,
       playerIndicator: 1,
       worldIndicator: {
-        x: tileInFrontCenter.x,
-        y: tileInFrontCenter.y,
+        x: posInFront.x,
+        y: posInFront.y,
         icon: "cons-effect",
       },
     };
@@ -175,21 +175,21 @@ function evaluateTableChairMimic(
     return { tier: 1, playerIndicator: 1, worldIndicator: blockingIndicator };
   }
 
-  const tileInFrontCenter = getTileCenterInFront(room, player);
+  const posInFront = getPosInFront(room, player);
   if (
-    room.hasTag(tileInFrontCenter.x, tileInFrontCenter.y, TileTagName.Table)
+    room.hasTag(posInFront.x, posInFront.y, TileTagName.Table)
   ) {
-    return createTierEvaluation(3, tileInFrontCenter);
+    return createTierEvaluation(3, posInFront);
   }
 
-  const adjacentTableCenters = getAdjacentTiles(room, x, y).filter(
-    (tileCenter) => room.hasTag(tileCenter.x, tileCenter.y, TileTagName.Table),
+  const adjacentTablePositions = getAdjacentPositions(room, x, y).filter(
+    (pos) => room.hasTag(pos.x, pos.y, TileTagName.Table),
   );
   if (
-    adjacentTableCenters.length > 0 &&
-    room.isTransparent(tileInFrontCenter.x, tileInFrontCenter.y)
+    adjacentTablePositions.length > 0 &&
+    room.isTransparent(posInFront.x, posInFront.y)
   ) {
-    return createTierEvaluation(2, adjacentTableCenters[0]);
+    return createTierEvaluation(2, adjacentTablePositions[0]);
   }
 
   return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
@@ -217,19 +217,19 @@ function evaluateTableMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
-  const adjacentChairCenters = getAdjacentTiles(room, x, y).filter(
-    (tileCenter) =>
-      room.hasTag(tileCenter.x, tileCenter.y, TileTagName.DiningChair) ||
-      room.hasTag(tileCenter.x, tileCenter.y, TileTagName.Foldable),
+  const adjacentChairPositions = getAdjacentPositions(room, x, y).filter(
+    (pos) =>
+      room.hasTag(pos.x, pos.y, TileTagName.DiningChair) ||
+      room.hasTag(pos.x, pos.y, TileTagName.Foldable),
   );
-  const facingChairCenters = adjacentChairCenters.filter((tileCenter) =>
-    isTileFacing(room, tileCenter, x, y),
+  const facingChairPositions = adjacentChairPositions.filter((pos) =>
+    isTileFacing(room, pos, x, y),
   );
-  if (facingChairCenters.length > 0) {
-    return createTierEvaluation(3, facingChairCenters[0]);
+  if (facingChairPositions.length > 0) {
+    return createTierEvaluation(3, facingChairPositions[0]);
   }
-  if (adjacentChairCenters.length > 0) {
-    return createTierEvaluation(2, adjacentChairCenters[0]);
+  if (adjacentChairPositions.length > 0) {
+    return createTierEvaluation(2, adjacentChairPositions[0]);
   }
 
   return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
@@ -250,24 +250,24 @@ function evaluatePlantMimic(room: Room, player: Player): MimicEvaluation {
     return { tier: 1, playerIndicator: 1, worldIndicator: blockingIndicator };
   }
 
-  const adjacentWallCenters = getAdjacentTiles(room, x, y).filter(
-    (tileCenter) => room.isWall(tileCenter.x, tileCenter.y),
+  const adjacentWallPositions = getAdjacentPositions(room, x, y).filter(
+    (pos) => room.isWall(pos.x, pos.y),
   );
-  const ringWallCenters = getRingTileCenters(room, x, y).filter((tileCenter) =>
-    room.isWall(tileCenter.x, tileCenter.y),
+  const ringWallPositions = getRingPositions(room, x, y).filter((pos) =>
+    room.isWall(pos.x, pos.y),
   );
-  const playerTileCenter = room.getTileCenter(x, y);
-  const cornerWallCenter = ringWallCenters.find(
-    (tileCenter) =>
-      room.isWall(tileCenter.x, playerTileCenter.y) &&
-      room.isWall(playerTileCenter.x, tileCenter.y),
+  const playerTilePos = room.getTilePos(x, y);
+  const cornerWallPos = ringWallPositions.find(
+    (pos) =>
+      room.isWall(pos.x, playerTilePos.y) &&
+      room.isWall(playerTilePos.x, pos.y),
   );
-  const wallCenter = cornerWallCenter ?? adjacentWallCenters[0];
-  if (adjacentWallCenters.length > 0 && ringWallCenters.length >= 4) {
-    return createTierEvaluation(3, wallCenter);
+  const wallPos = cornerWallPos ?? adjacentWallPositions[0];
+  if (adjacentWallPositions.length > 0 && ringWallPositions.length >= 4) {
+    return createTierEvaluation(3, wallPos);
   }
-  if (adjacentWallCenters.length > 0) {
-    return createTierEvaluation(2, wallCenter);
+  if (adjacentWallPositions.length > 0) {
+    return createTierEvaluation(2, wallPos);
   }
 
   return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
@@ -288,20 +288,20 @@ function evaluateCrateMimic(room: Room, player: Player): MimicEvaluation {
     return { tier: 1, playerIndicator: 1, worldIndicator: blockingIndicator };
   }
 
-  const nearbyCrateCenters = getTileCentersInTileRadius(
+  const nearbyCratePositions = getPositionsInTileRadius(
     room,
     x,
     y,
     2.25,
-  ).filter((tileCenter) =>
-    room.hasTag(tileCenter.x, tileCenter.y, TileTagName.Crate),
+  ).filter((pos) =>
+    room.hasTag(pos.x, pos.y, TileTagName.Crate),
   );
-  const nearestCrateCenter = findNearestTileCenter(nearbyCrateCenters, x, y);
-  if (nearbyCrateCenters.length >= 2) {
-    return createTierEvaluation(3, nearestCrateCenter);
+  const nearestCratePos = findNearestPos(nearbyCratePositions, x, y);
+  if (nearbyCratePositions.length >= 2) {
+    return createTierEvaluation(3, nearestCratePos);
   }
-  if (nearbyCrateCenters.length > 0) {
-    return createTierEvaluation(2, nearestCrateCenter);
+  if (nearbyCratePositions.length > 0) {
+    return createTierEvaluation(2, nearestCratePos);
   }
 
   return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
@@ -322,25 +322,25 @@ function evaluateLauncherMimic(room: Room, player: Player): MimicEvaluation {
     return { tier: 1, playerIndicator: 1, worldIndicator: blockingIndicator };
   }
 
-  const tileInFrontCenter = getTileCenterInFront(room, player);
+  const posInFront = getPosInFront(room, player);
   if (
-    room.hasTag(tileInFrontCenter.x, tileInFrontCenter.y, TileTagName.LongTable)
+    room.hasTag(posInFront.x, posInFront.y, TileTagName.LongTable)
   ) {
-    return createTierEvaluation(3, tileInFrontCenter);
+    return createTierEvaluation(3, posInFront);
   }
 
-  const nearbyLongTableCenters = getTileCentersInTileRadius(
+  const nearbyLongTablePositions = getPositionsInTileRadius(
     room,
     x,
     y,
     2,
-  ).filter((tileCenter) =>
-    room.hasTag(tileCenter.x, tileCenter.y, TileTagName.LongTable),
+  ).filter((pos) =>
+    room.hasTag(pos.x, pos.y, TileTagName.LongTable),
   );
-  if (nearbyLongTableCenters.length > 0) {
+  if (nearbyLongTablePositions.length > 0) {
     return createTierEvaluation(
       2,
-      findNearestTileCenter(nearbyLongTableCenters, x, y),
+      findNearestPos(nearbyLongTablePositions, x, y),
     );
   }
 
@@ -363,40 +363,40 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
   }
 
   const facing = player.getMimicFacing();
-  const facingTVCenters = getTileCentersInTileRadius(room, x, y, 5).filter(
-    (tileCenter) =>
-      room.hasTag(tileCenter.x, tileCenter.y, TileTagName.TV) &&
+  const facingTVPositions = getPositionsInTileRadius(room, x, y, 5).filter(
+    (pos) =>
+      room.hasTag(pos.x, pos.y, TileTagName.TV) &&
       isInDirection(
         room,
         "front",
         facing,
-        tileCenter.x - x,
-        tileCenter.y - y,
+        pos.x - x,
+        pos.y - y,
       ) &&
       isInDirection(
         room,
         "front",
-        room.getFacingAt(tileCenter.x, tileCenter.y),
-        x - tileCenter.x,
-        y - tileCenter.y,
+        room.getFacingAt(pos.x, pos.y),
+        x - pos.x,
+        y - pos.y,
       ),
   );
-  const sideChairCenters = getAdjacentTiles(room, x, y).filter(
-    (tileCenter) =>
-      room.hasTag(tileCenter.x, tileCenter.y, TileTagName.LoungeChair) &&
+  const sideChairPositions = getAdjacentPositions(room, x, y).filter(
+    (pos) =>
+      room.hasTag(pos.x, pos.y, TileTagName.LoungeChair) &&
       isInDirection(
         room,
         "sideStraight",
         facing,
-        tileCenter.x - x,
-        tileCenter.y - y,
+        pos.x - x,
+        pos.y - y,
       ),
   );
-  const tileInFrontCenter = getTileCenterInFront(room, player);
+  const posInFront = getPosInFront(room, player);
   if (
-    facingTVCenters.length === 0 ||
-    sideChairCenters.length === 0 ||
-    !room.isTransparent(tileInFrontCenter.x, tileInFrontCenter.y)
+    facingTVPositions.length === 0 ||
+    sideChairPositions.length === 0 ||
+    !room.isTransparent(posInFront.x, posInFront.y)
   ) {
     return {
       tier: 1,
@@ -405,11 +405,11 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
-  if (!room.isWalkable(tileInFrontCenter.x, tileInFrontCenter.y)) {
-    return createTierEvaluation(2, facingTVCenters[0]);
+  if (!room.isWalkable(posInFront.x, posInFront.y)) {
+    return createTierEvaluation(2, facingTVPositions[0]);
   }
 
-  return createTierEvaluation(3, tileInFrontCenter);
+  return createTierEvaluation(3, posInFront);
 }
 
 function evaluateStatueMimic(room: Room, player: Player): MimicEvaluation {
@@ -418,7 +418,7 @@ function evaluateStatueMimic(room: Room, player: Player): MimicEvaluation {
     return { tier: 0, playerIndicator: 0 };
   }
 
-  return createTierEvaluation(3, room.getTileCenter(x, y));
+  return createTierEvaluation(3, room.getTilePos(x, y));
 }
 
 function findBlockingIndicator(
@@ -426,18 +426,18 @@ function findBlockingIndicator(
   player: Player,
 ): MimicIndicator | undefined {
   const { x, y } = player;
-  const blockingChairCenter = getAdjacentTiles(room, x, y).find(
-    (tileCenter) =>
+  const blockingChairPos = getAdjacentPositions(room, x, y).find(
+    (pos) =>
       [
         TileTagName.DeskChair,
         TileTagName.DiningChair,
         TileTagName.Foldable,
         TileTagName.LoungeChair,
-      ].some((tagName) => room.hasTag(tileCenter.x, tileCenter.y, tagName)) &&
-      isTileFacing(room, tileCenter, x, y),
+      ].some((tagName) => room.hasTag(pos.x, pos.y, tagName)) &&
+      isTileFacing(room, pos, x, y),
   );
-  if (blockingChairCenter) {
-    return { ...blockingChairCenter, icon: "cons-effect" };
+  if (blockingChairPos) {
+    return { ...blockingChairPos, icon: "cons-effect" };
   }
   return arePathsBlocked(room, x, y)
     ? { x, y, icon: "cons-effect" }
@@ -446,24 +446,24 @@ function findBlockingIndicator(
 
 function createTierEvaluation(
   tier: 2 | 3,
-  tileCenter: { x: number; y: number },
+  pos: { x: number; y: number },
 ): MimicEvaluation {
   return {
     tier,
     playerIndicator: tier,
     worldIndicator: {
-      ...tileCenter,
+      ...pos,
       icon: tier === 3 ? "t3-effect" : "t2-effect",
     },
   };
 }
 
-function findNearestTileCenter(
-  tileCenters: { x: number; y: number }[],
+function findNearestPos(
+  positions: { x: number; y: number }[],
   x: number,
   y: number,
 ) {
-  return tileCenters.sort(
+  return positions.sort(
     (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y),
   )[0];
 }

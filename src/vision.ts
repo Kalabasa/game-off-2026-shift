@@ -38,30 +38,30 @@ export class Vision {
 
     for (let ty = 0; ty < pxHei / tileSize; ty++) {
       for (let tx = 0; tx < pxWid / tileSize; tx++) {
-        const tileCenter = { x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize };
-        if (!isWallAt(tileCenter.x, tileCenter.y)) continue;
+        const tilePos = { x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize };
+        if (!isWallAt(tilePos.x, tilePos.y)) continue;
 
         for (const normal of [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]) {
           const isFace = !isWallAt(
-            tileCenter.x + normal.x * tileSize,
-            tileCenter.y + normal.y * tileSize,
+            tilePos.x + normal.x * tileSize,
+            tilePos.y + normal.y * tileSize,
           );
           if (!isFace) continue;
 
           const faceDistance = tileSize / 2 - getWallDepth(normal);
           const faceCenter = {
-            x: tileCenter.x + normal.x * faceDistance,
-            y: tileCenter.y + normal.y * faceDistance,
+            x: tilePos.x + normal.x * faceDistance,
+            y: tilePos.y + normal.y * faceDistance,
           };
           const [start, end] = [-1, 1].map((sign) => {
             const side = { x: -normal.y * sign, y: normal.x * sign };
             const isSideWall = isWallAt(
-              tileCenter.x + side.x * tileSize,
-              tileCenter.y + side.y * tileSize,
+              tilePos.x + side.x * tileSize,
+              tilePos.y + side.y * tileSize,
             );
             const isDiagonalWall = isWallAt(
-              tileCenter.x + (side.x + normal.x) * tileSize,
-              tileCenter.y + (side.y + normal.y) * tileSize,
+              tilePos.x + (side.x + normal.x) * tileSize,
+              tilePos.y + (side.y + normal.y) * tileSize,
             );
             const isOuterCorner = !isSideWall;
             const isInnerCorner = isSideWall && isDiagonalWall;
@@ -493,12 +493,12 @@ function castRay(
   let distance = 0;
   let isInsideHighlightable = false;
   while (distance < Math.min(maxDistance, wallDistance)) {
-    const cellCenter = { x: (cx + 0.5) * cellSize, y: (cy + 0.5) * cellSize };
-    if (!room.isWall(cellCenter.x, cellCenter.y)) {
+    const cellPos = { x: (cx + 0.5) * cellSize, y: (cy + 0.5) * cellSize };
+    if (!room.isWall(cellPos.x, cellPos.y)) {
       const isOpaque = isOpaqueCell(room, cx, cy);
       const isHighlightable = room.hasTag(
-        cellCenter.x,
-        cellCenter.y,
+        cellPos.x,
+        cellPos.y,
         TileTagName.Highlightable,
       );
       if (isOpaque && !isHighlightable) break;

@@ -50,7 +50,7 @@ export class PotentialField {
     this.cellSize = room.tileSize / FIELD_SCALE;
     this.cells = Array.from({ length: room.level.pxHei / this.cellSize }, (_, cy) =>
       Array.from({ length: room.level.pxWid / this.cellSize }, (_, cx) => {
-        const { x, y } = this.getCellCenter(cx, cy);
+        const { x, y } = this.getCellPos(cx, cy);
         return {
           walkable: room.isWalkable(x, y),
           isStair:
@@ -112,7 +112,7 @@ export class PotentialField {
   forEachProbability(callback: (p: number, x: number, y: number) => void) {
     this.forEachCell((cell, cx, cy) => {
       if (!cell.value) return;
-      const c = this.getCellCenter(cx, cy);
+      const c = this.getCellPos(cx, cy);
       callback(cell.value, c.x, c.y);
     });
   }
@@ -195,7 +195,7 @@ export class PotentialField {
       cell.error = 0;
       if (remaining <= 0) return;
       const wait = error / remaining;
-      const center = this.getCellCenter(cx, cy);
+      const center = this.getCellPos(cx, cy);
       const moves = MOVES.filter(([cellDx, cellDy]) => this.canMove(cx, cy, cellDx, cellDy)).map(
         ([cellDx, cellDy, cellDist]) => ({
           cellDx,
@@ -250,7 +250,7 @@ export class PotentialField {
     return this.cells[Math.floor(y / this.cellSize)]?.[Math.floor(x / this.cellSize)];
   }
 
-  private getCellCenter(cx: number, cy: number) {
+  private getCellPos(cx: number, cy: number) {
     return { x: (cx + 0.5) * this.cellSize, y: (cy + 0.5) * this.cellSize };
   }
 

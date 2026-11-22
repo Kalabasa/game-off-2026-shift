@@ -47,7 +47,7 @@ export class Ghosts {
         .filter(({ alertState }) => alertState === AlertState.Alert)
         .map(({ anchor }) => ({
           texture: GHOST_ALERT_ICON,
-          ...room.getTileCenter(anchor.x, anchor.y),
+          ...room.getTilePos(anchor.x, anchor.y),
           angle: 0,
           steps: 0,
         })),
@@ -55,7 +55,7 @@ export class Ghosts {
         .filter(({ alertState }) => alertState === AlertState.Sus)
         .map(({ anchor }) => ({
           texture: GHOST_SUS_ICON,
-          ...room.getTileCenter(anchor.x, anchor.y),
+          ...room.getTilePos(anchor.x, anchor.y),
           angle: 0,
           steps: 0,
         })),
@@ -71,14 +71,14 @@ export class Ghosts {
     this.view.clear();
     const seconds = performance.now() / 1000;
     const occupiedTiles = new Set<string>();
-    const playerTileCenter = room.getTileCenter(room.player.x, room.player.y);
+    const playerTilePos = room.getTilePos(room.player.x, room.player.y);
     for (const { texture, x, y, angle, steps } of icons) {
-      const tileCenter = room.getTileCenter(x, y);
-      const tileKey = `${tileCenter.x},${tileCenter.y}`;
+      const tilePos = room.getTilePos(x, y);
+      const tileKey = `${tilePos.x},${tilePos.y}`;
       if (
         occupiedTiles.has(tileKey) ||
-        (tileCenter.x === playerTileCenter.x &&
-          tileCenter.y === playerTileCenter.y) ||
+        (tilePos.x === playerTilePos.x &&
+          tilePos.y === playerTilePos.y) ||
         room.field.getMaxProbabilityInTile(x, y) <= MIN_TARGET_P / 2
       ) {
         continue;
@@ -130,12 +130,12 @@ function findPathsToEscapePoints(
   return room.pathfinder
     .findPathsWithinSteps(x, y, maxSteps)
     .filter(({ path, isAtEdge, hasUnreachedNeighbor }) => {
-      const tileCenter = path[path.length - 1];
+      const tilePos = path[path.length - 1];
       const s = room.tileSize;
-      const isWallNorth = room.isWall(tileCenter.x, tileCenter.y - s);
-      const isWallSouth = room.isWall(tileCenter.x, tileCenter.y + s);
-      const isWallWest = room.isWall(tileCenter.x - s, tileCenter.y);
-      const isWallEast = room.isWall(tileCenter.x + s, tileCenter.y);
+      const isWallNorth = room.isWall(tilePos.x, tilePos.y - s);
+      const isWallSouth = room.isWall(tilePos.x, tilePos.y + s);
+      const isWallWest = room.isWall(tilePos.x - s, tilePos.y);
+      const isWallEast = room.isWall(tilePos.x + s, tilePos.y);
       const isCorner =
         (isWallNorth || isWallSouth) && (isWallWest || isWallEast);
 

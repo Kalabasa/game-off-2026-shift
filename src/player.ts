@@ -88,12 +88,12 @@ export class Player extends Walker {
     | {
         startX: number;
         startY: number;
-        tileCenter: { x: number; y: number };
+        tilePos: { x: number; y: number };
         frames: number;
       }
     | undefined;
   private eatableTile:
-    { tileCenter: { x: number; y: number }; frames: number } | undefined;
+    { tilePos: { x: number; y: number }; frames: number } | undefined;
   private readonly eatenMimicTargets = new Set<number>();
 
   update(room: Room) {
@@ -107,7 +107,7 @@ export class Player extends Walker {
     };
 
     const isOverlappingTunnel = room
-      .getTileCentersInRect(
+      .getTilePositionsInRect(
         this.x - this.radius,
         this.y - this.radius,
         this.radius * 2,
@@ -158,17 +158,17 @@ export class Player extends Walker {
       this.startEating(room);
     }
 
-    const eatableTileCenter =
+    const eatableTilePos =
       this.eating || this.isMimicking()
         ? undefined
-        : this.findEatableTileCenter(room);
+        : this.findEatableTilePos(room);
     const isSameEatableTile =
-      eatableTileCenter &&
+      eatableTilePos &&
       this.eatableTile &&
-      eatableTileCenter.x === this.eatableTile.tileCenter.x &&
-      eatableTileCenter.y === this.eatableTile.tileCenter.y;
-    this.eatableTile = eatableTileCenter && {
-      tileCenter: eatableTileCenter,
+      eatableTilePos.x === this.eatableTile.tilePos.x &&
+      eatableTilePos.y === this.eatableTile.tilePos.y;
+    this.eatableTile = eatableTilePos && {
+      tilePos: eatableTilePos,
       frames: isSameEatableTile ? this.eatableTile!.frames + 1 : 0,
     };
 
@@ -302,8 +302,8 @@ export class Player extends Walker {
     if (!this.eatableTile) return false;
     const memory = this.mimicMemory.filter((t) => t != null).length;
     if (this.eatableTile.frames < FPS * memory) return false;
-    const { tileCenter } = this.eatableTile;
-    return !this.isInMemory(room.getTileIdAt(tileCenter.x, tileCenter.y));
+    const { tilePos } = this.eatableTile;
+    return !this.isInMemory(room.getTileIdAt(tilePos.x, tilePos.y));
   }
 
   getEatenMimicTargets(): ReadonlySet<number> {
@@ -374,33 +374,33 @@ export class Player extends Walker {
   }
 
   private startEating(room: Room) {
-    const tileCenter = this.findEatableTileCenter(room);
-    if (!tileCenter) return;
-    this.eating = { startX: this.x, startY: this.y, tileCenter, frames: 0 };
+    const tilePos = this.findEatableTilePos(room);
+    if (!tilePos) return;
+    this.eating = { startX: this.x, startY: this.y, tilePos, frames: 0 };
   }
 
-  private findEatableTileCenter(room: Room) {
-    let tileCenter = room.getTileCenter(this.x, this.y);
-    if (!room.isMimicTarget(tileCenter.x, tileCenter.y)) {
-      tileCenter = room.getTileCenterInFront(
+  private findEatableTilePos(room: Room) {
+    let tilePos = room.getTilePos(this.x, this.y);
+    if (!room.isMimicTarget(tilePos.x, tilePos.y)) {
+      tilePos = room.getTilePosInFront(
         this.x,
         this.y,
         getNearestFacing(this.faceAngle),
       );
     }
-    if (!room.isMimicTarget(tileCenter.x, tileCenter.y)) return;
-    return tileCenter;
+    if (!room.isMimicTarget(tilePos.x, tilePos.y)) return;
+    return tilePos;
   }
 
   private updateEating(room: Room) {
-    const { startX, startY, tileCenter } = this.eating!;
+    const { startX, startY, tilePos } = this.eating!;
     const progress = ++this.eating!.frames / EAT_DURATION;
-    this.x = startX + (tileCenter.x - startX) * progress;
-    this.y = startY + (tileCenter.y - startY) * progress;
+    this.x = startX + (tilePos.x - startX) * progress;
+    this.y = startY + (tilePos.y - startY) * progress;
 
     if (progress < 1) return;
     this.eating = undefined;
-    this.eatMimicTarget(room, tileCenter);
+    this.eatMimicTarget(room, tilePos);
   }
 
   private stopEating() {
@@ -409,13 +409,13 @@ export class Player extends Walker {
     this.eating = undefined;
   }
 
-  private eatMimicTarget(room: Room, tileCenter: { x: number; y: number }) {
+  private eatMimicTarget(room: Room, tilePos: { x: number; y: number }) {
     const mimicTarget = findTileIdWithFacing(
-      room.getTileIdAt(tileCenter.x, tileCenter.y),
-      room.getFacingAt(tileCenter.x, tileCenter.y),
+      room.getTileIdAt(tilePos.x, tilePos.y),
+      room.getFacingAt(tilePos.x, tilePos.y),
     );
     this.eatenMimicTargets.add(findTileIdWithFacing(mimicTarget, Facing.East));
-    room.removeTile(tileCenter.x, tileCenter.y);
+    room.removeTile(tilePos.x, tilePos.y);
     if (this.isInMemory(mimicTarget)) return;
 
     const emptySlot = this.mimicMenu.selectEmptySlot(this.mimicMemory);

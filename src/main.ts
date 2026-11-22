@@ -211,7 +211,7 @@ function checkExit() {
   room = new Room(next, player);
   postprocessFilter.setSeed(room.level.uid);
   if (depth !== worldDepth) {
-    const center = room.getTileCenter(player.x, player.y);
+    const center = room.getTilePos(player.x, player.y);
     player.x = center.x;
     player.y = center.y;
   }
@@ -394,9 +394,9 @@ function update() {
 
 function restartRoom() {
   player.alive = true;
-  const tileCenter = room.getTileCenter(entry.x, entry.y);
-  player.x = tileCenter.x;
-  player.y = tileCenter.y;
+  const tilePos = room.getTilePos(entry.x, entry.y);
+  player.x = tilePos.x;
+  player.y = tilePos.y;
   player.setMimicTarget(entry.mimicTarget);
   lastDepthChange = entry.lastDepthChange;
   room.destroyAttachedDarts();

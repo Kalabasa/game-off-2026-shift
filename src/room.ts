@@ -215,15 +215,15 @@ export class Room {
           continue;
         }
         if (e.__identifier === EntityName.Forklift) {
-          const tileCenter = this.getTileCenter(e.px[0], e.px[1]);
+          const tilePos = this.getTilePos(e.px[0], e.px[1]);
           const { cx: tx, cy: ty } = e.fieldInstances.find(
             (f) => f.__identifier === ForkliftFieldName.Dropoff,
           )!.__value as { cx: number; cy: number };
           this.enemies.push(
             new Forklift(
-              tileCenter.x,
-              tileCenter.y,
-              this.getCenterByTile(tx, ty),
+              tilePos.x,
+              tilePos.y,
+              this.getPosByTile(tx, ty),
             ),
           );
           continue;
@@ -235,13 +235,13 @@ export class Room {
           e.fieldInstances.find(
             (f) => f.__identifier === GuardFieldName.Patrol,
           )!.__value as { cx: number; cy: number }[]
-        ).map(({ cx: tx, cy: ty }) => this.getCenterByTile(tx, ty));
+        ).map(({ cx: tx, cy: ty }) => this.getPosByTile(tx, ty));
 
         let facing = (
           e.fieldInstances.find(
             (f) => f.__identifier === GuardFieldName.Facing,
           )!.__value as { cx: number; cy: number }[]
-        ).map(({ cx: tx, cy: ty }) => this.getCenterByTile(tx, ty));
+        ).map(({ cx: tx, cy: ty }) => this.getPosByTile(tx, ty));
 
         const hasPatrol = patrol.length > 0;
 
@@ -355,13 +355,13 @@ export class Room {
     this.mimicIndicators.update(this);
     this.particles.update();
 
-    const playerTileCenter = this.getTileCenter(this.player.x, this.player.y);
+    const playerTilePos = this.getTilePos(this.player.x, this.player.y);
     for (const tunnelLength of this.tunnelLengths) {
       if (tunnelLength.revealedFrames != null) {
         tunnelLength.revealedFrames++;
       } else if (
         tunnelLength.sprites.some(
-          (sprite) => sprite.x === playerTileCenter.x && sprite.y === playerTileCenter.y,
+          (sprite) => sprite.x === playerTilePos.x && sprite.y === playerTilePos.y,
         )
       ) {
         tunnelLength.revealedFrames = 0;
@@ -498,28 +498,28 @@ export class Room {
     guard.alertIcon.view.destroy();
   }
 
-  getTileCenter(x: number, y: number) {
+  getTilePos(x: number, y: number) {
     const { tx, ty } = this.getTile(x, y);
-    return this.getCenterByTile(tx, ty);
+    return this.getPosByTile(tx, ty);
   }
 
-  getTileCenterInFront(x: number, y: number, facing: Facing) {
+  getTilePosInFront(x: number, y: number, facing: Facing) {
     const angle = (facing * Math.PI) / 2;
-    return this.getTileCenter(
+    return this.getTilePos(
       x + Math.round(Math.cos(angle)) * this.tileSize,
       y + Math.round(Math.sin(angle)) * this.tileSize,
     );
   }
 
-  getTileCentersInRect(left: number, top: number, width: number, height: number) {
+  getTilePositionsInRect(left: number, top: number, width: number, height: number) {
     const s = this.tileSize;
-    const centers: { x: number; y: number }[] = [];
+    const positions: { x: number; y: number }[] = [];
     for (let ty = Math.floor(top / s); ty <= Math.floor((top + height - 1e-6) / s); ty++) {
       for (let tx = Math.floor(left / s); tx <= Math.floor((left + width - 1e-6) / s); tx++) {
-        centers.push(this.getCenterByTile(tx, ty));
+        positions.push(this.getPosByTile(tx, ty));
       }
     }
-    return centers;
+    return positions;
   }
 
   getTileIdAt(x: number, y: number): number {
@@ -567,14 +567,14 @@ export class Room {
 
       this.field.setWalkableAt(x, y, this.isWalkable(x, y));
 
-      const tileCenter = this.getTileCenter(x, y);
+      const tilePos = this.getTilePos(x, y);
       const dist = Math.hypot(dx, dy);
-      this.particles.addShatter(tileCenter.x, tileCenter.y, this.tileSize, dx / dist, dy / dist);
+      this.particles.addShatter(tilePos.x, tilePos.y, this.tileSize, dx / dist, dy / dist);
     }
   }
 
   findFurnitureSprite(x: number, y: number) {
-    const center = this.getTileCenter(x, y);
+    const center = this.getTilePos(x, y);
     return this.furnitureSprites
       .filter((sprite) => sprite.x === center.x && sprite.y === center.y)
       .at(-1);
@@ -659,7 +659,7 @@ export class Room {
     return { tx: Math.floor(x / this.tileSize), ty: Math.floor(y / this.tileSize) };
   }
 
-  getCenterByTile(tx: number, ty: number) {
+  getPosByTile(tx: number, ty: number) {
     return { x: (tx + 0.5) * this.tileSize, y: (ty + 0.5) * this.tileSize };
   }
 

@@ -25,8 +25,8 @@ export class Pathfinder {
     if (from.tx === to.tx && from.ty === to.ty) return [];
 
     const getTileExtraCost = (tx: number, ty: number) => {
-      const tileCenter = this.room.getCenterByTile(tx, ty);
-      return getExtraCost(tileCenter.x, tileCenter.y);
+      const tilePos = this.room.getPosByTile(tx, ty);
+      return getExtraCost(tilePos.x, tilePos.y);
     };
     const { reached, goal } = this.searchPaths(
       from,
@@ -47,7 +47,7 @@ export class Pathfinder {
     if (!goal) return [];
     return this.smoothenPath(this.getPathTo(reached, goal), getTileExtraCost)
       .slice(1)
-      .map(({ tx, ty }) => this.room.getCenterByTile(tx, ty));
+      .map(({ tx, ty }) => this.room.getPosByTile(tx, ty));
   }
 
   findPathsWithinSteps(
@@ -67,14 +67,14 @@ export class Pathfinder {
     const s = this.room.tileSize;
     return [...reached.values()].map((entry) => {
       const { state } = entry;
-      const tileCenter = this.room.getCenterByTile(state.tx, state.ty);
+      const tilePos = this.room.getPosByTile(state.tx, state.ty);
       return {
-        path: this.getPathTo(reached, entry).map(({ tx, ty }) => this.room.getCenterByTile(tx, ty)),
+        path: this.getPathTo(reached, entry).map(({ tx, ty }) => this.room.getPosByTile(tx, ty)),
         isAtEdge:
-          this.room.getTileIndex(tileCenter.x, tileCenter.y - s) == null ||
-          this.room.getTileIndex(tileCenter.x, tileCenter.y + s) == null ||
-          this.room.getTileIndex(tileCenter.x - s, tileCenter.y) == null ||
-          this.room.getTileIndex(tileCenter.x + s, tileCenter.y) == null,
+          this.room.getTileIndex(tilePos.x, tilePos.y - s) == null ||
+          this.room.getTileIndex(tilePos.x, tilePos.y + s) == null ||
+          this.room.getTileIndex(tilePos.x - s, tilePos.y) == null ||
+          this.room.getTileIndex(tilePos.x + s, tilePos.y) == null,
         hasUnreachedNeighbor: getNextMoves(state).some(
           (move) => !reached.has(this.getTileKey(move.state)),
         ),
@@ -97,16 +97,16 @@ export class Pathfinder {
     }
     const room = this.room;
     const { reached, goal } = this.searchPaths<Move>(
-      { ...room.getTileCenter(x, y), facing, corner: null, target: null },
+      { ...room.getTilePos(x, y), facing, corner: null, target: null },
       (move) => `${move.x},${move.y},${move.facing}`,
       (move) => {
-        const forward = room.getTileCenterInFront(move.x, move.y, move.facing);
-        const backward = room.getTileCenterInFront(
+        const forward = room.getTilePosInFront(move.x, move.y, move.facing);
+        const backward = room.getTilePosInFront(
           move.x,
           move.y,
           getOppositeFacing(move.facing),
         );
-        const fork = room.getTileCenterInFront(forward.x, forward.y, move.facing);
+        const fork = room.getTilePosInFront(forward.x, forward.y, move.facing);
         const nextMoves = [
           {
             ...forward,
@@ -129,24 +129,24 @@ export class Pathfinder {
             getCounterclockwiseFacing(move.facing),
           ].flatMap((sideFacing) => {
             const turnFacing = getOppositeFacing(sideFacing);
-            const side = room.getTileCenterInFront(move.x, move.y, sideFacing);
-            const forwardEnd = room.getTileCenterInFront(
+            const side = room.getTilePosInFront(move.x, move.y, sideFacing);
+            const forwardEnd = room.getTilePosInFront(
               forward.x,
               forward.y,
               sideFacing,
             );
-            const forkSwing = room.getTileCenterInFront(fork.x, fork.y, sideFacing);
-            const backwardEnd = room.getTileCenterInFront(
+            const forkSwing = room.getTilePosInFront(fork.x, fork.y, sideFacing);
+            const backwardEnd = room.getTilePosInFront(
               backward.x,
               backward.y,
               sideFacing,
             );
-            const backwardFork = room.getTileCenterInFront(
+            const backwardFork = room.getTilePosInFront(
               backward.x,
               backward.y,
               turnFacing,
             );
-            const backwardForkSwing = room.getTileCenterInFront(
+            const backwardForkSwing = room.getTilePosInFront(
               move.x,
               move.y,
               turnFacing,
@@ -180,9 +180,9 @@ export class Pathfinder {
         return nextMoves
           .filter(({ clearance }) =>
             clearance.every(
-              (tileCenter) =>
-                room.getTileIndex(tileCenter.x, tileCenter.y) != null &&
-                room.isWalkable(tileCenter.x, tileCenter.y),
+              (pos) =>
+                room.getTileIndex(pos.x, pos.y) != null &&
+                room.isWalkable(pos.x, pos.y),
             ),
           )
           .map(({ clearance, cost, ...nextMove }) => ({ state: nextMove, cost }));
@@ -326,10 +326,10 @@ export class Pathfinder {
   }
 
   private isWalkableAt(tx: number, ty: number): boolean {
-    const tileCenter = this.room.getCenterByTile(tx, ty);
+    const tilePos = this.room.getPosByTile(tx, ty);
     return (
-      this.room.getTileIndex(tileCenter.x, tileCenter.y) != null &&
-      this.room.isWalkable(tileCenter.x, tileCenter.y)
+      this.room.getTileIndex(tilePos.x, tilePos.y) != null &&
+      this.room.isWalkable(tilePos.x, tilePos.y)
     );
   }
 

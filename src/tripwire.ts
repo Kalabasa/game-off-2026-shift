@@ -33,7 +33,7 @@ function findDisabledTripwires(room: Room, player: Player) {
   for (const walker of walkers) {
     for (let tileDy = -1; tileDy <= 1; tileDy++) {
       for (let tileDx = -1; tileDx <= 1; tileDx++) {
-        const center = room.getTileCenter(walker.x + tileDx * s, walker.y + tileDy * s);
+        const center = room.getTilePos(walker.x + tileDx * s, walker.y + tileDy * s);
         if (Math.hypot(center.x - walker.x, center.y - walker.y) <= s) {
           queue.push(center);
         }

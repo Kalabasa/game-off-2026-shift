@@ -55,9 +55,9 @@ export abstract class Enemy extends Walker {
   }
 
   protected isInFov(room: Room, x: number, y: number): boolean {
-    const cellCenter = getCellCenterAt(room, x, y);
+    const cellPos = getCellPosAt(room, x, y);
     return this.getFov().some(
-      (c) => c.x === cellCenter.x && c.y === cellCenter.y,
+      (c) => c.x === cellPos.x && c.y === cellPos.y,
     );
   }
 
@@ -76,7 +76,7 @@ export abstract class Enemy extends Walker {
   private renderLineOfSights(room: Room) {
     const s = room.tileSize;
     this.los = [];
-    forEachVisibleCellCenter(room, this.x, this.y, ({ x, y }) => {
+    forEachVisibleCellPos(room, this.x, this.y, ({ x, y }) => {
       const tileDx = (x - this.x) / s;
       const tileDy = (y - this.y) / s;
       const tileDist = Math.hypot(tileDx, tileDy);
@@ -111,7 +111,7 @@ export abstract class Enemy extends Walker {
   }
 }
 
-export function getCellCenterAt(room: Room, x: number, y: number) {
+export function getCellPosAt(room: Room, x: number, y: number) {
   const cellSize = room.field.cellSize;
   return {
     x: (Math.floor(x / cellSize) + 0.5) * cellSize,
@@ -119,11 +119,11 @@ export function getCellCenterAt(room: Room, x: number, y: number) {
   };
 }
 
-export function forEachVisibleCellCenter(
+export function forEachVisibleCellPos(
   room: Room,
   x: number,
   y: number,
-  callback: (cellCenter: { x: number; y: number }) => void,
+  callback: (cellPos: { x: number; y: number }) => void,
 ) {
   const cellSize = room.field.cellSize;
   const isTransparentCell = (cx: number, cy: number) =>

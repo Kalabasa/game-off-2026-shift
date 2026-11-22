@@ -12,8 +12,8 @@ import { Sound } from "@pixi/sound";
 import {
   deltaAngle,
   Enemy,
-  forEachVisibleCellCenter,
-  getCellCenterAt,
+  forEachVisibleCellPos,
+  getCellPosAt,
 } from "./enemy";
 import { Dart } from "./dart";
 import { debugOverlay, isDebugMode } from "./debug";
@@ -63,7 +63,7 @@ interface Target {
   x: number;
   y: number;
   anchor: { x: number; y: number };
-  visibleCellCenters: Set<string>;
+  visibleCellPositions: Set<string>;
 }
 
 const ALERT_BEHAVIORS: Record<
@@ -372,23 +372,23 @@ export class Guard extends Enemy {
       player.y,
       AIM_REACHABLE_TILE_RANGE,
     );
-    const fovCellCenters = new Set(
+    const fovCellPositions = new Set(
       this.getFov().map(({ x, y }) => `${x},${y}`),
     );
     const cellSize = room.field.cellSize;
-    const tileCenter = room.getTileCenter(player.x, player.y);
+    const tilePos = room.getTilePos(player.x, player.y);
     const halfSize = (AIM_REACHABLE_TILE_RANGE + 0.5) * room.tileSize;
     for (
-      let y = tileCenter.y - halfSize + cellSize / 2;
-      y < tileCenter.y + halfSize;
+      let y = tilePos.y - halfSize + cellSize / 2;
+      y < tilePos.y + halfSize;
       y += cellSize
     ) {
       for (
-        let x = tileCenter.x - halfSize + cellSize / 2;
-        x < tileCenter.x + halfSize;
+        let x = tilePos.x - halfSize + cellSize / 2;
+        x < tilePos.x + halfSize;
         x += cellSize
       ) {
-        if (isReachable(x, y) && !fovCellCenters.has(`${x},${y}`)) {
+        if (isReachable(x, y) && !fovCellPositions.has(`${x},${y}`)) {
           return false;
         }
       }
@@ -400,11 +400,11 @@ export class Guard extends Enemy {
     if (this.alertState === AlertState.Idle) {
       this.target = createTarget(room, this.patrol[0].x, this.patrol[0].y);
     } else {
-      const cellCenter = findHighestScoringCell(room, 0, (p, x, y) =>
+      const cellPos = findHighestScoringCell(room, 0, (p, x, y) =>
         this.getCellScore(room, p, x, y),
       );
       this.target =
-        cellCenter && createTarget(room, cellCenter.x, cellCenter.y);
+        cellPos && createTarget(room, cellPos.x, cellPos.y);
     }
   }
 
@@ -426,7 +426,7 @@ export class Guard extends Enemy {
 
     target.x = betterTarget.x;
     target.y = betterTarget.y;
-    target.visibleCellCenters = getVisibleCellCenters(room, target.x, target.y);
+    target.visibleCellPositions = getVisibleCellPositions(room, target.x, target.y);
     this.path = null;
   }
 
@@ -453,7 +453,7 @@ export class Guard extends Enemy {
     const guards = room.getGuards();
     const index = guards.indexOf(this);
     const hasCloserGuard = guards.some((guard, guardIndex) => {
-      if (!guard.target?.visibleCellCenters.has(key)) return false;
+      if (!guard.target?.visibleCellPositions.has(key)) return false;
       const guardDist = Math.hypot(x - guard.x, y - guard.y);
       return guardDist < dist || (guardDist === dist && guardIndex < index);
     });
@@ -483,11 +483,11 @@ export class Guard extends Enemy {
       Math.hypot(target.x - this.x, target.y - this.y) <=
       stopTileRange * room.tileSize;
 
-    const tileCenter = room.getTileCenter(this.x, this.y);
-    const targetTileCenter = room.getTileCenter(target.x, target.y);
+    const tilePos = room.getTilePos(this.x, this.y);
+    const targetTilePos = room.getTilePos(target.x, target.y);
     const isInTargetTile =
-      tileCenter.x === targetTileCenter.x &&
-      tileCenter.y === targetTileCenter.y;
+      tilePos.x === targetTilePos.x &&
+      tilePos.y === targetTilePos.y;
 
     // reached target?
     if (
@@ -509,11 +509,11 @@ export class Guard extends Enemy {
       return;
     }
 
-    const targetCellCenter = getCellCenterAt(room, target.x, target.y);
+    const targetCellPos = getCellPosAt(room, target.x, target.y);
     const isInLosRange =
       isInStopRange &&
       this.los.some(
-        (c) => c.x === targetCellCenter.x && c.y === targetCellCenter.y,
+        (c) => c.x === targetCellPos.x && c.y === targetCellPos.y,
       );
 
     const next = isInLosRange
@@ -612,15 +612,15 @@ function createReachableCheck(
   y: number,
   maxSteps: number,
 ) {
-  const reachableTileCenters = new Set(
+  const reachableTilePositions = new Set(
     room.pathfinder.findPathsWithinSteps(x, y, maxSteps).map(({ path }) => {
-      const tileCenter = path[path.length - 1];
-      return `${tileCenter.x},${tileCenter.y}`;
+      const tilePos = path[path.length - 1];
+      return `${tilePos.x},${tilePos.y}`;
     }),
   );
   return (x: number, y: number) => {
-    const tileCenter = room.getTileCenter(x, y);
-    return reachableTileCenters.has(`${tileCenter.x},${tileCenter.y}`);
+    const tilePos = room.getTilePos(x, y);
+    return reachableTilePositions.has(`${tilePos.x},${tilePos.y}`);
   };
 }
 
@@ -631,15 +631,15 @@ function findHighestScoringCell(
   isCandidate: (x: number, y: number) => boolean = () => true,
 ): { x: number; y: number } | null {
   let highestScore = minScore;
-  let cellCenter: { x: number; y: number } | null = null;
+  let cellPos: { x: number; y: number } | null = null;
   room.field.forEachProbability((p, x, y) => {
     if (p <= MIN_TARGET_P || !isCandidate(x, y)) return;
     const score = getScore(p, x, y);
     if (score <= highestScore) return;
     highestScore = score;
-    cellCenter = { x, y };
+    cellPos = { x, y };
   });
-  return cellCenter;
+  return cellPos;
 }
 
 function createTarget(room: Room, x: number, y: number): Target {
@@ -647,16 +647,16 @@ function createTarget(room: Room, x: number, y: number): Target {
     x,
     y,
     anchor: { x, y },
-    visibleCellCenters: getVisibleCellCenters(room, x, y),
+    visibleCellPositions: getVisibleCellPositions(room, x, y),
   };
 }
 
-function getVisibleCellCenters(room: Room, x: number, y: number): Set<string> {
-  const cellCenters = new Set<string>();
-  forEachVisibleCellCenter(room, x, y, (cellCenter) =>
-    cellCenters.add(`${cellCenter.x},${cellCenter.y}`),
+function getVisibleCellPositions(room: Room, x: number, y: number): Set<string> {
+  const cellPositions = new Set<string>();
+  forEachVisibleCellPos(room, x, y, (cellPos) =>
+    cellPositions.add(`${cellPos.x},${cellPos.y}`),
   );
-  return cellCenters;
+  return cellPositions;
 }
 
 class AlertIcon {

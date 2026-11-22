@@ -29,7 +29,7 @@ export class Launchers {
     for (const sprite of this.sprites) {
       if (sprite.destroyed) continue;
       const facing = room.getFacingAt(sprite.x, sprite.y);
-      const front = room.getTileCenterInFront(sprite.x, sprite.y, facing);
+      const front = room.getTilePosInFront(sprite.x, sprite.y, facing);
       room.addProjectile(
         new Projectile((sprite.x + front.x) / 2, (sprite.y + front.y) / 2, facing, false),
       );

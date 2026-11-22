@@ -198,10 +198,10 @@ export class EatableIndicator {
     this.view.visible = !player.won && !!eatableTile;
     if (!eatableTile) return;
 
-    const { tileCenter, frames } = eatableTile;
-    const left = tileCenter.x - tileSize / 2;
-    const top = tileCenter.y - tileSize / 2;
-    const sprite = room.findFurnitureSprite(tileCenter.x, tileCenter.y)!;
+    const { tilePos, frames } = eatableTile;
+    const left = tilePos.x - tileSize / 2;
+    const top = tilePos.y - tileSize / 2;
+    const sprite = room.findFurnitureSprite(tilePos.x, tilePos.y)!;
     this.outlineView.clear();
     for (const { column, row } of findOutlinePixels(sprite, tileSize)) {
       this.outlineView.rect(left + column, top + row, 1, 1).fill(PLAYER);
@@ -209,7 +209,7 @@ export class EatableIndicator {
 
     this.keyPromptView.visible = player.shouldShowEatPrompt(room);
     this.keyPromptView.position.set(
-      tileCenter.x,
+      tilePos.x,
       top - (Math.floor(frames / 30) % 2),
     );
   }
