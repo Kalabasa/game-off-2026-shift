@@ -4470,7 +4470,7 @@
 						},
 						{
 							"__identifier": "Guard",
-							"__grid": [17,7],
+							"__grid": [18,7],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
 							"__tile": { "tilesetUid": 76, "x": 0, "y": 16, "w": 16, "h": 16 },
@@ -4479,7 +4479,7 @@
 							"width": 10,
 							"height": 10,
 							"defUid": 5,
-							"px": [280,120],
+							"px": [296,120],
 							"fieldInstances": [
 								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [ { "cx": 16, "cy": 7 }, { "cx": 11, "cy": 6 } ], "__tile": null, "defUid": 7, "realEditorValues": [ {
 									"id": "V_String",
@@ -4493,7 +4493,7 @@
 									"params": ["12,7"]
 								}] }
 							],
-							"__worldX": 1880,
+							"__worldX": 1896,
 							"__worldY": 312
 						}
 					]
@@ -5587,9 +5587,9 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Secret basement", "__tile": null, "defUid": 98, "realEditorValues": [{
+			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Hideout", "__tile": null, "defUid": 98, "realEditorValues": [{
 				"id": "V_String",
-				"params": ["Secret basement"]
+				"params": ["Hideout"]
 			}] }],
 			"layerInstances": [
 				{
@@ -5615,7 +5615,33 @@
 					"seed": 4198454,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": []
+					"entityInstances": [
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [10,9],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "0ff128a0-e4f0-11f1-8025-6d37d0c82b3d",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [168,152],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Crate", "Foldable" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+								"id": "V_String",
+								"params": ["DeskChair"]
+							}, {
+								"id": "V_String",
+								"params": ["Crate"]
+							}, {
+								"id": "V_String",
+								"params": ["Foldable"]
+							} ] }],
+							"__worldX": 1768,
+							"__worldY": -40
+						}
+					]
 				},
 				{
 					"__identifier": "Furniture",
@@ -8990,33 +9016,7 @@
 					"seed": 5006348,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": [
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [8,5],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "0ff128a0-e4f0-11f1-8025-6d37d0c82b3d",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [136,88],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Crate", "Foldable" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-								"id": "V_String",
-								"params": ["DeskChair"]
-							}, {
-								"id": "V_String",
-								"params": ["Crate"]
-							}, {
-								"id": "V_String",
-								"params": ["Foldable"]
-							} ] }],
-							"__worldX": 1416,
-							"__worldY": -296
-						}
-					]
+					"entityInstances": []
 				},
 				{
 					"__identifier": "Furniture",
