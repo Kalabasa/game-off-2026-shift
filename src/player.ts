@@ -299,13 +299,22 @@ export class Player extends Walker {
       ? findLauncherFiringTileId(this.mimicTarget)
       : this.mimicTarget;
     const isSuit = hasTileTag(this.mimicTarget, TileTagName.Suit);
-    const isMimicFlipped = isSuit
-      ? isWestward
-      : this.getMimicFacing() === Facing.West;
+    const mimicFacing = this.getMimicFacing();
+    const mimicDirection = isSuit
+      ? direction
+      : mimicFacing === Facing.West
+        ? "east"
+        : Facing[mimicFacing].toLowerCase();
+    const isMimicFlipped = isSuit ? isWestward : mimicFacing === Facing.West;
+    const { moveTagName, showsTileWhenNotMoving } = getMimicProperties(
+      this.mimicTarget,
+    );
+    const showsMoveFrame =
+      moveTagName && (this.isWalking || !showsTileWhenNotMoving);
     this.mimicGraphics.render({
-      texture: isSuit
+      texture: showsMoveFrame
         ? findLoopedFrameAt(
-            getTagFrames(PLAYER_SHEET, `suit-walk-${direction}`),
+            getTagFrames(PLAYER_SHEET, `${moveTagName}-${mimicDirection}`),
             walkMs,
           ).frame.texture
         : getTileTexture(tileId),

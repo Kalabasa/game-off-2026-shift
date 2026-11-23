@@ -38,6 +38,8 @@ const mimicProperties: Partial<
     {
       name: string;
       moveSpeedFactor: number;
+      moveTagName?: string;
+      showsTileWhenNotMoving?: boolean;
       evaluate: (
         room: Room,
         player: Player,
@@ -63,6 +65,8 @@ const mimicProperties: Partial<
   [TileTagName.Foldable]: {
     name: "folding chair",
     moveSpeedFactor: 0.5,
+    moveTagName: "foldable-walk",
+    showsTileWhenNotMoving: true,
     evaluate: withBreak((room, player) =>
       room.isTunnel(player.x, player.y)
         ? { tier: 3, playerIndicator: 3 }
@@ -104,6 +108,7 @@ const mimicProperties: Partial<
   [TileTagName.Suit]: {
     name: "guard suit",
     moveSpeedFactor: 0.5,
+    moveTagName: "suit-walk",
     evaluate: withBreak(() => ({ tier: 1, playerIndicator: 1 })),
   },
 };
