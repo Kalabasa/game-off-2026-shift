@@ -192,10 +192,10 @@ export class Player extends Walker {
     }
 
     const facing = getNearestFacing(this.faceAngle);
-    if (Input.Mimic.isJustPressed) {
+    if (Input.Action.isJustPressed) {
       this.toggleMimic(room);
     } else if (this.mimicHoldFrames != null) {
-      if (!Input.Mimic.isPressed) {
+      if (!Input.Action.isPressed) {
         this.mimicHoldFrames = undefined;
         const selectedSlot = this.mimicMenu.getSelectedSlot();
         if (selectedSlot != null && !this.isMimicHoldAfterStopMimic) {

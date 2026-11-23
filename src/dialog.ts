@@ -70,13 +70,11 @@ export class Dialog {
   update() {
     if (performance.now() - this.shownTime < 400) return;
 
-    if (
-      !Input.Confirm.isJustPressed &&
-      !Input.Cancel.isJustPressed &&
-      !Input.Mimic.isJustPressed
-    ) {
-      return;
-    }
+    if (!Input.Action.isJustPressed && !Input.Back.isJustPressed) return;
+    this.close();
+  }
+
+  close() {
     this.open = false;
     DIALOG_CLOSE_SOUND.play();
   }

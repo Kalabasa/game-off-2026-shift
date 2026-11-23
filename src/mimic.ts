@@ -64,7 +64,7 @@ const mimicProperties: Partial<
   },
   [TileTagName.Foldable]: {
     name: "folding chair",
-    moveSpeedFactor: 0.5,
+    moveSpeedFactor: 0.6,
     moveTagName: "foldable-walk",
     showsTileWhenNotMoving: true,
     evaluate: withBreak((room, player) =>
@@ -97,12 +97,12 @@ const mimicProperties: Partial<
   },
   [TileTagName.LoungeChair]: {
     name: "lounge chair",
-    moveSpeedFactor: 0.5,
+    moveSpeedFactor: 0.2,
     evaluate: withBreak(withMoveableCheck(evaluateLoungeChairMimic)),
   },
   [TileTagName.OctoStatue]: {
     name: "statue",
-    moveSpeedFactor: 0.5,
+    moveSpeedFactor: 0.9,
     evaluate: withBreak(evaluateStatueMimic),
   },
   [TileTagName.Suit]: {

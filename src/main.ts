@@ -38,6 +38,7 @@ import {
   Room,
 } from "./room";
 import { scenes } from "./scenes";
+import { SettingsMenu } from "./settings_menu";
 import { createBitmapText } from "./text";
 import { TitleScreen } from "./title_screen";
 
@@ -75,6 +76,7 @@ const start =
 if (!start) throw new Error(`Entity ${EntityName.Player} not found`);
 const mimicMenu = new MimicMenu();
 const dialog = new Dialog();
+const settingsMenu = new SettingsMenu();
 const player = new Player(
   start.entity.px[0],
   start.entity.px[1],
@@ -172,6 +174,8 @@ function fit() {
   postprocessFilter.setScreenTransform(screen.x, screen.y, scale);
   hudStrip.scale.set(scale);
   hudStrip.position.set(screen.x, screen.y - HUD_STRIP_HEIGHT * scale);
+  settingsMenu.view.scale.set(scale);
+  settingsMenu.view.position.set(screen.x, screen.y);
   vignette.view.position.set(screen.x, screen.y);
   vignette.view.setSize(pxWid * scale, pxHei * scale);
   postprocessFilter.setScreenSize(
@@ -279,8 +283,8 @@ BitmapFont.install({
   textureStyle: { scaleMode: "nearest" },
 });
 
-const titleScreen = new TitleScreen();
-app.stage.addChild(titleScreen.view);
+const titleScreen = new TitleScreen(settingsMenu);
+app.stage.addChild(titleScreen.view, settingsMenu.view);
 const fitTitleScreen = () =>
   titleScreen.fit(
     screen.x,
@@ -289,7 +293,7 @@ const fitTitleScreen = () =>
   );
 app.renderer.on("resize", fitTitleScreen);
 fitTitleScreen();
-await titleScreen.waitForStart(app.ticker);
+await titleScreen.waitForStart(app.ticker, room);
 app.renderer.off("resize", fitTitleScreen);
 titleScreen.view.destroy({ children: true });
 
@@ -352,13 +356,15 @@ app.ticker.add((t) => {
   }
 
   renderTransitionSurface();
-  dimSurface.visible = mimicMenu.isOpen() || dialog.isVisible();
+  dimSurface.visible =
+    mimicMenu.isOpen() || dialog.isVisible() || settingsMenu.isOpen();
   mimicMenu.render(room);
   dialog.render(room);
+  settingsMenu.render(room);
   room.renderVisionMask(app.renderer);
   if (mimicMenu.isOpen()) {
     mimicMenu.renderSurfaceMask(app.renderer, surfaceMask);
-  } else if (dialog.isVisible()) {
+  } else if (dialog.isVisible() || settingsMenu.isOpen()) {
     app.renderer.clear({ target: surfaceMask, clearColor: [0, 0, 0, 0] });
   } else {
     room.renderSurfaceMask(app.renderer, surfaceMask);
@@ -401,12 +407,22 @@ function renderTransitionSurface() {
 function update() {
   Input.update();
 
+  if (settingsMenu.isOpen()) {
+    settingsMenu.update();
+    return;
+  }
+
   if (dialog.isOpen()) {
     dialog.update();
     return;
   }
 
   dialog.removeClosedContent();
+  if (Input.Back.isJustPressed && !mimicMenu.isOpen()) {
+    settingsMenu.open(false);
+    return;
+  }
+
   for (const scene of scenes) scene.update(room, dialog);
 
   frames++;

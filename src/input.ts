@@ -5,11 +5,9 @@ const KEYS = {
   right: ["ArrowRight", "KeyD"],
   up: ["ArrowUp", "KeyW"],
   down: ["ArrowDown", "KeyS"],
-  mimic: ["Space"],
   eat: ["KeyE"],
-  confirm: ["Enter"],
-  cancel: ["Escape"],
-  start: ["Enter", "Space"],
+  action: ["Enter", "Space"],
+  back: ["Escape", "KeyM", "Backspace"],
 };
 
 const down = new Set<string>();
@@ -44,11 +42,9 @@ export const Input = {
   Right: new Command(KEYS.right),
   Up: new Command(KEYS.up),
   Down: new Command(KEYS.down),
-  Mimic: new Command(KEYS.mimic),
   Eat: new Command(KEYS.eat),
-  Confirm: new Command(KEYS.confirm),
-  Cancel: new Command(KEYS.cancel),
-  Start: new Command(KEYS.start),
+  Action: new Command(KEYS.action),
+  Back: new Command(KEYS.back),
 
   update() {
     justPressed.clear();
