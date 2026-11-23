@@ -252,6 +252,7 @@ function checkExit() {
     mimicTarget: isFoldedInTunnel ? mimicTarget : undefined,
   };
   deaths = 0;
+  zoom = 1;
 }
 
 function getDepthChange() {
@@ -443,9 +444,13 @@ function update() {
   checkExit();
   room.update();
   vignette.update(room);
-  zoom +=
-    ([1, 1.002, 1.003, 1.004, 1.006][player.mimicEvaluation.tier] - zoom) *
-    0.05;
+  const dLogZoom = Math.log(
+    [1, 1, 1, 1.005, 1.01][player.mimicEvaluation.playerIndicator] / zoom,
+  );
+  zoom *= Math.exp(
+    Math.sign(dLogZoom) *
+      Math.min(dLogZoom > 0 ? 0.003 : 0.00001, Math.abs(dLogZoom)),
+  );
 }
 
 function restartRoom() {

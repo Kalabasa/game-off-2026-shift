@@ -268,6 +268,14 @@ export class Player extends Walker {
     if (!this.alive) {
       const dieFrame = findFrameAt(DIE_FRAMES, (this.deadFrames * 1000) / FPS);
       this.body.texture = dieFrame?.texture ?? PLAYER_SHEET.textures["dead-0"];
+    } else if (this.eating) {
+      const facing = getNearestFacing(this.faceAngle);
+      const eatDirection =
+        facing === Facing.West ? "east" : Facing[facing].toLowerCase();
+      const eatFrames = getTagFrames(PLAYER_SHEET, `eat-${eatDirection}`);
+      const eatMs = eatFrames.reduce((sum, { time }) => sum + time, 0);
+      const progress = this.eating.frames / EAT_DURATION;
+      this.body.texture = findFrameAt(eatFrames, progress * eatMs)!.texture;
     } else {
       this.body.texture = this.isWalking
         ? walkFrame.texture

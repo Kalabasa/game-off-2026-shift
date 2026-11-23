@@ -39,8 +39,8 @@ const WORLD_INDICATOR_SOUND = Sound.from({
   preload: true,
 });
 
-const VIGNETTE_END = 0.2;
-const VIGNETTE_START = -0.1;
+const VIGNETTE_END = 0.3;
+const VIGNETTE_START = -0.4;
 const vignetteCanvas = new OffscreenCanvas(256, 256);
 const vignetteImageData = new ImageData(256, 256);
 for (let row = 0; row < 256; row++) {
@@ -52,7 +52,7 @@ for (let row = 0; row < 256; row++) {
       Math.min(
         Math.max(
           (VIGNETTE_END - distanceFromEdge) / (VIGNETTE_END - VIGNETTE_START),
-          0,
+          0.2,
         ),
         1,
       ) ** 2;
@@ -227,7 +227,7 @@ export class Vignette {
   private strength = 0;
 
   update(room: Room) {
-    const tierStrength = [0, 0.2, 0.3, 0.5, 0.9][
+    const tierStrength = [0, 0.1, 0.15, 0.3, 0.8][
       room.player.mimicEvaluation.tier
     ];
     this.strength += (tierStrength - this.strength) * 0.2;
