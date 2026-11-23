@@ -17,7 +17,6 @@ import eatUrl from "../assets/eat.wav?url";
 import swallowUrl from "../assets/swallow.wav?url";
 import morphUrl from "../assets/morph.wav?url";
 import reverseMorphUrl from "../assets/reverse_morph.wav?url";
-import tierChangeUrl from "../assets/tier_change.wav?url";
 import eatPromptUrl from "../assets/eat_prompt.wav?url";
 import { Input } from "./input";
 import { getMimicProperties, type MimicEvaluation } from "./mimic";
@@ -47,7 +46,6 @@ const EAT_SOUND = Sound.from({ url: eatUrl, preload: true });
 const SWALLOW_SOUND = Sound.from({ url: swallowUrl, preload: true });
 const MORPH_SOUND = Sound.from({ url: morphUrl, preload: true });
 const REVERSE_MORPH_SOUND = Sound.from({ url: reverseMorphUrl, preload: true });
-const TIER_CHANGE_SOUND = Sound.from({ url: tierChangeUrl, preload: true });
 const EAT_PROMPT_SOUND = Sound.from({ url: eatPromptUrl, preload: true });
 
 export class Player extends Walker {
@@ -226,7 +224,6 @@ export class Player extends Walker {
       }
     }
 
-    const previousPlayerIndicator = this.mimicEvaluation.playerIndicator;
     this.mimicEvaluation =
       this.mimicTarget == null
         ? { tier: 0, playerIndicator: 0 }
@@ -235,11 +232,6 @@ export class Player extends Walker {
             this,
             this.mimicEvaluation,
           );
-    const { playerIndicator } = this.mimicEvaluation;
-    if (this.mimicTarget != null && playerIndicator !== previousPlayerIndicator) {
-      const semitones = (playerIndicator - 2) * 4;
-      TIER_CHANGE_SOUND.play({ speed: 2 ** (semitones / 12) });
-    }
 
     const speed =
       this.mimicTarget == null || this.isInTunnel

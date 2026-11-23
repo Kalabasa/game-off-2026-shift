@@ -11,11 +11,7 @@ import {
   Texture,
 } from "pixi.js";
 import m6x11Url from "../assets/m6x11.ttf?url";
-import {
-  findRepeatedFrameAt,
-  getTagFrames,
-  getTagRepeat,
-} from "./animation";
+import { findRepeatedFrameAt, getTagFrames, getTagRepeat } from "./animation";
 import { BLACK, WHITE } from "./colors";
 import {
   EntityName,
@@ -65,6 +61,7 @@ const gameTexture = RenderTexture.create({
 const zoomedGameTexture = new Texture({
   source: gameTexture.source,
   frame: new Rectangle(0, 0, app.screen.width, app.screen.height),
+  dynamic: true,
 });
 const zoomedGameSprite = new Sprite(zoomedGameTexture);
 app.stage.addChild(zoomedGameSprite);
@@ -126,7 +123,7 @@ screen.addChild(dimSurface);
 
 screen.addChild(mimicMenu.view, dialog.view, debugOverlay.view);
 
-const hudStrip = new Container({ y: -HUD_STRIP_HEIGHT });
+const hudStrip = new Container();
 const hudStripBackground = new Sprite({ texture: Texture.WHITE, tint: BLACK });
 const roomNameText = createBitmapText("");
 roomNameText.anchor.set(0, 0.5);
@@ -145,7 +142,7 @@ hudStrip.addChild(
   roomNameMimicTargetSprite,
   roomNameIcon,
 );
-screen.addChild(hudStrip);
+app.stage.addChild(hudStrip);
 
 function fit() {
   const { pxWid, pxHei } = room.level;
@@ -173,6 +170,8 @@ function fit() {
       HUD_STRIP_HEIGHT * scale,
   );
   postprocessFilter.setScreenTransform(screen.x, screen.y, scale);
+  hudStrip.scale.set(scale);
+  hudStrip.position.set(screen.x, screen.y - HUD_STRIP_HEIGHT * scale);
   vignette.view.position.set(screen.x, screen.y);
   vignette.view.setSize(pxWid * scale, pxHei * scale);
   postprocessFilter.setScreenSize(
@@ -367,16 +366,17 @@ app.ticker.add((t) => {
   app.renderer.render({ container: game, target: gameTexture });
 
   const { pxWid, pxHei } = room.level;
-  const roomCenterX = screen.x + (pxWid * screen.scale.x) / 2;
-  const roomCenterY = screen.y + (pxHei * screen.scale.y) / 2;
+  const width = pxWid * screen.scale.x;
+  const height = pxHei * screen.scale.y;
   zoomedGameTexture.frame.set(
-    roomCenterX - roomCenterX / zoom,
-    roomCenterY - roomCenterY / zoom,
-    app.screen.width / zoom,
-    app.screen.height / zoom,
+    screen.x + (width - width / zoom) / 2,
+    screen.y + (height - height / zoom) / 2,
+    width / zoom,
+    height / zoom,
   );
   zoomedGameTexture.update();
-  zoomedGameSprite.setSize(app.screen.width, app.screen.height);
+  zoomedGameSprite.position.set(screen.x, screen.y);
+  zoomedGameSprite.setSize(width, height);
 });
 
 function renderTransitionSurface() {
@@ -443,7 +443,9 @@ function update() {
   checkExit();
   room.update();
   vignette.update(room);
-  zoom += ([1, 1.005, 1.01, 1.015, 1.02][player.mimicEvaluation.tier] - zoom) * 0.05;
+  zoom +=
+    ([1, 1.002, 1.003, 1.004, 1.006][player.mimicEvaluation.tier] - zoom) *
+    0.05;
 }
 
 function restartRoom() {

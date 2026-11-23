@@ -7,8 +7,10 @@ import {
   Texture,
   type TextureSource,
 } from "pixi.js";
+import { Sound } from "@pixi/sound";
 import mimicOverlaySheetData from "../assets/generated/mimic_overlay.json";
 import mimicOverlaySheetUrl from "../assets/generated/mimic_overlay.png?url";
+import worldIndicatorUrl from "../assets/world_indicator.wav?url";
 import {
   findLoopedFrameAt,
   findRepeatedFrameAt,
@@ -32,6 +34,10 @@ export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
   mimicOverlaySheetData,
 );
 const imageDataBySource = new Map<TextureSource, ImageData>();
+const WORLD_INDICATOR_SOUND = Sound.from({
+  url: worldIndicatorUrl,
+  preload: true,
+});
 
 const VIGNETTE_END = 0.2;
 const VIGNETTE_START = -0.1;
@@ -84,10 +90,18 @@ export class MimicIndicators {
       this.playingIndicator = undefined;
     }
 
-    const { worldIndicator: indicator } = room.player.mimicEvaluation;
+    const { worldIndicator: indicator, playerIndicator } =
+      room.player.mimicEvaluation;
+    if (
+      indicator &&
+      !isSameIndicator(indicator, this.previousIndicator, room.tileSize)
+    ) {
+      const semitones = (playerIndicator - 2) * 4;
+      WORLD_INDICATOR_SOUND.play({ speed: 2 ** (semitones / 12) });
+    }
     if (
       !this.playingIndicator &&
-      !isSameIndicator(indicator, this.previousIndicator) &&
+      !isSameIndicator(indicator, this.previousIndicator, room.tileSize) &&
       indicator &&
       "icon" in indicator &&
       getTagRepeat(MIMIC_OVERLAY_SHEET, indicator.icon) != null
@@ -171,6 +185,7 @@ export class MimicIndicators {
 function isSameIndicator(
   indicator: MimicIndicator | undefined,
   otherIndicator: MimicIndicator | undefined,
+  tileSize: number,
 ) {
   if (!indicator || !otherIndicator) return indicator === otherIndicator;
   if ("room" in indicator || "room" in otherIndicator) {
@@ -182,8 +197,8 @@ function isSameIndicator(
   }
   return (
     indicator.icon === otherIndicator.icon &&
-    indicator.x === otherIndicator.x &&
-    indicator.y === otherIndicator.y
+    Math.abs(indicator.x - otherIndicator.x) < tileSize &&
+    Math.abs(indicator.y - otherIndicator.y) < tileSize
   );
 }
 
