@@ -18,6 +18,8 @@ import {
 import { Facing, FPS, TileTagName } from "./constants";
 import { Walker } from "./walker";
 import { findEmptySlot, type MimicMenu } from "./mimic_menu";
+import type { Dialog } from "./dialog";
+import { createBitmapText } from "./text";
 import playerSheetData from "../assets/generated/player.json";
 import playerSheetUrl from "../assets/generated/player.png?url";
 import { Input } from "./input";
@@ -64,6 +66,7 @@ export class Player extends Walker {
     y: number,
     mimicMemory: number[],
     private readonly mimicMenu: MimicMenu,
+    private readonly dialog: Dialog,
   ) {
     super(x, y);
     this.mimicGraphics = new MimicGraphics(this.body, TRANSFORM_FRAMES);
@@ -104,6 +107,7 @@ export class Player extends Walker {
   private eatableTile:
     { tilePos: { x: number; y: number }; frames: number } | undefined;
   private readonly eatenMimicTargets = new Set<number>();
+  private isMemoryFullDialogShown = false;
 
   update(room: Room) {
     if (this.won) return;
@@ -466,12 +470,24 @@ export class Player extends Walker {
 
     const emptySlot = this.mimicMenu.selectEmptySlot(this.mimicMemory);
     if (emptySlot == null) {
-      this.mimicMenu.openReplaceMenu(
-        this.body,
-        getNearestFacing(this.faceAngle),
-        this.mimicMemory,
-        (slot) => (this.mimicMemory[slot] = mimicTarget),
-      );
+      const openReplaceMenu = () =>
+        this.mimicMenu.openReplaceMenu(
+          this.body,
+          getNearestFacing(this.faceAngle),
+          this.mimicMemory,
+          (slot) => (this.mimicMemory[slot] = mimicTarget),
+        );
+      if (this.isMemoryFullDialogShown) {
+        openReplaceMenu();
+      } else {
+        this.isMemoryFullDialogShown = true;
+        this.dialog.show(
+          createBitmapText(
+            "i can't hold any more forms\ni will FORGET one to make room",
+          ),
+          openReplaceMenu,
+        );
+      }
       return;
     }
     this.mimicMemory[emptySlot] = mimicTarget;

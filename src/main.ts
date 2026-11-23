@@ -89,6 +89,7 @@ const player = new Player(
     )?.__value ?? []) as string[]
   ).map(findMimicTargetWithTag),
   mimicMenu,
+  dialog,
 );
 let room = new Room(start.level, player);
 const world = new Container();
@@ -436,7 +437,9 @@ function update() {
     return;
   }
 
-  for (const scene of scenes) scene.update(room, dialog);
+  if (!mimicMenu.isOpen()) {
+    for (const scene of scenes) scene.update(room, dialog);
+  }
 
   frames++;
   if (!dialog.isVisible()) {

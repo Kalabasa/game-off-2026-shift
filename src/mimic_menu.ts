@@ -204,8 +204,10 @@ export class MimicMenu {
       selectedMimicTarget != null &&
       this.slotSprites[this.selectedSlot!]!.visible;
     if (selectedMimicTarget != null) {
-      this.selectedItemText.text =
-        getMimicProperties(selectedMimicTarget).name.toUpperCase();
+      const name = getMimicProperties(selectedMimicTarget).name.toUpperCase();
+      this.selectedItemText.text = this.menu!.isReplaceMenu
+        ? `Forget ${name}`
+        : name;
     }
   }
 

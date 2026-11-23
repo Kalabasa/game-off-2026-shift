@@ -41,14 +41,16 @@ export class Dialog {
   private content: Container | undefined;
   private open = false;
   private shownTime = 0;
+  private onClose: (() => void) | undefined;
 
   constructor() {
     this.view.addChild(this.panel);
   }
 
-  show(content: Container) {
+  show(content: Container, onClose?: () => void) {
     this.content?.destroy({ children: true });
     this.content = content;
+    this.onClose = onClose;
     this.open = true;
     this.shownTime = performance.now();
     this.view.addChild(content);
@@ -73,6 +75,7 @@ export class Dialog {
   close() {
     this.open = false;
     playSound(DIALOG_CLOSE_SOUND);
+    this.onClose?.();
   }
 
   removeClosedContent() {
