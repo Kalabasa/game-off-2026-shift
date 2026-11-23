@@ -2739,6 +2739,28 @@
 							],
 							"__worldX": 2440,
 							"__worldY": 24
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [6,0],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "0ff128a0-e4f0-11f1-8025-6d37d0c82b3d",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [104,8],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Crate" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+								"id": "V_String",
+								"params": ["DeskChair"]
+							}, {
+								"id": "V_String",
+								"params": ["Crate"]
+							} ] }],
+							"__worldX": 2344,
+							"__worldY": 8
 						}
 					]
 				},
@@ -7367,28 +7389,6 @@
 							],
 							"__worldX": 1704,
 							"__worldY": 696
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [9,4],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "0ff128a0-e4f0-11f1-8025-6d37d0c82b3d",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [152,72],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Crate" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-								"id": "V_String",
-								"params": ["DeskChair"]
-							}, {
-								"id": "V_String",
-								"params": ["Crate"]
-							} ] }],
-							"__worldX": 1752,
-							"__worldY": 648
 						}
 					]
 				},

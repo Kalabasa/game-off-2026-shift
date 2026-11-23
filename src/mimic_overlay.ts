@@ -7,8 +7,10 @@ import {
   Texture,
   type TextureSource,
 } from "pixi.js";
+import { Sound } from "@pixi/sound";
 import mimicOverlaySheetData from "../assets/generated/mimic_overlay.json";
 import mimicOverlaySheetUrl from "../assets/generated/mimic_overlay.png?url";
+import eatPromptUrl from "../assets/eat_prompt.wav?url";
 import {
   findLoopedFrameAt,
   findRepeatedFrameAt,
@@ -16,7 +18,13 @@ import {
   getTagRepeat,
   loadSpritesheet,
 } from "./animation";
-import { PLAYER, STEALTH_DARK, VISION_LIGHT, WHITE } from "./colors";
+import {
+  PLAYER,
+  PLAYER_DARK,
+  STEALTH_DARK,
+  VISION_LIGHT,
+  WHITE,
+} from "./colors";
 import { ICONS_SHEET } from "./guard";
 import type { MimicIndicator } from "./mimic";
 import type { Room } from "./room";
@@ -26,9 +34,10 @@ export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
   mimicOverlaySheetData,
 );
 const imageDataBySource = new Map<TextureSource, ImageData>();
+const EAT_PROMPT_SOUND = Sound.from({ url: eatPromptUrl, preload: true });
 
-const VIGNETTE_FADE_START_FROM_EDGE = 0.4;
-const VIGNETTE_BLACK_FROM_EDGE = -0.1;
+const VIGNETTE_END = 0.2;
+const VIGNETTE_START = -0.1;
 const vignetteCanvas = new OffscreenCanvas(256, 256);
 const vignetteImageData = new ImageData(256, 256);
 for (let row = 0; row < 256; row++) {
@@ -39,8 +48,7 @@ for (let row = 0; row < 256; row++) {
     const brightness =
       Math.min(
         Math.max(
-          (VIGNETTE_FADE_START_FROM_EDGE - distanceFromEdge) /
-            (VIGNETTE_FADE_START_FROM_EDGE - VIGNETTE_BLACK_FROM_EDGE),
+          (VIGNETTE_END - distanceFromEdge) / (VIGNETTE_END - VIGNETTE_START),
           0,
         ),
         1,
@@ -207,10 +215,10 @@ export class Vignette {
   private strength = 0;
 
   update(room: Room) {
-    const tierStrength = [0, 0.05, 0.1, 0.2, 1.0][
+    const tierStrength = [0, 0.2, 0.3, 0.5, 0.9][
       room.player.mimicEvaluation.tier
     ];
-    this.strength += (tierStrength - this.strength) * 0.05;
+    this.strength += (tierStrength - this.strength) * 0.2;
   }
 
   render() {
@@ -253,18 +261,25 @@ export class EatableIndicator {
     const { player, tileSize } = room;
     const eatableTile = player.getEatableTile();
     this.view.visible = !player.won && !!eatableTile;
+    const isPromptShown = !player.won && player.shouldShowEatPrompt(room);
+    if (isPromptShown && !this.keyPromptView.visible) EAT_PROMPT_SOUND.play();
+    this.keyPromptView.visible = isPromptShown;
     if (!eatableTile) return;
 
     const { tilePos, frames } = eatableTile;
     const left = tilePos.x - tileSize / 2;
     const top = tilePos.y - tileSize / 2;
     const sprite = room.findFurnitureSprite(tilePos.x, tilePos.y)!;
+    const outlineColor = player.isInMemory(
+      room.getTileIdAt(tilePos.x, tilePos.y),
+    )
+      ? PLAYER_DARK
+      : PLAYER;
     this.outlineView.clear();
     for (const { column, row } of findOutlinePixels(sprite, tileSize)) {
-      this.outlineView.rect(left + column, top + row, 1, 1).fill(PLAYER);
+      this.outlineView.rect(left + column, top + row, 1, 1).fill(outlineColor);
     }
 
-    this.keyPromptView.visible = player.shouldShowEatPrompt(room);
     this.keyPromptView.position.set(
       tilePos.x,
       top - (Math.floor(frames / 30) % 2),
