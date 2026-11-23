@@ -85,7 +85,7 @@ export class Projectile {
       );
     if (
       isHittingEnemy ||
-      (!room.isWalkable(nx, ny) && !room.hasTag(nx, ny, TileTagName.Table))
+      !canFlyThrough(room, nx, ny)
     ) {
       if (this.isEgg) {
         playSound(EGG_SPLAT_SOUND);
@@ -96,7 +96,7 @@ export class Projectile {
             y >= 0 &&
             x < pxWid &&
             y < pxHei &&
-            (room.isWalkable(x, y) || room.hasTag(x, y, TileTagName.Table))
+            canFlyThrough(room, x, y)
           ) {
             room.field.add(x, y, 0.05);
             x -= Math.sign(this.dx) * room.field.cellSize;
@@ -120,4 +120,8 @@ export class Projectile {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
     this.view.rotation = Math.floor(this.time / 6) * (Math.PI / 2);
   }
+}
+
+function canFlyThrough(room: Room, x: number, y: number): boolean {
+  return room.isWalkable(x, y) || room.hasTag(x, y, TileTagName.LowObstacle);
 }

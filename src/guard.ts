@@ -93,7 +93,7 @@ const ALERT_BEHAVIORS: Record<
     turnRate: 0.003,
   },
   [AlertState.Sus]: {
-    speed: 0.45,
+    speed: 0.5,
     stopTileRange: 12,
     stopPause: 0,
     turnPause: 60,
@@ -177,7 +177,9 @@ export class Guard extends Enemy {
       this.pause--;
       if (this.alertState === AlertState.Idle) {
         const faceTarget = this.facing.at(-1);
-        if (faceTarget) this.turnTo(faceTarget.x, faceTarget.y);
+        if (faceTarget && this.pauseType !== "enterPause") {
+          this.turnTo(faceTarget.x, faceTarget.y);
+        }
       } else {
         if (this.pauseType === "enterPause") {
           if (this.target) this.turnTo(this.target.x, this.target.y);
@@ -425,9 +427,7 @@ export class Guard extends Enemy {
     if (this.alertState === AlertState.Idle) {
       this.target = createTarget(room, this.patrol[0].x, this.patrol[0].y);
     } else {
-      const cellPos = findHighestScoringCell(room, 0, (p, x, y) =>
-        this.getCellScore(room, p, x, y),
-      );
+      const cellPos = this.findHighestScoringCell(room, MIN_TARGET_P);
       this.target = cellPos && createTarget(room, cellPos.x, cellPos.y);
     }
   }
@@ -440,15 +440,9 @@ export class Guard extends Enemy {
       4,
     );
 
-    const betterTarget = findHighestScoringCell(
+    const betterTarget = this.findHighestScoringCell(
       room,
-      this.getCellScore(
-        room,
-        room.field.getProbabilityAt(target.x, target.y),
-        target.x,
-        target.y,
-      ) * 1e2,
-      (p, x, y) => this.getCellScore(room, p, x, y),
+      room.field.getProbabilityAt(target.x, target.y) * 1e6,
       (x, y) => isReachable(x, y),
     );
     if (!betterTarget) return;
@@ -461,6 +455,23 @@ export class Guard extends Enemy {
       target.y,
     );
     this.path = null;
+  }
+
+  private findHighestScoringCell(
+    room: Room,
+    minProbability: number,
+    isCandidate: (x: number, y: number) => boolean = () => true,
+  ): { x: number; y: number } | null {
+    let highestScore = -Infinity;
+    let cellPos: { x: number; y: number } | null = null;
+    room.field.forEachProbability((p, x, y) => {
+      if (p <= minProbability || !isCandidate(x, y)) return;
+      const score = this.getCellScore(room, p, x, y);
+      if (score <= highestScore) return;
+      highestScore = score;
+      cellPos = { x, y };
+    });
+    return cellPos;
   }
 
   private getCellScore(room: Room, p: number, x: number, y: number): number {
@@ -504,7 +515,7 @@ export class Guard extends Enemy {
     const isTargetStale =
       room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P;
 
-    if (this.alertState !== AlertState.Idle) {
+    if (this.alertState > AlertState.Idle) {
       this.retarget(room, target);
     }
 
@@ -528,6 +539,7 @@ export class Guard extends Enemy {
 
     // reached target?
     if (
+      (this.alertState > AlertState.Idle && isTargetStale) ||
       (!this.path.length && isInTargetTile) ||
       (isTargetStale && isInStopRange && this.isInFov(room, target.x, target.y))
     ) {
@@ -559,7 +571,16 @@ export class Guard extends Enemy {
       deltaAngle(this.faceAngle, Math.atan2(next.y - this.y, next.x - this.x)),
     );
 
-    if (isNewPath && turnAmount > 0.3 * Math.PI && !isInLosRange) {
+    if (
+      isNewPath &&
+      turnAmount > 0.3 * Math.PI &&
+      !isInLosRange &&
+      !(
+        this.pause > 0 ||
+        this.pauseType === "enterPause" ||
+        this.pauseType === "turnPause"
+      )
+    ) {
       this.startPause("turnPause");
       return;
     }
@@ -574,14 +595,6 @@ export class Guard extends Enemy {
   }
 
   private startPause(pauseType: "enterPause" | "stopPause" | "turnPause") {
-    if (
-      (this.pause > 0 ||
-        this.pauseType === "enterPause" ||
-        this.pauseType === "turnPause") &&
-      pauseType === "turnPause"
-    ) {
-      return;
-    }
     this.pause = ALERT_BEHAVIORS[this.alertState][pauseType];
     this.pauseType = pauseType;
   }
@@ -657,24 +670,6 @@ function createReachableCheck(
     const tilePos = room.getTilePos(x, y);
     return reachableTilePositions.has(`${tilePos.x},${tilePos.y}`);
   };
-}
-
-function findHighestScoringCell(
-  room: Room,
-  minScore: number,
-  getScore: (p: number, x: number, y: number) => number,
-  isCandidate: (x: number, y: number) => boolean = () => true,
-): { x: number; y: number } | null {
-  let highestScore = minScore;
-  let cellPos: { x: number; y: number } | null = null;
-  room.field.forEachProbability((p, x, y) => {
-    if (p <= MIN_TARGET_P || !isCandidate(x, y)) return;
-    const score = getScore(p, x, y);
-    if (score <= highestScore) return;
-    highestScore = score;
-    cellPos = { x, y };
-  });
-  return cellPos;
 }
 
 function createTarget(room: Room, x: number, y: number): Target {
