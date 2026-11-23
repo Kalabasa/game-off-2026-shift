@@ -122,7 +122,7 @@ export class MimicIndicators {
         this.playingIndicator.type !== "effect" &&
         indicator.type === "effect";
       if (!isHiddenByNegative) {
-        if (this.lastEvaluation && !indicator.room) {
+        if (!indicator.room) {
           if (indicator.type === "break") {
             playSound(BREAK_INDICATOR_SOUND);
           } else if (indicator.type === "block") {
