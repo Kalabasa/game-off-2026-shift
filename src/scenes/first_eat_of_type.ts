@@ -14,6 +14,6 @@ export const firstEatOfTypeScene: Scene = {
 
     const mimicTarget = [...room.player.getEatenMimicTargets()].at(-1)!;
 
-  dialog.show(createTextWithMimicName("form assimilated: ", mimicTarget));
+  dialog.show(createTextWithMimicName("form assimilated! ", mimicTarget));
   },
 };
