@@ -267,8 +267,9 @@ export class Guard extends Enemy {
   }
 
   private calcAimDuration(player: Player, room: Room) {
-    return Math.hypot(this.x - player.x, this.y - player.y) <=
-      AIM_CLOSE_RANGE * room.tileSize
+    return !player.isMimicking() &&
+      Math.hypot(this.x - player.x, this.y - player.y) <=
+        AIM_CLOSE_RANGE * room.tileSize
       ? AIM_TIME_CLOSE
       : AIM_TIME_FAR;
   }
