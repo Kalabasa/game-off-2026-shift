@@ -11,14 +11,24 @@ export class SettingsMenu {
   private menuItems: MenuItems | undefined;
   private visualFxOn = true;
 
-  constructor() {
+  constructor(private readonly restartRoom: () => void) {
     this.view.addChild(this.dialog.view);
   }
 
   open(isOnTitleScreen: boolean) {
     this.menuItems = new MenuItems([
       { text: isOnTitleScreen ? "Back" : "Resume", select: () => this.close() },
-      ...(isOnTitleScreen ? [] : [{ text: "Restart room", select: () => {} }]),
+      ...(isOnTitleScreen
+        ? []
+        : [
+            {
+              text: "Restart room",
+              select: () => {
+                this.close();
+                this.restartRoom();
+              },
+            },
+          ]),
       { text: "Music ON", select: () => {} },
       {
         text: getSoundsItemText(),

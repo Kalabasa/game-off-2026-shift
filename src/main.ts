@@ -77,7 +77,9 @@ const start =
 if (!start) throw new Error(`Entity ${EntityName.Player} not found`);
 const mimicMenu = new MimicMenu();
 const dialog = new Dialog();
-const settingsMenu = new SettingsMenu();
+const settingsMenu = new SettingsMenu(() => {
+  transition = { frames: 0, swapRoom: restartRoom };
+});
 const player = new Player(
   start.entity.px[0],
   start.entity.px[1],
