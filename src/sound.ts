@@ -1,7 +1,5 @@
 import { type PlayOptions, Sound } from "@pixi/sound";
-import startUrl from "../assets/start.wav?url";
 import dialogOpenUrl from "../assets/dialog_open.wav?url";
-import dialogCloseUrl from "../assets/dialog_close.wav?url";
 import menuOpenUrl from "../assets/menu_open.wav?url";
 import menuSelectUrl from "../assets/menu_select.wav?url";
 import menuConfirmUrl from "../assets/menu_confirm.wav?url";
@@ -34,9 +32,7 @@ import glassBreakUrl from "../assets/glass_break.wav?url";
 import stairsStepsUrl from "../assets/stairs_steps.wav?url";
 import landingUrl from "../assets/landing.wav?url";
 
-export const START_SOUND = Sound.from({ url: startUrl, preload: true });
 export const DIALOG_OPEN_SOUND = Sound.from({ url: dialogOpenUrl, preload: true });
-export const DIALOG_CLOSE_SOUND = Sound.from({ url: dialogCloseUrl, preload: true });
 export const MENU_OPEN_SOUND = Sound.from({ url: menuOpenUrl, preload: true });
 export const MENU_SELECT_SOUND = Sound.from({ url: menuSelectUrl, preload: true });
 export const MENU_CONFIRM_SOUND = Sound.from({ url: menuConfirmUrl, preload: true });

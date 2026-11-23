@@ -5,7 +5,7 @@ import {
   Rectangle,
   Texture,
 } from "pixi.js";
-import { DIALOG_CLOSE_SOUND, DIALOG_OPEN_SOUND, playSound } from "./sound";
+import { DIALOG_OPEN_SOUND, MENU_CONFIRM_SOUND, playSound } from "./sound";
 import dialogSheetData from "../assets/generated/dialog.json";
 import dialogSheetUrl from "../assets/generated/dialog.png?url";
 import { Input } from "./input";
@@ -74,7 +74,7 @@ export class Dialog {
 
   close() {
     this.open = false;
-    playSound(DIALOG_CLOSE_SOUND);
+    playSound(MENU_CONFIRM_SOUND);
     this.onClose?.();
   }
 

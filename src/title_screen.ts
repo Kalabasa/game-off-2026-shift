@@ -1,5 +1,4 @@
 import { Assets, Container, Sprite, Texture, type Ticker } from "pixi.js";
-import { START_SOUND, playSound } from "./sound";
 import titleUrl from "../assets/title.png?url";
 import { Input } from "./input";
 import { MenuItems } from "./menu_items";
@@ -65,7 +64,6 @@ export class TitleScreen {
   private start() {
     if (this.settingsMenu.isOpen()) return;
 
-    playSound(START_SOUND);
     this.resolveStart();
   }
 

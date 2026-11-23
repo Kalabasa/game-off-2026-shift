@@ -1,5 +1,6 @@
 import { type BitmapText, Container } from "pixi.js";
 import { Input } from "./input";
+import { MENU_CONFIRM_SOUND, MENU_SELECT_SOUND, playSound } from "./sound";
 import { createBitmapText } from "./text";
 
 export type MenuItem = { text: string; select: (text: BitmapText) => void };
@@ -16,7 +17,10 @@ export class MenuItems {
       text.eventMode = "static";
       text.cursor = "pointer";
       text.on("pointerover", () => this.selectItem(i));
-      text.on("pointertap", () => item.select(text));
+      text.on("pointertap", () => {
+        playSound(MENU_CONFIRM_SOUND);
+        item.select(text);
+      });
       return text;
     });
     this.view.addChild(...this.texts);
@@ -31,11 +35,13 @@ export class MenuItems {
       this.selectItem(Math.min(this.selectedItem + 1, this.items.length - 1));
     }
     if (Input.Action.isJustPressed) {
+      playSound(MENU_CONFIRM_SOUND);
       this.items[this.selectedItem].select(this.texts[this.selectedItem]);
     }
   }
 
   private selectItem(index: number) {
+    if (index !== this.selectedItem) playSound(MENU_SELECT_SOUND);
     this.selectedItem = index;
     this.texts.forEach((text, i) => {
       text.alpha = i === index ? 1 : 0.5;
