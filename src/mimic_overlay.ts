@@ -107,8 +107,10 @@ export class MimicIndicators {
         this.playingIndicator?.isNegative &&
         !indicator.isNegative;
       if (!isHiddenByNegative) {
-        const semitones = (evaluation!.playerIndicator - 2) * 4;
-        playSound(WORLD_INDICATOR_SOUND, { speed: 2 ** (semitones / 12) });
+        if (this.lastEvaluation) {
+          const semitones = (evaluation!.playerIndicator - 2) * 4;
+          playSound(WORLD_INDICATOR_SOUND, { speed: 2 ** (semitones / 12) });
+        }
         if ("icon" in indicator) this.playingIndicator = undefined;
       }
     }
