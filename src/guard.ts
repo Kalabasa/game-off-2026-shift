@@ -29,6 +29,10 @@ import beepUrl from "../assets/beep.wav?url";
 import idleUrl from "../assets/idle.wav?url";
 import susUrl from "../assets/sus.wav?url";
 import alertUrl from "../assets/alert.wav?url";
+import guardFootstep1Url from "../assets/guard_footstep_1.wav?url";
+import guardFootstep2Url from "../assets/guard_footstep_2.wav?url";
+import guardFootstep3Url from "../assets/guard_footstep_3.wav?url";
+import guardFootstep4Url from "../assets/guard_footstep_4.wav?url";
 import type { Player } from "./player";
 import type { Room } from "./room";
 
@@ -49,6 +53,12 @@ const CLICK_SOUND = Sound.from({ url: clickUrl, preload: true });
 const CLATTER_SOUND = Sound.from({ url: clatterUrl, preload: true });
 const HIT_SOUND = Sound.from({ url: hitUrl, preload: true });
 const BEEP_SOUND = Sound.from({ url: beepUrl, preload: true, volume: 0.08 });
+const FOOTSTEP_SOUNDS = [
+  guardFootstep1Url,
+  guardFootstep2Url,
+  guardFootstep3Url,
+  guardFootstep4Url,
+].map((url) => Sound.from({ url, preload: true, volume: 0.3 }));
 
 export enum AlertState {
   Idle = 0,
@@ -62,7 +72,7 @@ const ALERT_ICONS: Record<AlertState, Texture> = {
   [AlertState.Alert]: ICONS_SHEET.textures["alert-0"],
 };
 
-const ALERT_SOUNDS: Record<AlertState, Sound> = {
+export const ALERT_SOUNDS: Record<AlertState, Sound> = {
   [AlertState.Idle]: Sound.from({ url: idleUrl, preload: true }),
   [AlertState.Sus]: Sound.from({ url: susUrl, preload: true }),
   [AlertState.Alert]: Sound.from({ url: alertUrl, preload: true }),
@@ -131,6 +141,7 @@ export class Guard extends Enemy {
   private faceVelocity = 0;
   private isWalking = false;
   private walkDistance = 0;
+  private wasWalkBob = false;
   private readonly beepPitchOffset =
     (Math.random() * 2 - 1) * BEEP_MAX_PITCH_OFFSET;
   private isAiming = false;
@@ -294,6 +305,10 @@ export class Guard extends Enemy {
       Math.round(this.x),
       Math.round(this.y) + (walkBob ? 1 : 0),
     );
+    if (walkBob && !this.wasWalkBob) {
+      FOOTSTEP_SOUNDS[Math.floor(Math.random() * FOOTSTEP_SOUNDS.length)].play();
+    }
+    this.wasWalkBob = walkBob;
 
     if (this.isAiming) {
       this.view.texture = GUARD_SHEET.textures[`aim-${direction}-0`];

@@ -17,8 +17,10 @@ import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
 import { BLACK, STEALTH } from "./colors";
 import { Facing, FPS, TileTagName } from "./constants";
 import { Input } from "./input";
+import { getMimicProperties } from "./mimic";
 import { SurfaceFilter } from "./postprocess";
 import { findTileIdWithFacing, getTileTexture, hasTileTag, Room } from "./room";
+import { createBitmapText } from "./text";
 
 const MIMIC_MENU_SHEET = await loadSpritesheet(
   mimicMenuSheetUrl,
@@ -46,6 +48,7 @@ export class MimicMenu {
   );
   private readonly ring = new Sprite({ anchor: 0.5 });
   private readonly avatar = new Sprite();
+  private readonly selectedItemText = createBitmapText("");
   private readonly avatarSurfaceFilter = new SurfaceFilter();
   private readonly avatarSurface = new Sprite({
     filters: this.avatarSurfaceFilter,
@@ -56,7 +59,14 @@ export class MimicMenu {
   private readonly cursor = { x: 0, y: 0 };
 
   constructor() {
-    this.view.addChild(this.ring, ...this.slotSprites, this.avatar);
+    this.selectedItemText.anchor.set(0.5, 0);
+    this.selectedItemText.y = 37;
+    this.view.addChild(
+      this.ring,
+      ...this.slotSprites,
+      this.avatar,
+      this.selectedItemText,
+    );
   }
 
   openTransformMenu(
@@ -132,8 +142,13 @@ export class MimicMenu {
       avatarPosition.y + (0.5 - avatar.anchor.y) * avatar.height;
     const { pxWid, pxHei } = room.level;
     this.view.position.set(
-      Math.round(Math.min(Math.max(avatarPosition.x, 33), pxWid - 33)),
-      Math.round(Math.min(Math.max(bodyCenterY, 33), pxHei - 33)),
+      Math.round(Math.min(Math.max(avatarPosition.x, 37), pxWid - 37)),
+      Math.round(
+        Math.min(
+          Math.max(bodyCenterY, 37),
+          pxHei - this.selectedItemText.y - this.selectedItemText.height,
+        ),
+      ),
     );
 
     this.avatar.texture = avatar.texture;
@@ -184,6 +199,16 @@ export class MimicMenu {
         Math.round(Math.sin(angle) * 28),
       );
     });
+
+    const selectedMimicTarget =
+      this.selectedSlot == null ? undefined : mimicTargets[this.selectedSlot];
+    this.selectedItemText.visible =
+      selectedMimicTarget != null &&
+      this.slotSprites[this.selectedSlot!]!.visible;
+    if (selectedMimicTarget != null) {
+      this.selectedItemText.text =
+        getMimicProperties(selectedMimicTarget).name.toUpperCase();
+    }
   }
 
   renderSurfaceMask(renderer: Renderer, surfaceMask: RenderTexture) {

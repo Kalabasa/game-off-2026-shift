@@ -8,7 +8,10 @@ export const firstEatScene: Scene = {
     if (room.player.getEatenMimicTargets().size === 0) return;
 
     const mimicTarget = [...room.player.getEatenMimicTargets()][0];
-    const dialogTexts = ["memorized the ", "press SPACE to transform into a "];
+    const dialogTexts = [
+      "i have assimilated the form of ",
+      "press SPACE to MORPH into ",
+    ];
     if (shownDialogCount === dialogTexts.length) return;
 
     dialog.show(

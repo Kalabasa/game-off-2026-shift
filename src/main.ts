@@ -26,7 +26,7 @@ import {
 } from "./constants";
 import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
-import { AlertState } from "./guard";
+import { ALERT_SOUNDS, AlertState } from "./guard";
 import { MimicMenu } from "./mimic_menu";
 import { MIMIC_OVERLAY_SHEET, Vignette } from "./mimic_overlay";
 import { Input } from "./input";
@@ -208,6 +208,7 @@ function checkExit() {
     room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)
   ) {
     blackFrames = 72;
+    ALERT_SOUNDS[AlertState.Idle].play();
   }
 
   player.x += worldX - next.worldX;
