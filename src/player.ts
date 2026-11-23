@@ -81,7 +81,7 @@ export class Player extends Walker {
     undefined,
   );
   private mimicTarget: number | undefined;
-  mimicEvaluation: MimicEvaluation = { tier: 0, playerIndicator: 0 };
+  mimicEvaluation: MimicEvaluation | undefined;
   private mimicHoldFrames: number | undefined;
   private isMimicHoldAfterStopMimic = false;
   private cooldown = 0;
@@ -90,7 +90,7 @@ export class Player extends Walker {
   private walkDistance = 0;
   private isInTunnel = false;
   private detectionTileRadius = 24;
-  private previousState = {
+  private lastState = {
     x: 0,
     y: 0,
     mimicFacing: undefined as Facing | undefined,
@@ -113,7 +113,7 @@ export class Player extends Walker {
   update(room: Room) {
     if (this.won) return;
     this.mimicGraphics.update();
-    this.previousState = {
+    this.lastState = {
       x: this.x,
       y: this.y,
       mimicFacing: this.mimicTarget == null ? undefined : this.getMimicFacing(),
@@ -138,7 +138,7 @@ export class Player extends Walker {
     this.isWalking = false;
 
     const tierDetectionTileRadius = [24, 5.25, 2.25, 0.75, 0][
-      this.mimicEvaluation.tier
+      this.mimicEvaluation?.tier ?? 0
     ];
     if (tierDetectionTileRadius < this.detectionTileRadius) {
       this.detectionTileRadius = tierDetectionTileRadius;
@@ -227,7 +227,7 @@ export class Player extends Walker {
 
     this.mimicEvaluation =
       this.mimicTarget == null
-        ? { tier: 0, playerIndicator: 0 }
+        ? undefined
         : getMimicProperties(this.mimicTarget).evaluate(
             room,
             this,
@@ -320,7 +320,7 @@ export class Player extends Walker {
           ).frame.texture
         : getTileTexture(tileId),
       isFlipped: isMimicFlipped,
-      tier: this.mimicEvaluation.tier,
+      tier: this.mimicEvaluation?.tier ?? 0,
     });
   }
 
@@ -364,7 +364,7 @@ export class Player extends Walker {
   }
 
   isMoving() {
-    const { x, y, mimicFacing, cooldown } = this.previousState;
+    const { x, y, mimicFacing, cooldown } = this.lastState;
     const hasFired = this.cooldown > cooldown;
     return (
       Math.hypot(this.x - x, this.y - y) >= 0.15 ||

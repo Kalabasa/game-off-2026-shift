@@ -17,14 +17,14 @@ export class Tripwires {
   constructor(private readonly sprites: Container[]) {}
 
   update(room: Room, player: Player) {
-    const previousDisabled = this.disabled;
+    const lastDisabled = this.disabled;
     this.disabled = findDisabledTripwires(room, player);
-    if (previousDisabled) {
+    if (lastDisabled) {
       const disabled = this.disabled;
-      if ([...disabled].some((sprite) => !previousDisabled.has(sprite))) {
+      if ([...disabled].some((sprite) => !lastDisabled.has(sprite))) {
         playSound(TRIPWIRE_OFF_SOUND);
       }
-      if ([...previousDisabled].some((sprite) => !disabled.has(sprite))) {
+      if ([...lastDisabled].some((sprite) => !disabled.has(sprite))) {
         playSound(TRIPWIRE_ON_SOUND);
       }
     }

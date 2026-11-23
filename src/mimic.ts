@@ -24,7 +24,8 @@ type IndicatorIcon =
   | "t4-break";
 
 export type MimicIndicator =
-  { room: IndicatorIcon } | { x: number; y: number; icon: IndicatorIcon };
+  | { room: IndicatorIcon }
+  | { x: number; y: number; icon: IndicatorIcon; isNegative?: boolean };
 
 export interface MimicEvaluation {
   tier: number;
@@ -43,7 +44,7 @@ const mimicProperties: Partial<
       evaluate: (
         room: Room,
         player: Player,
-        previousEvaluation: MimicEvaluation,
+        lastEvaluation: MimicEvaluation | undefined,
       ) => MimicEvaluation;
     }
   >
@@ -425,7 +426,9 @@ function findBlockedIndicator(
   player: Player,
 ): MimicIndicator | undefined {
   const blockedPos = findBlocked(room, player.x, player.y);
-  return blockedPos ? { ...blockedPos, icon: "cons-effect" } : undefined;
+  return blockedPos
+    ? { ...blockedPos, icon: "cons-effect", isNegative: true }
+    : undefined;
 }
 
 function makeEvaluation(
@@ -466,13 +469,14 @@ function withBreak(evaluate: (room: Room, player: Player) => MimicEvaluation) {
   return (
     room: Room,
     player: Player,
-    previousEvaluation: MimicEvaluation,
+    lastEvaluation: MimicEvaluation | undefined,
   ): MimicEvaluation => {
     const evaluation = evaluate(room, player);
-    const previousIndicator = previousEvaluation.worldIndicator;
+    const lastIndicator = lastEvaluation?.worldIndicator;
     if (
-      evaluation.playerIndicator < previousEvaluation.playerIndicator &&
-      previousIndicator
+      lastEvaluation &&
+      evaluation.playerIndicator < lastEvaluation.playerIndicator &&
+      lastIndicator
     ) {
       const breakIcons: Record<number, IndicatorIcon> = {
         1: "t1-break",
@@ -480,15 +484,16 @@ function withBreak(evaluate: (room: Room, player: Player) => MimicEvaluation) {
         3: "t3-break",
         4: "t4-break",
       };
-      const breakIcon = breakIcons[previousEvaluation.playerIndicator];
+      const breakIcon = breakIcons[lastEvaluation.playerIndicator];
       return {
         ...evaluation,
         worldIndicator:
-          "icon" in previousIndicator
+          "icon" in lastIndicator
             ? {
-                x: previousIndicator.x,
-                y: previousIndicator.y,
+                x: lastIndicator.x,
+                y: lastIndicator.y,
                 icon: breakIcon,
+                isNegative: true,
               }
             : { room: breakIcon },
       };

@@ -28,7 +28,7 @@ import {
   WHITE,
 } from "./colors";
 import { ICONS_SHEET } from "./guard";
-import type { MimicIndicator } from "./mimic";
+import type { MimicEvaluation, MimicIndicator } from "./mimic";
 import type { Room } from "./room";
 
 export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
@@ -67,9 +67,16 @@ const VIGNETTE_TEXTURE = new Texture({
 
 export class MimicIndicators {
   readonly view = new Container();
-  private previousIndicator: MimicIndicator | undefined;
+  private lastEvaluation: MimicEvaluation | undefined;
   private playingIndicator:
-    { x: number; y: number; icon: string; startMs: number } | undefined;
+    | {
+        x: number;
+        y: number;
+        icon: string;
+        isNegative?: boolean;
+        startMs: number;
+      }
+    | undefined;
 
   update(room: Room) {
     const nowMs = performance.now();
@@ -88,31 +95,41 @@ export class MimicIndicators {
       this.playingIndicator = undefined;
     }
 
-    const { worldIndicator: indicator, playerIndicator } =
-      room.player.mimicEvaluation;
+    const evaluation = room.player.mimicEvaluation;
+    const indicator = evaluation?.worldIndicator;
+    const lastIndicator = this.lastEvaluation?.worldIndicator;
     if (
       indicator &&
-      !isSameIndicator(indicator, this.previousIndicator, room.tileSize)
+      !isSameIndicator(indicator, lastIndicator, room.tileSize)
     ) {
-      const semitones = (playerIndicator - 2) * 4;
-      playSound(WORLD_INDICATOR_SOUND, { speed: 2 ** (semitones / 12) });
+      const isHiddenByNegative =
+        "icon" in indicator &&
+        this.playingIndicator?.isNegative &&
+        !indicator.isNegative;
+      if (!isHiddenByNegative) {
+        const semitones = (evaluation!.playerIndicator - 2) * 4;
+        playSound(WORLD_INDICATOR_SOUND, { speed: 2 ** (semitones / 12) });
+        if ("icon" in indicator) this.playingIndicator = undefined;
+      }
     }
     if (
       !this.playingIndicator &&
-      !isSameIndicator(indicator, this.previousIndicator, room.tileSize) &&
+      !isSameIndicator(indicator, lastIndicator, room.tileSize) &&
       indicator &&
       "icon" in indicator &&
       getTagRepeat(MIMIC_OVERLAY_SHEET, indicator.icon) != null
     ) {
       this.playingIndicator = { ...indicator, startMs: nowMs };
     }
-    this.previousIndicator = indicator;
+    this.lastEvaluation = evaluation;
   }
 
   render(room: Room) {
     const { player } = room;
     for (const child of this.view.removeChildren()) child.destroy();
-    if (player.won || !player.isMimicking()) return;
+    if (player.won || !player.isMimicking() || !player.mimicEvaluation) {
+      return;
+    }
 
     const nowMs = performance.now();
     const { playerIndicator, worldIndicator: indicator } =
@@ -226,7 +243,7 @@ export class Vignette {
 
   update(room: Room) {
     const tierStrength = [0, 0.1, 0.15, 0.2, 0.4][
-      room.player.mimicEvaluation.tier
+      room.player.mimicEvaluation?.tier ?? 0
     ];
     this.strength += (tierStrength - this.strength) * 0.2;
   }

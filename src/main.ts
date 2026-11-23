@@ -329,7 +329,7 @@ app.ticker.add((t) => {
 
   const roomNameIndicator =
     !player.won && player.isMimicking()
-      ? player.mimicEvaluation.worldIndicator
+      ? player.mimicEvaluation?.worldIndicator
       : undefined;
   const roomNameIconName =
     roomNameIndicator && "room" in roomNameIndicator
@@ -482,7 +482,8 @@ function update() {
   }
 
   const dLogZoom = Math.log(
-    [1, 1, 1, 1.008, 1.009][player.mimicEvaluation.playerIndicator] / zoom,
+    [1, 1, 1, 1.008, 1.009][player.mimicEvaluation?.playerIndicator ?? 0] /
+      zoom,
   );
   zoom *= Math.exp(
     Math.sign(dLogZoom) *
@@ -497,7 +498,7 @@ function restartRoom() {
   player.y = tilePos.y;
   player.setMimicTarget(entry.mimicTarget);
   player.resetDetectionTileRadius();
-  player.mimicEvaluation = { tier: 0, playerIndicator: 0 };
+  player.mimicEvaluation = undefined;
   lastDepthChange = entry.lastDepthChange;
   room.destroyAttachedDarts();
   player.view.removeFromParent();
