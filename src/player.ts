@@ -310,6 +310,10 @@ export class Player extends Walker {
     return this.mimicTarget != null;
   }
 
+  isEating() {
+    return !!this.eating;
+  }
+
   getEatableTile() {
     return this.eatableTile;
   }
