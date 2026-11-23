@@ -1483,10 +1483,13 @@
 							"height": 10,
 							"defUid": 77,
 							"px": [184,120],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": ["DeskChair"], "__tile": null, "defUid": 78, "realEditorValues": [{
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Crate" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
 								"id": "V_String",
 								"params": ["DeskChair"]
-							}] }],
+							}, {
+								"id": "V_String",
+								"params": ["Crate"]
+							} ] }],
 							"__worldX": 2104,
 							"__worldY": -72
 						}

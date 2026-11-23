@@ -9,7 +9,7 @@ import {
 } from "pixi.js";
 import {
   MENU_CONFIRM_SOUND,
-  MENU_OPEN_SOUND,
+  MIMIC_MENU_SOUND,
   MENU_SELECT_SOUND,
   playSound,
 } from "./sound";
@@ -229,7 +229,7 @@ export class MimicMenu {
     this.menuFrames = 0;
     this.cursor.x = 0;
     this.cursor.y = 0;
-    playSound(MENU_OPEN_SOUND);
+    playSound(MIMIC_MENU_SOUND);
   }
 
   private selectSlotByDirectionPress(menu: Menu) {

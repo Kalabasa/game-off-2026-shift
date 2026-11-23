@@ -1,6 +1,6 @@
 import { type PlayOptions, Sound } from "@pixi/sound";
 import dialogOpenUrl from "../assets/dialog_open.wav?url";
-import menuOpenUrl from "../assets/menu_open.wav?url";
+import mimicMenuUrl from "../assets/mimic_menu.wav?url";
 import menuSelectUrl from "../assets/menu_select.wav?url";
 import menuConfirmUrl from "../assets/menu_confirm.wav?url";
 import blockIndicatorUrl from "../assets/block_indicator.wav?url";
@@ -13,6 +13,10 @@ import swallowUrl from "../assets/swallow.wav?url";
 import morphUrl from "../assets/morph.wav?url";
 import reverseMorphUrl from "../assets/reverse_morph.wav?url";
 import eatPromptUrl from "../assets/eat_prompt.wav?url";
+import playerFootstep1Url from "../assets/player_footstep_1.wav?url";
+import playerFootstep2Url from "../assets/player_footstep_2.wav?url";
+import playerFootstep3Url from "../assets/player_footstep_3.wav?url";
+import playerFootstep4Url from "../assets/player_footstep_4.wav?url";
 import gunshotUrl from "../assets/gunshot.wav?url";
 import clickUrl from "../assets/click.wav?url";
 import clatterUrl from "../assets/clatter.wav?url";
@@ -40,7 +44,10 @@ export const DIALOG_OPEN_SOUND = Sound.from({
   url: dialogOpenUrl,
   preload: true,
 });
-export const MENU_OPEN_SOUND = Sound.from({ url: menuOpenUrl, preload: true });
+export const MIMIC_MENU_SOUND = Sound.from({
+  url: mimicMenuUrl,
+  preload: true,
+});
 export const MENU_SELECT_SOUND = Sound.from({
   url: menuSelectUrl,
   preload: true,
@@ -84,6 +91,12 @@ export const EAT_PROMPT_SOUND = Sound.from({
   preload: true,
   volume: 0.35,
 });
+export const PLAYER_FOOTSTEP_SOUNDS = [
+  playerFootstep1Url,
+  playerFootstep2Url,
+  playerFootstep3Url,
+  playerFootstep4Url,
+].map((url) => Sound.from({ url, preload: true, volume: 0.1 }));
 
 export const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
 export const CLICK_SOUND = Sound.from({ url: clickUrl, preload: true });

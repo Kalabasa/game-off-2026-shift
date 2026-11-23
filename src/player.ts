@@ -3,6 +3,7 @@ import {
   EAT_PROMPT_SOUND,
   EAT_SOUND,
   MORPH_SOUND,
+  PLAYER_FOOTSTEP_SOUNDS,
   REVERSE_MORPH_SOUND,
   SWALLOW_SOUND,
   playSound,
@@ -88,6 +89,7 @@ export class Player extends Walker {
   private faceAngle = Math.PI / 2;
   private isWalking = false;
   private walkDistance = 0;
+  private lastWalkBob = 0;
   private isInTunnel = false;
   private detectionTileRadius = 24;
   private lastState = {
@@ -265,6 +267,14 @@ export class Player extends Walker {
           ? 1
           : 0;
     this.view.position.set(Math.round(this.x), Math.round(this.y) + walkBob);
+    if (walkBob && !this.lastWalkBob) {
+      playSound(
+        PLAYER_FOOTSTEP_SOUNDS[
+          Math.floor(Math.random() * PLAYER_FOOTSTEP_SOUNDS.length)
+        ],
+      );
+    }
+    this.lastWalkBob = walkBob;
 
     if (!this.alive) {
       const dieFrame = findFrameAt(DIE_FRAMES, (this.deadFrames * 1000) / FPS);
