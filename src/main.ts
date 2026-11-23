@@ -5,6 +5,7 @@ import {
   BitmapFont,
   BitmapText,
   Container,
+  Rectangle,
   RenderTexture,
   Sprite,
   Texture,
@@ -56,8 +57,20 @@ document.body.appendChild(app.canvas);
 
 await Assets.load({ src: m6x11Url, data: { family: "m6x11" } });
 
+const game = new Container();
+const gameTexture = RenderTexture.create({
+  width: app.screen.width,
+  height: app.screen.height,
+});
+const zoomedGameTexture = new Texture({
+  source: gameTexture.source,
+  frame: new Rectangle(0, 0, app.screen.width, app.screen.height),
+});
+const zoomedGameSprite = new Sprite(zoomedGameTexture);
+app.stage.addChild(zoomedGameSprite);
+
 const screen = new Container();
-app.stage.addChild(screen);
+game.addChild(screen);
 
 const start =
   (import.meta.env.DEV && findEntity(EntityName.TestPlayer)) ||
@@ -96,7 +109,7 @@ postprocessFilter.setSeed(room.level.uid);
 screen.filters = postprocessFilter;
 
 const vignette = new Vignette();
-app.stage.addChild(vignette.view);
+game.addChild(vignette.view);
 
 const transitionSurface = new Sprite({
   texture: Texture.WHITE,
@@ -136,6 +149,7 @@ screen.addChild(hudStrip);
 
 function fit() {
   const { pxWid, pxHei } = room.level;
+  gameTexture.resize(app.screen.width, app.screen.height);
   worldTexture.resize(pxWid, pxHei);
   surfaceMask.resize(pxWid, pxHei);
   transitionSurface.setSize(pxWid, pxHei);
@@ -178,6 +192,7 @@ let deaths = 0;
 let transition: { frames: number; swapRoom: () => void } | undefined;
 let blackFrames = 0;
 let frames = 0;
+let zoom = 1;
 
 function checkExit() {
   const { worldX, worldY, worldDepth, pxWid, pxHei } = room.level;
@@ -349,6 +364,19 @@ app.ticker.add((t) => {
     room.renderSurfaceMask(app.renderer, surfaceMask);
   }
   app.renderer.render({ container: world, target: worldTexture });
+  app.renderer.render({ container: game, target: gameTexture });
+
+  const { pxWid, pxHei } = room.level;
+  const roomCenterX = screen.x + (pxWid * screen.scale.x) / 2;
+  const roomCenterY = screen.y + (pxHei * screen.scale.y) / 2;
+  zoomedGameTexture.frame.set(
+    roomCenterX - roomCenterX / zoom,
+    roomCenterY - roomCenterY / zoom,
+    app.screen.width / zoom,
+    app.screen.height / zoom,
+  );
+  zoomedGameTexture.update();
+  zoomedGameSprite.setSize(app.screen.width, app.screen.height);
 });
 
 function renderTransitionSurface() {
@@ -415,6 +443,7 @@ function update() {
   checkExit();
   room.update();
   vignette.update(room);
+  zoom += ([1, 1.005, 1.01, 1.015, 1.02][player.mimicEvaluation.tier] - zoom) * 0.05;
 }
 
 function restartRoom() {

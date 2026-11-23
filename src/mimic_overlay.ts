@@ -7,10 +7,8 @@ import {
   Texture,
   type TextureSource,
 } from "pixi.js";
-import { Sound } from "@pixi/sound";
 import mimicOverlaySheetData from "../assets/generated/mimic_overlay.json";
 import mimicOverlaySheetUrl from "../assets/generated/mimic_overlay.png?url";
-import eatPromptUrl from "../assets/eat_prompt.wav?url";
 import {
   findLoopedFrameAt,
   findRepeatedFrameAt,
@@ -34,7 +32,6 @@ export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
   mimicOverlaySheetData,
 );
 const imageDataBySource = new Map<TextureSource, ImageData>();
-const EAT_PROMPT_SOUND = Sound.from({ url: eatPromptUrl, preload: true });
 
 const VIGNETTE_END = 0.2;
 const VIGNETTE_START = -0.1;
@@ -261,9 +258,6 @@ export class EatableIndicator {
     const { player, tileSize } = room;
     const eatableTile = player.getEatableTile();
     this.view.visible = !player.won && !!eatableTile;
-    const isPromptShown = !player.won && player.shouldShowEatPrompt(room);
-    if (isPromptShown && !this.keyPromptView.visible) EAT_PROMPT_SOUND.play();
-    this.keyPromptView.visible = isPromptShown;
     if (!eatableTile) return;
 
     const { tilePos, frames } = eatableTile;
@@ -280,6 +274,7 @@ export class EatableIndicator {
       this.outlineView.rect(left + column, top + row, 1, 1).fill(outlineColor);
     }
 
+    this.keyPromptView.visible = player.shouldShowEatPrompt(room);
     this.keyPromptView.position.set(
       tilePos.x,
       top - (Math.floor(frames / 30) % 2),

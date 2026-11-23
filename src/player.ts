@@ -18,6 +18,7 @@ import swallowUrl from "../assets/swallow.wav?url";
 import morphUrl from "../assets/morph.wav?url";
 import reverseMorphUrl from "../assets/reverse_morph.wav?url";
 import tierChangeUrl from "../assets/tier_change.wav?url";
+import eatPromptUrl from "../assets/eat_prompt.wav?url";
 import { Input } from "./input";
 import { getMimicProperties, type MimicEvaluation } from "./mimic";
 import { MimicGraphics } from "./mimic_graphics";
@@ -47,6 +48,7 @@ const SWALLOW_SOUND = Sound.from({ url: swallowUrl, preload: true });
 const MORPH_SOUND = Sound.from({ url: morphUrl, preload: true });
 const REVERSE_MORPH_SOUND = Sound.from({ url: reverseMorphUrl, preload: true });
 const TIER_CHANGE_SOUND = Sound.from({ url: tierChangeUrl, preload: true });
+const EAT_PROMPT_SOUND = Sound.from({ url: eatPromptUrl, preload: true });
 
 export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
@@ -184,6 +186,7 @@ export class Player extends Walker {
       tilePos: eatableTilePos,
       frames: isSameEatableTile ? this.eatableTile!.frames + 1 : 0,
     };
+    if (eatableTilePos && !isSameEatableTile) EAT_PROMPT_SOUND.play();
 
     if (this.eating) {
       this.updateEating(room);
