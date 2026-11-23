@@ -308,6 +308,7 @@ let roomNameIconStartMs = 0;
 app.ticker.add((t) => {
   debugOverlay.clear();
   elapsed += t.deltaMS / 1000;
+  if (elapsed < TICK) return;
   while (elapsed >= TICK) {
     elapsed -= TICK;
     update();

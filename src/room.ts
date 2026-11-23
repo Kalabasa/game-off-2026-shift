@@ -51,6 +51,8 @@ const tileIdsByTagName = new Map(
 const texturesByTileId = new Map<number, Texture>();
 const lowerHalfTexturesByTileId = new Map<number, Texture>();
 const upperHalfTexturesByTileId = new Map<number, Texture>();
+const visionMask = RenderTexture.create({ width: 1, height: 1, dynamic: true });
+const drawnUnderObjectsMask = RenderTexture.create({ width: 1, height: 1, dynamic: true });
 for (const tag of tileset.enumTags) {
   if (tag.enumValueId.startsWith(TileTagName.Facing)) {
     const facing =
@@ -152,8 +154,6 @@ export class Room {
   private readonly tileIds: number[][];
   private readonly originalTileIds: Set<number>;
   private readonly layoutValues: number[];
-  private readonly visionMask: RenderTexture;
-  private readonly drawnUnderObjectsMask: RenderTexture;
   private readonly floorMask: Container;
   private readonly wallView: Container;
   readonly vision: Vision;
@@ -186,15 +186,9 @@ export class Room {
       this.tileIds[i].push(t.t);
     }
     this.originalTileIds = new Set(this.tileIds.flat());
-    this.visionMask = RenderTexture.create({
-      width: level.pxWid,
-      height: level.pxHei,
-    });
-    this.drawnUnderObjectsMask = RenderTexture.create({
-      width: level.pxWid,
-      height: level.pxHei,
-    });
-    this.vision = new Vision(this, this.visionMask, this.drawnUnderObjectsMask);
+    visionMask.resize(level.pxWid, level.pxHei);
+    drawnUnderObjectsMask.resize(level.pxWid, level.pxHei);
+    this.vision = new Vision(this, visionMask, drawnUnderObjectsMask);
     this.floorMask = this.drawTiles(
       grid,
       grid.autoLayerTiles.filter((t) => hasTileTag(t.t, TileTagName.DrawnUnderObjects)),
@@ -397,10 +391,10 @@ export class Room {
   }
 
   renderVisionMask(renderer: Renderer) {
-    renderer.render({ container: this.floorMask, target: this.visionMask });
+    renderer.render({ container: this.floorMask, target: visionMask });
     renderer.render({
       container: this.wallView,
-      target: this.visionMask,
+      target: visionMask,
       clear: false,
     });
 
@@ -415,7 +409,7 @@ export class Room {
     for (const view of exemptViews) view.blendMode = "erase";
     renderer.render({
       container: this.spriteView,
-      target: this.visionMask,
+      target: visionMask,
       clear: false,
     });
     for (const view of exemptViews) view.blendMode = "normal";
@@ -429,15 +423,15 @@ export class Room {
       ...this.spriteView.children.filter((view) => !drawnUnderObjectsViews.includes(view)),
     ];
     for (const view of erasedViews) view.blendMode = "erase";
-    renderer.render({ container: this.floorMask, target: this.drawnUnderObjectsMask });
+    renderer.render({ container: this.floorMask, target: drawnUnderObjectsMask });
     renderer.render({
       container: this.wallView,
-      target: this.drawnUnderObjectsMask,
+      target: drawnUnderObjectsMask,
       clear: false,
     });
     renderer.render({
       container: this.spriteView,
-      target: this.drawnUnderObjectsMask,
+      target: drawnUnderObjectsMask,
       clear: false,
     });
     for (const view of erasedViews) view.blendMode = "normal";
