@@ -30,14 +30,17 @@ export function createTextWithMimicName(
     textBefore.style,
     false,
   );
+  const lastLine = textBeforeLayout.lines.at(-1)!;
+  const lineHeight = textBefore.height / textBeforeLayout.lines.length;
+  const lastLineY = textBefore.height - lineHeight;
   tile.position.set(
-    Math.round(textBeforeLayout.width * textBeforeLayout.scale),
-    Math.round(textBefore.height / 2),
+    Math.round(lastLine.width * textBeforeLayout.scale),
+    Math.round(lastLineY + lineHeight / 2),
   );
   const name = createBitmapText(
     " " + getMimicProperties(mimicTarget).name.toUpperCase(),
   );
-  name.x = Math.round(tile.x + tile.width);
+  name.position.set(Math.round(tile.x + tile.width), Math.round(lastLineY));
 
   const view = new Container();
   view.addChild(textBefore, tile, name);
