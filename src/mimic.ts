@@ -450,6 +450,7 @@ function withMoveableCheck(
 ) {
   return (room: Room, player: Player): MimicEvaluation => {
     const evaluation = evaluate(room, player);
+    if (player.isMoving()) return { ...evaluation, tier: 0 };
     if (evaluation.tier === 3) {
       const tilePos = room.getTilePos(player.x, player.y);
       if (
@@ -458,8 +459,6 @@ function withMoveableCheck(
       ) {
         return makeEvaluation(4, tilePos);
       }
-    } else if (player.isMoving()) {
-      return { ...evaluation, tier: 0 };
     }
     return evaluation;
   };

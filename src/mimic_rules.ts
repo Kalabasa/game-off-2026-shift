@@ -43,10 +43,6 @@ export function getPosInFront(room: Room, player: Player) {
     y: playerTilePos.y + tileDy * room.tileSize,
   };
 
-  const forwardDist =
-    (posInFront.x - player.x) * tileDx + (posInFront.y - player.y) * tileDy;
-  if (forwardDist > 1.25 * room.tileSize) return null;
-
   return posInFront;
 }
 
@@ -103,11 +99,7 @@ export function getPositionsInTileRadius(
       radius * 2,
     )
     .filter(
-      (pos) =>
-        Math.hypot(
-          pos.x - tilePos.x,
-          pos.y - tilePos.y,
-        ) <= radius,
+      (pos) => Math.hypot(pos.x - tilePos.x, pos.y - tilePos.y) <= radius,
     );
   return sortPositionsByDistance(positions, x, y);
 }
