@@ -123,7 +123,7 @@ screen.addChild(transitionSurface);
 const dimSurface = new Sprite({
   texture: Texture.WHITE,
   blendMode: "subtract",
-  tint: [0.15, 0.15, 0.15],
+  tint: [0.5, 0.5, 0.5],
 });
 screen.addChild(dimSurface);
 

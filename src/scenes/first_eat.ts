@@ -9,7 +9,7 @@ export const firstEatScene: Scene = {
 
     const mimicTarget = [...room.player.getEatenMimicTargets()][0];
     const dialogTexts = [
-      "i have assimilated the form of ",
+      "i have assimilated the ",
       "press SPACE to MORPH into ",
     ];
     if (shownDialogCount === dialogTexts.length) return;

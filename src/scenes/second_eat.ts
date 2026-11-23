@@ -12,7 +12,7 @@ export const secondEatScene: Scene = {
 
     dialog.show(
       shownDialogCount === 0
-        ? createTextWithMimicName("assimilated the form ", mimicTarget)
+        ? createTextWithMimicName("assimilated another form\n", mimicTarget)
         : createBitmapText("HOLD down SPACE to CHOOSE a form"),
     );
     shownDialogCount++;
