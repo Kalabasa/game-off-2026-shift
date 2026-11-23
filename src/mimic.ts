@@ -12,20 +12,11 @@ import {
 import type { Player } from "./player";
 import { hasTileTag, type Room } from "./room";
 
-type IndicatorIcon =
-  | "cons-effect"
-  | "t1-effect"
-  | "t2-effect"
-  | "t3-effect"
-  | "t4-effect"
-  | "t1-break"
-  | "t2-break"
-  | "t3-break"
-  | "t4-break";
+export type IndicatorType = "effect" | "break" | "block";
 
 export type MimicIndicator =
-  | { room: IndicatorIcon }
-  | { x: number; y: number; icon: IndicatorIcon; isNegative?: boolean };
+  | { room: false; x: number; y: number; type: IndicatorType; tier: number }
+  | { room: true; type: IndicatorType; tier: number };
 
 export interface MimicEvaluation {
   tier: number;
@@ -120,7 +111,7 @@ function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
     return {
       tier: 0,
       playerIndicator: 0,
-      worldIndicator: { room: "cons-effect" },
+      worldIndicator: { room: true, type: "block", tier: 0 },
     };
   }
 
@@ -145,9 +136,11 @@ function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
       tier: 1,
       playerIndicator: 1,
       worldIndicator: {
+        room: false,
         x: posInFront.x,
         y: posInFront.y,
-        icon: "cons-effect",
+        type: "block",
+        tier: 1,
       },
     };
   }
@@ -159,7 +152,11 @@ function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
     return makeEvaluation(2, adjacentDeskPositions[0]);
   }
 
-  return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
+  return {
+    tier: 1,
+    playerIndicator: 1,
+    worldIndicator: { room: true, type: "effect", tier: 1 },
+  };
 }
 
 function evaluateTableChairMimic(
@@ -172,7 +169,7 @@ function evaluateTableChairMimic(
     return {
       tier: 0,
       playerIndicator: 0,
-      worldIndicator: { room: "cons-effect" },
+      worldIndicator: { room: true, type: "block", tier: 0 },
     };
   }
 
@@ -201,9 +198,11 @@ function evaluateTableChairMimic(
       tier: 1,
       playerIndicator: 1,
       worldIndicator: {
+        room: false,
         x: posInFront.x,
         y: posInFront.y,
-        icon: "cons-effect",
+        type: "block",
+        tier: 1,
       },
     };
   }
@@ -215,7 +214,11 @@ function evaluateTableChairMimic(
     return makeEvaluation(2, adjacentTablePositions[0]);
   }
 
-  return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
+  return {
+    tier: 1,
+    playerIndicator: 1,
+    worldIndicator: { room: true, type: "effect", tier: 1 },
+  };
 }
 
 function evaluateTableMimic(room: Room, player: Player): MimicEvaluation {
@@ -228,7 +231,7 @@ function evaluateTableMimic(room: Room, player: Player): MimicEvaluation {
     return {
       tier: 0,
       playerIndicator: 0,
-      worldIndicator: { room: "cons-effect" },
+      worldIndicator: { room: true, type: "block", tier: 0 },
     };
   }
 
@@ -236,7 +239,7 @@ function evaluateTableMimic(room: Room, player: Player): MimicEvaluation {
     return {
       tier: 1,
       playerIndicator: 1,
-      worldIndicator: { x, y, icon: "cons-effect" },
+      worldIndicator: { room: false, x, y, type: "block", tier: 1 },
     };
   }
 
@@ -255,7 +258,11 @@ function evaluateTableMimic(room: Room, player: Player): MimicEvaluation {
     return makeEvaluation(2, adjacentChairPositions[0]);
   }
 
-  return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
+  return {
+    tier: 1,
+    playerIndicator: 1,
+    worldIndicator: { room: true, type: "effect", tier: 1 },
+  };
 }
 
 function evaluatePlantMimic(room: Room, player: Player): MimicEvaluation {
@@ -264,7 +271,7 @@ function evaluatePlantMimic(room: Room, player: Player): MimicEvaluation {
     return {
       tier: 0,
       playerIndicator: 0,
-      worldIndicator: { room: "cons-effect" },
+      worldIndicator: { room: true, type: "block", tier: 0 },
     };
   }
 
@@ -287,7 +294,11 @@ function evaluatePlantMimic(room: Room, player: Player): MimicEvaluation {
   );
   if (adjacentWallPos) return makeEvaluation(2, adjacentWallPos);
 
-  return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
+  return {
+    tier: 1,
+    playerIndicator: 1,
+    worldIndicator: { room: true, type: "effect", tier: 1 },
+  };
 }
 
 function evaluateCrateMimic(room: Room, player: Player): MimicEvaluation {
@@ -296,7 +307,7 @@ function evaluateCrateMimic(room: Room, player: Player): MimicEvaluation {
     return {
       tier: 0,
       playerIndicator: 0,
-      worldIndicator: { room: "cons-effect" },
+      worldIndicator: { room: true, type: "block", tier: 0 },
     };
   }
 
@@ -315,7 +326,11 @@ function evaluateCrateMimic(room: Room, player: Player): MimicEvaluation {
   );
   if (nearbyCratePos) return makeEvaluation(2, nearbyCratePos);
 
-  return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
+  return {
+    tier: 1,
+    playerIndicator: 1,
+    worldIndicator: { room: true, type: "effect", tier: 1 },
+  };
 }
 
 function evaluateLauncherMimic(room: Room, player: Player): MimicEvaluation {
@@ -324,7 +339,7 @@ function evaluateLauncherMimic(room: Room, player: Player): MimicEvaluation {
     return {
       tier: 0,
       playerIndicator: 0,
-      worldIndicator: { room: "cons-effect" },
+      worldIndicator: { room: true, type: "block", tier: 0 },
     };
   }
 
@@ -348,7 +363,11 @@ function evaluateLauncherMimic(room: Room, player: Player): MimicEvaluation {
     return makeEvaluation(2, nearbyLongTablePositions[0]);
   }
 
-  return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
+  return {
+    tier: 1,
+    playerIndicator: 1,
+    worldIndicator: { room: true, type: "effect", tier: 1 },
+  };
 }
 
 function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
@@ -357,7 +376,7 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
     return {
       tier: 0,
       playerIndicator: 0,
-      worldIndicator: { room: "cons-effect" },
+      worldIndicator: { room: true, type: "block", tier: 0 },
     };
   }
 
@@ -376,9 +395,11 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
       tier: 1,
       playerIndicator: 1,
       worldIndicator: {
+        room: false,
         x: posInFront.x,
         y: posInFront.y,
-        icon: "cons-effect",
+        type: "block",
+        tier: 1,
       },
     };
   }
@@ -409,7 +430,11 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
     return makeEvaluation(2, sideChairPos);
   }
 
-  return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
+  return {
+    tier: 1,
+    playerIndicator: 1,
+    worldIndicator: { room: true, type: "effect", tier: 1 },
+  };
 }
 
 function evaluateStatueMimic(room: Room, player: Player): MimicEvaluation {
@@ -427,7 +452,7 @@ function findBlockedIndicator(
 ): MimicIndicator | undefined {
   const blockedPos = findBlocked(room, player.x, player.y);
   return blockedPos
-    ? { ...blockedPos, icon: "cons-effect", isNegative: true }
+    ? { room: false, ...blockedPos, type: "block", tier: 1 }
     : undefined;
 }
 
@@ -438,10 +463,7 @@ function makeEvaluation(
   return {
     tier,
     playerIndicator: tier,
-    worldIndicator: {
-      ...pos,
-      icon: `t${tier}-effect`,
-    },
+    worldIndicator: { room: false, ...pos, type: "effect", tier },
   };
 }
 
@@ -477,24 +499,18 @@ function withBreak(evaluate: (room: Room, player: Player) => MimicEvaluation) {
       evaluation.playerIndicator < lastEvaluation.playerIndicator &&
       lastIndicator
     ) {
-      const breakIcons: Record<number, IndicatorIcon> = {
-        1: "t1-break",
-        2: "t2-break",
-        3: "t3-break",
-        4: "t4-break",
-      };
-      const breakIcon = breakIcons[lastEvaluation.playerIndicator];
+      const tier = lastEvaluation.playerIndicator;
       return {
         ...evaluation,
-        worldIndicator:
-          "icon" in lastIndicator
-            ? {
-                x: lastIndicator.x,
-                y: lastIndicator.y,
-                icon: breakIcon,
-                isNegative: true,
-              }
-            : { room: breakIcon },
+        worldIndicator: lastIndicator.room
+          ? { room: true, type: "break", tier }
+          : {
+              room: false,
+              x: lastIndicator.x,
+              y: lastIndicator.y,
+              type: "break",
+              tier,
+            },
       };
     }
     return evaluation;

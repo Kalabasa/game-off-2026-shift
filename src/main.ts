@@ -25,7 +25,11 @@ import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
 import { ALERT_SOUNDS, AlertState } from "./guard";
 import { MimicMenu } from "./mimic_menu";
-import { MIMIC_OVERLAY_SHEET, Vignette } from "./mimic_overlay";
+import {
+  MIMIC_OVERLAY_SHEET,
+  Vignette,
+  getIndicatorIcon,
+} from "./mimic_overlay";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
 import { Player } from "./player";
@@ -331,16 +335,14 @@ app.ticker.add((t) => {
     !player.won && player.isMimicking()
       ? player.mimicEvaluation?.worldIndicator
       : undefined;
-  const roomNameIconName =
-    roomNameIndicator && "room" in roomNameIndicator
-      ? roomNameIndicator.room
-      : undefined;
+  const roomIndicator = roomNameIndicator?.room ? roomNameIndicator : undefined;
+  const roomNameIconName = roomIndicator && getIndicatorIcon(roomIndicator);
   if (roomNameIconName !== shownRoomNameIconName) {
     shownRoomNameIconName = roomNameIconName;
     roomNameIconStartMs = performance.now();
   }
   roomNameIcon.visible = !!roomNameIconName;
-  roomNameMimicTargetSprite.visible = roomNameIconName === "cons-effect";
+  roomNameMimicTargetSprite.visible = roomIndicator?.type === "block";
   if (roomNameIconName) {
     const frames = getTagFrames(
       MIMIC_OVERLAY_SHEET,
@@ -356,7 +358,7 @@ app.ticker.add((t) => {
     ).texture;
 
     const roomNameTextRight = roomNameText.x + roomNameText.width;
-    if (roomNameIconName === "cons-effect") {
+    if (roomIndicator?.type === "block") {
       roomNameIcon.anchor.set(0, 0.5);
       roomNameIcon.position.set(roomNameTextRight, HUD_STRIP_HEIGHT / 2);
       roomNameMimicTargetSprite.texture = getTileTexture(

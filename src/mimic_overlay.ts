@@ -10,7 +10,14 @@ import {
   Texture,
   type TextureSource,
 } from "pixi.js";
-import { WORLD_INDICATOR_SOUND, playSound } from "./sound";
+import {
+  BLOCK_INDICATOR_SOUND,
+  BREAK_INDICATOR_SOUND,
+  T2_INDICATOR_SOUND,
+  T3_INDICATOR_SOUND,
+  T4_INDICATOR_SOUND,
+  playSound,
+} from "./sound";
 import mimicOverlaySheetData from "../assets/generated/mimic_overlay.json";
 import mimicOverlaySheetUrl from "../assets/generated/mimic_overlay.png?url";
 import {
@@ -28,7 +35,11 @@ import {
   WHITE,
 } from "./colors";
 import { ICONS_SHEET } from "./guard";
-import type { MimicEvaluation, MimicIndicator } from "./mimic";
+import type {
+  IndicatorType,
+  MimicEvaluation,
+  MimicIndicator,
+} from "./mimic";
 import type { Room } from "./room";
 
 export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
@@ -72,8 +83,8 @@ export class MimicIndicators {
     | {
         x: number;
         y: number;
-        icon: string;
-        isNegative?: boolean;
+        type: IndicatorType;
+        tier: number;
         startMs: number;
       }
     | undefined;
@@ -85,10 +96,13 @@ export class MimicIndicators {
       !findRepeatedFrameAt(
         getTagFrames(
           MIMIC_OVERLAY_SHEET,
-          this.playingIndicator.icon,
+          getIndicatorIcon(this.playingIndicator),
           "overlay",
         ),
-        getTagRepeat(MIMIC_OVERLAY_SHEET, this.playingIndicator.icon),
+        getTagRepeat(
+          MIMIC_OVERLAY_SHEET,
+          getIndicatorIcon(this.playingIndicator),
+        ),
         nowMs - this.playingIndicator.startMs,
       )
     ) {
@@ -103,23 +117,36 @@ export class MimicIndicators {
       !isSameIndicator(indicator, lastIndicator, room.tileSize)
     ) {
       const isHiddenByNegative =
-        "icon" in indicator &&
-        this.playingIndicator?.isNegative &&
-        !indicator.isNegative;
+        !indicator.room &&
+        this.playingIndicator &&
+        this.playingIndicator.type !== "effect" &&
+        indicator.type === "effect";
       if (!isHiddenByNegative) {
-        if (this.lastEvaluation) {
-          const semitones = (evaluation!.playerIndicator - 2) * 4;
-          playSound(WORLD_INDICATOR_SOUND, { speed: 2 ** (semitones / 12) });
+        if (this.lastEvaluation && !indicator.room) {
+          if (indicator.type === "break") {
+            playSound(BREAK_INDICATOR_SOUND);
+          } else if (indicator.type === "block") {
+            playSound(BLOCK_INDICATOR_SOUND);
+          } else {
+            const effectSound = [
+              undefined,
+              undefined,
+              T2_INDICATOR_SOUND,
+              T3_INDICATOR_SOUND,
+              T4_INDICATOR_SOUND,
+            ][indicator.tier];
+            if (effectSound) playSound(effectSound);
+          }
         }
-        if ("icon" in indicator) this.playingIndicator = undefined;
+        if (!indicator.room) this.playingIndicator = undefined;
       }
     }
     if (
       !this.playingIndicator &&
       !isSameIndicator(indicator, lastIndicator, room.tileSize) &&
       indicator &&
-      "icon" in indicator &&
-      getTagRepeat(MIMIC_OVERLAY_SHEET, indicator.icon) != null
+      !indicator.room &&
+      getTagRepeat(MIMIC_OVERLAY_SHEET, getIndicatorIcon(indicator)) != null
     ) {
       this.playingIndicator = { ...indicator, startMs: nowMs };
     }
@@ -152,10 +179,11 @@ export class MimicIndicators {
 
     const tileIndicator =
       this.playingIndicator ??
-      (indicator && "icon" in indicator ? indicator : undefined);
+      (indicator && !indicator.room ? indicator : undefined);
     if (!tileIndicator) return;
 
-    const { x, y, icon } = tileIndicator;
+    const { x, y } = tileIndicator;
+    const icon = getIndicatorIcon(tileIndicator);
     const repeat = getTagRepeat(MIMIC_OVERLAY_SHEET, icon);
     const { playingIndicator } = this;
     const [maskedSprite, overlaySprite] = createEffectSprites(
@@ -177,7 +205,7 @@ export class MimicIndicators {
           : frames.at(-1)!;
       },
     );
-    if (icon === "cons-effect") {
+    if (tileIndicator.type === "block") {
       this.view.addChild(maskedSprite, overlaySprite);
       return;
     }
@@ -205,18 +233,30 @@ function isSameIndicator(
   tileSize: number,
 ) {
   if (!indicator || !otherIndicator) return indicator === otherIndicator;
-  if ("room" in indicator || "room" in otherIndicator) {
+  if (indicator.room || otherIndicator.room) {
     return (
-      "room" in indicator &&
-      "room" in otherIndicator &&
-      indicator.room === otherIndicator.room
+      indicator.room &&
+      otherIndicator.room &&
+      indicator.type === otherIndicator.type &&
+      indicator.tier === otherIndicator.tier
     );
   }
   return (
-    indicator.icon === otherIndicator.icon &&
+    indicator.type === otherIndicator.type &&
+    indicator.tier === otherIndicator.tier &&
     Math.abs(indicator.x - otherIndicator.x) < tileSize &&
     Math.abs(indicator.y - otherIndicator.y) < tileSize
   );
+}
+
+export function getIndicatorIcon({
+  type,
+  tier,
+}: {
+  type: IndicatorType;
+  tier: number;
+}) {
+  return type === "block" ? "cons-effect" : `t${tier}-${type}`;
 }
 
 function createEffectSprites(

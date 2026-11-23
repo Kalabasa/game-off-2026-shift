@@ -3,7 +3,11 @@ import dialogOpenUrl from "../assets/dialog_open.wav?url";
 import menuOpenUrl from "../assets/menu_open.wav?url";
 import menuSelectUrl from "../assets/menu_select.wav?url";
 import menuConfirmUrl from "../assets/menu_confirm.wav?url";
-import worldIndicatorUrl from "../assets/world_indicator.wav?url";
+import blockIndicatorUrl from "../assets/block_indicator.wav?url";
+import breakIndicatorUrl from "../assets/break_indicator.wav?url";
+import t2IndicatorUrl from "../assets/t2_indicator.wav?url";
+import t3IndicatorUrl from "../assets/t3_indicator.wav?url";
+import t4IndicatorUrl from "../assets/t4_indicator.wav?url";
 import eatUrl from "../assets/eat.wav?url";
 import swallowUrl from "../assets/swallow.wav?url";
 import morphUrl from "../assets/morph.wav?url";
@@ -45,8 +49,26 @@ export const MENU_CONFIRM_SOUND = Sound.from({
   url: menuConfirmUrl,
   preload: true,
 });
-export const WORLD_INDICATOR_SOUND = Sound.from({
-  url: worldIndicatorUrl,
+export const BLOCK_INDICATOR_SOUND = Sound.from({
+  url: blockIndicatorUrl,
+  preload: true,
+  volume: 0.07,
+});
+export const BREAK_INDICATOR_SOUND = Sound.from({
+  url: breakIndicatorUrl,
+  preload: true,
+  volume: 0.15,
+});
+export const T2_INDICATOR_SOUND = Sound.from({
+  url: t2IndicatorUrl,
+  preload: true,
+});
+export const T3_INDICATOR_SOUND = Sound.from({
+  url: t3IndicatorUrl,
+  preload: true,
+});
+export const T4_INDICATOR_SOUND = Sound.from({
+  url: t4IndicatorUrl,
   preload: true,
 });
 
