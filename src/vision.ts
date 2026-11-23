@@ -25,6 +25,7 @@ export class Vision {
   private detectionCenter = { x: 0, y: 0 };
   private readonly wallEdges: Edge[] = [];
   private readonly wallVertices: { x: number; y: number }[] = [];
+  private vertices: { x: number; y: number }[] = [];
 
   constructor(room: Room, visionMask: Texture, drawnUnderObjectsMask: Texture) {
     this.filter = new VisionFilter(visionMask, drawnUnderObjectsMask);
@@ -93,7 +94,32 @@ export class Vision {
     }
 
     this.detectionCenter = { x: Math.round(room.player.x), y: Math.round(room.player.y) };
-    drawVision(this.view, room, this.wallEdges, this.wallVertices);
+
+    const cellSize = room.field.cellSize;
+    this.vertices = [...this.wallVertices];
+    const isOpaqueNonWallCell = (cx: number, cy: number) =>
+      isOpaqueCell(room, cx, cy) &&
+      !room.isWall((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
+    for (let cy = 0; cy <= room.level.pxHei / cellSize; cy++) {
+      for (let cx = 0; cx <= room.level.pxWid / cellSize; cx++) {
+        const isTopLeftOpaque = isOpaqueNonWallCell(cx - 1, cy - 1);
+        const isTopRightOpaque = isOpaqueNonWallCell(cx, cy - 1);
+        const isBottomLeftOpaque = isOpaqueNonWallCell(cx - 1, cy);
+        const isBottomRightOpaque = isOpaqueNonWallCell(cx, cy);
+        const isHorizontalEdge =
+          isTopLeftOpaque === isTopRightOpaque &&
+          isBottomLeftOpaque === isBottomRightOpaque;
+        const isVerticalEdge =
+          isTopLeftOpaque === isBottomLeftOpaque &&
+          isTopRightOpaque === isBottomRightOpaque;
+        const isCorner = !isHorizontalEdge && !isVerticalEdge;
+        if (!isCorner) continue;
+
+        this.vertices.push({ x: cx * cellSize, y: cy * cellSize });
+      }
+    }
+
+    drawVision(this.view, room, this.wallEdges, this.vertices);
     this.filter.setPlayerDetectionRadius(
       this.detectionCenter.x,
       this.detectionCenter.y,
@@ -106,16 +132,15 @@ export class Vision {
   }
 
   findDetectionWarningAngleRanges(room: Room) {
-    const { detectionCenter, wallEdges, wallVertices } = this;
+    const { detectionCenter, wallEdges, vertices } = this;
     const detectionRadius = Math.round(this.detectionRadius!);
     const playerAngles: number[] = [];
     for (let i = 0; i < 180; i++) playerAngles.push((i * Math.PI) / 90);
     const playerPoints = getRayPolygon(
-      room,
       detectionCenter,
       detectionRadius,
       playerAngles,
-      wallVertices,
+      vertices,
       (angle) => castRay(room, detectionCenter, angle, detectionRadius, wallEdges),
     );
 
@@ -286,7 +311,7 @@ function drawVision(
   g: Graphics,
   room: Room,
   wallEdges: Edge[],
-  wallVertices: { x: number; y: number }[],
+  vertices: { x: number; y: number }[],
 ) {
   g.clear();
   const cellSize = room.field.cellSize;
@@ -311,12 +336,12 @@ function drawVision(
     const angles = [faceAngle - VIEW_ANGLE / 2, faceAngle + VIEW_ANGLE / 2];
     for (let i = 0; i < 180; i++) angles.push((i * Math.PI) / 90);
 
-    const conePoints = getRayPolygon(room, apex, apexOffset + viewRadius, angles, wallVertices, (angle) =>
+    const conePoints = getRayPolygon(apex, apexOffset + viewRadius, angles, vertices, (angle) =>
       castViewRay(room, enemyPosition, faceAngle, apex, angle, wallEdges),
     );
     g.poly(conePoints).fill(WHITE);
 
-    const circlePoints = getRayPolygon(room, enemyPosition, CIRCLE_TILE_RADIUS * room.tileSize, angles, wallVertices, (angle) =>
+    const circlePoints = getRayPolygon(enemyPosition, CIRCLE_TILE_RADIUS * room.tileSize, angles, vertices, (angle) =>
       castRay(room, enemyPosition, angle, CIRCLE_TILE_RADIUS * room.tileSize, wallEdges),
     );
     g.poly(circlePoints).fill(WHITE);
@@ -324,37 +349,12 @@ function drawVision(
 }
 
 function getRayPolygon(
-  room: Room,
   origin: { x: number; y: number },
   radius: number,
   angles: number[],
-  wallVertices: { x: number; y: number }[],
+  vertices: { x: number; y: number }[],
   castRayAt: (angle: number) => { x: number; y: number; isBlocked: boolean },
 ): { x: number; y: number }[] {
-  const cellSize = room.field.cellSize;
-  const vertices = [...wallVertices];
-  const isOpaqueNonWallCell = (cx: number, cy: number) =>
-    isOpaqueCell(room, cx, cy) &&
-    !room.isWall((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
-  for (let cy = 0; cy <= room.level.pxHei / cellSize; cy++) {
-    for (let cx = 0; cx <= room.level.pxWid / cellSize; cx++) {
-      const isTopLeftOpaque = isOpaqueNonWallCell(cx - 1, cy - 1);
-      const isTopRightOpaque = isOpaqueNonWallCell(cx, cy - 1);
-      const isBottomLeftOpaque = isOpaqueNonWallCell(cx - 1, cy);
-      const isBottomRightOpaque = isOpaqueNonWallCell(cx, cy);
-      const isHorizontalEdge =
-        isTopLeftOpaque === isTopRightOpaque &&
-        isBottomLeftOpaque === isBottomRightOpaque;
-      const isVerticalEdge =
-        isTopLeftOpaque === isBottomLeftOpaque &&
-        isTopRightOpaque === isBottomRightOpaque;
-      const isCorner = !isHorizontalEdge && !isVerticalEdge;
-      if (!isCorner) continue;
-
-      vertices.push({ x: cx * cellSize, y: cy * cellSize });
-    }
-  }
-
   const vertexAngles: number[] = [];
   for (const vertex of vertices) {
     const vertexDistance = Math.hypot(vertex.x - origin.x, vertex.y - origin.y);
