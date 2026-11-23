@@ -366,7 +366,7 @@ export class Player extends Walker {
     const { x, y, mimicFacing, cooldown } = this.previousState;
     const hasFired = this.cooldown > cooldown;
     return (
-      Math.hypot(this.x - x, this.y - y) >= 0.25 ||
+      Math.hypot(this.x - x, this.y - y) >= 0.15 ||
       this.getMimicFacing() !== mimicFacing ||
       hasFired
     );

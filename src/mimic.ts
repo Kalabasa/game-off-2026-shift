@@ -365,21 +365,6 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
     return { tier: 1, playerIndicator: 1, worldIndicator: blockedIndicator };
   }
 
-  const facing = player.getMimicFacing();
-  const facingTVPos = getPositionsInTileRadius(room, x, y, 5).find(
-    (pos) =>
-      room.hasTag(pos.x, pos.y, TileTagName.TV) &&
-      isInDirection(room, "front", facing, pos.x - x, pos.y - y) &&
-      isInDirection(
-        room,
-        "front",
-        room.getFacingAt(pos.x, pos.y),
-        x - pos.x,
-        y - pos.y,
-      ),
-  );
-  if (facingTVPos) return makeEvaluation(3, facingTVPos);
-
   const posInFront = getPosInFront(room, player);
   if (
     posInFront &&
@@ -397,13 +382,31 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
+  const facing = player.getMimicFacing();
   const sideChairPos = getAdjacentPositions(room, x, y).find(
     (pos) =>
       room.hasTag(pos.x, pos.y, TileTagName.LoungeChair) &&
       room.getFacingAt(pos.x, pos.y) === facing &&
       isInDirection(room, "sideStraight", facing, pos.x - x, pos.y - y),
   );
-  if (sideChairPos) return makeEvaluation(2, sideChairPos);
+
+  const facingTVPos = getPositionsInTileRadius(room, x, y, 5).find(
+    (pos) =>
+      room.hasTag(pos.x, pos.y, TileTagName.TV) &&
+      isInDirection(room, "front", facing, pos.x - x, pos.y - y) &&
+      isInDirection(
+        room,
+        "front",
+        room.getFacingAt(pos.x, pos.y),
+        x - pos.x,
+        y - pos.y,
+      ),
+  );
+
+  if (sideChairPos) {
+    if (facingTVPos) return makeEvaluation(3, facingTVPos);
+    return makeEvaluation(2, sideChairPos);
+  }
 
   return { tier: 1, playerIndicator: 1, worldIndicator: { room: "t1-effect" } };
 }
