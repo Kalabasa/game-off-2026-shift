@@ -25,13 +25,13 @@ export function createTextWithMimicName(
     anchor: { x: 0, y: 0.5 },
     scale: 0.5,
   });
-  const textBeforeLayout = BitmapFontManager.measureText(
+  const textBeforeLayout = BitmapFontManager.getLayout(
     textBeforeName,
     textBefore.style,
     false,
   );
-  const lastLine = textBeforeLayout.lines.at(-1)!;
-  const lineHeight = textBefore.height / textBeforeLayout.lines.length;
+  const lastLine = textBeforeLayout.lines.at(-2)!;
+  const lineHeight = textBefore.height / (textBeforeLayout.lines.length - 1);
   const lastLineY = textBefore.height - lineHeight;
   tile.position.set(
     Math.round(lastLine.width * textBeforeLayout.scale),
