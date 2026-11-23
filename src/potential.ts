@@ -48,21 +48,23 @@ export class PotentialField {
 
   constructor(room: Room) {
     this.cellSize = room.tileSize / FIELD_SCALE;
-    this.cells = Array.from({ length: room.level.pxHei / this.cellSize }, (_, cy) =>
-      Array.from({ length: room.level.pxWid / this.cellSize }, (_, cx) => {
-        const { x, y } = this.getCellPos(cx, cy);
-        return {
-          walkable: room.isWalkable(x, y),
-          isStair:
-            room.hasTag(x, y, TileTagName.StairUp) ||
-            room.hasTag(x, y, TileTagName.StairDown),
-          isTripwire: room.isTripwire(x, y),
-          exposure: 0,
-          value: 0,
-          error: 0,
-          scheduled: [],
-        };
-      }),
+    this.cells = Array.from(
+      { length: room.level.pxHei / this.cellSize },
+      (_, cy) =>
+        Array.from({ length: room.level.pxWid / this.cellSize }, (_, cx) => {
+          const { x, y } = this.getCellPos(cx, cy);
+          return {
+            walkable: room.isWalkable(x, y),
+            isStair:
+              room.hasTag(x, y, TileTagName.StairUp) ||
+              room.hasTag(x, y, TileTagName.StairDown),
+            isTripwire: room.isTripwire(x, y),
+            exposure: 0,
+            value: 0,
+            error: 0,
+            scheduled: [],
+          };
+        }),
     );
     this.propagateInterval = Math.round(this.cellSize / PLAYER_SPEED);
   }
@@ -140,7 +142,10 @@ export class PotentialField {
     }
 
     this.applyScheduledDeltas();
-    if ((this.time - this.lastRecognizedTime - 1) % this.propagateInterval === 0) {
+    if (
+      (this.time - this.lastRecognizedTime - 1) % this.propagateInterval ===
+      0
+    ) {
       this.propagate(enemies);
     }
     this.applyExposure();
@@ -164,7 +169,14 @@ export class PotentialField {
     if (!isDebugMode()) return;
     this.forEachProbability((p, x, y) => {
       const fraction = Math.max(0, 1 + Math.log10(p) / 6);
-      debugOverlay.arc(x, y, this.cellSize / 2 - 1, -Math.PI / 2, -Math.PI / 2 + fraction * 2 * Math.PI, { color: PLAYER });
+      debugOverlay.arc(
+        x,
+        y,
+        this.cellSize / 2 - 1,
+        -Math.PI / 2,
+        -Math.PI / 2 + fraction * 2 * Math.PI,
+        { color: PLAYER },
+      );
     });
   }
 
@@ -196,14 +208,26 @@ export class PotentialField {
       if (remaining <= 0) return;
       const wait = error / remaining;
       const center = this.getCellPos(cx, cy);
-      const moves = MOVES.filter(([cellDx, cellDy]) => this.canMove(cx, cy, cellDx, cellDy)).map(
-        ([cellDx, cellDy, cellDist]) => ({
+      const moves = MOVES.filter(([cellDx, cellDy]) =>
+        this.canMove(cx, cy, cellDx, cellDy),
+      ).map(([cellDx, cellDy, cellDist]) => {
+        const isIntoTripwire =
+          (cellDx || cellDy) &&
+          this.cells[cy + cellDy]?.[cx + cellDx]?.isTripwire;
+        return {
           cellDx,
           cellDy,
           cellDist,
-          weight: getMoveWeight(cellDx, cellDy, center, enemies, this.cellSize * FIELD_SCALE),
-        }),
-      );
+          weight:
+            getMoveWeight(
+              cellDx,
+              cellDy,
+              center,
+              enemies,
+              this.cellSize * FIELD_SCALE,
+            ) * (isIntoTripwire ? 0.0000001 : 1),
+        };
+      });
       const totalWeight = moves.reduce((sum, m) => sum + m.weight, 1);
       for (const { cellDx, cellDy, cellDist, weight } of moves) {
         const share = (remaining * weight) / totalWeight;
@@ -220,13 +244,20 @@ export class PotentialField {
     });
   }
 
-  private canMove(cx: number, cy: number, cellDx: number, cellDy: number): boolean {
+  private canMove(
+    cx: number,
+    cy: number,
+    cellDx: number,
+    cellDy: number,
+  ): boolean {
     const next = this.cells[cy + cellDy]?.[cx + cellDx];
     if (!next) return !(cellDx && cellDy);
     if (!next.walkable || next.exposure !== 0) return false;
-    if (next.isTripwire) return false;
     if (!cellDx || !cellDy) return true;
-    return this.cells[cy][cx + cellDx].walkable && this.cells[cy + cellDy][cx].walkable;
+    return (
+      this.cells[cy][cx + cellDx].walkable &&
+      this.cells[cy + cellDy][cx].walkable
+    );
   }
 
   private applyExposure() {
@@ -247,7 +278,9 @@ export class PotentialField {
   }
 
   private getCellAt(x: number, y: number): Cell | undefined {
-    return this.cells[Math.floor(y / this.cellSize)]?.[Math.floor(x / this.cellSize)];
+    return this.cells[Math.floor(y / this.cellSize)]?.[
+      Math.floor(x / this.cellSize)
+    ];
   }
 
   private getCellPos(cx: number, cy: number) {
@@ -279,7 +312,8 @@ function getMoveWeight(
     const ey = enemy.y - c.y;
     const dist = Math.hypot(ex, ey);
     if (!dist) continue;
-    const cos = (cellDx * ex + cellDy * ey) / (Math.hypot(cellDx, cellDy) * dist);
+    const cos =
+      (cellDx * ex + cellDy * ey) / (Math.hypot(cellDx, cellDy) * dist);
     const falloff = Math.max(0, 1 - dist / (6 * tileSize));
     weight *= 1 - 0.98 * Math.max(cos, 0) * falloff;
     weight *= 1 + 2 * Math.max(-cos, 0) * falloff;
