@@ -1,0 +1,90 @@
+import { type PlayOptions, Sound } from "@pixi/sound";
+import startUrl from "../assets/start.wav?url";
+import dialogOpenUrl from "../assets/dialog_open.wav?url";
+import dialogCloseUrl from "../assets/dialog_close.wav?url";
+import menuOpenUrl from "../assets/menu_open.wav?url";
+import menuSelectUrl from "../assets/menu_select.wav?url";
+import menuConfirmUrl from "../assets/menu_confirm.wav?url";
+import worldIndicatorUrl from "../assets/world_indicator.wav?url";
+import eatUrl from "../assets/eat.wav?url";
+import swallowUrl from "../assets/swallow.wav?url";
+import morphUrl from "../assets/morph.wav?url";
+import reverseMorphUrl from "../assets/reverse_morph.wav?url";
+import eatPromptUrl from "../assets/eat_prompt.wav?url";
+import gunshotUrl from "../assets/gunshot.wav?url";
+import clickUrl from "../assets/click.wav?url";
+import clatterUrl from "../assets/clatter.wav?url";
+import hitUrl from "../assets/hit.wav?url";
+import beepUrl from "../assets/beep.wav?url";
+import idleUrl from "../assets/idle.wav?url";
+import susUrl from "../assets/sus.wav?url";
+import alertUrl from "../assets/alert.wav?url";
+import guardFootstep1Url from "../assets/guard_footstep_1.wav?url";
+import guardFootstep2Url from "../assets/guard_footstep_2.wav?url";
+import guardFootstep3Url from "../assets/guard_footstep_3.wav?url";
+import guardFootstep4Url from "../assets/guard_footstep_4.wav?url";
+import crateLiftUrl from "../assets/crate_lift.wav?url";
+import crateDropUrl from "../assets/crate_drop.wav?url";
+import ballBounceUrl from "../assets/ball_bounce.wav?url";
+import eggSplatUrl from "../assets/egg_splat.wav?url";
+import tripwireUrl from "../assets/tripwire.wav?url";
+import tripwireOnUrl from "../assets/tripwire_on.wav?url";
+import tripwireOffUrl from "../assets/tripwire_off.wav?url";
+import glassBreakUrl from "../assets/glass_break.wav?url";
+
+export const START_SOUND = Sound.from({ url: startUrl, preload: true });
+export const DIALOG_OPEN_SOUND = Sound.from({ url: dialogOpenUrl, preload: true });
+export const DIALOG_CLOSE_SOUND = Sound.from({ url: dialogCloseUrl, preload: true });
+export const MENU_OPEN_SOUND = Sound.from({ url: menuOpenUrl, preload: true });
+export const MENU_SELECT_SOUND = Sound.from({ url: menuSelectUrl, preload: true });
+export const MENU_CONFIRM_SOUND = Sound.from({ url: menuConfirmUrl, preload: true });
+export const WORLD_INDICATOR_SOUND = Sound.from({
+  url: worldIndicatorUrl,
+  preload: true,
+});
+
+export const EAT_SOUND = Sound.from({ url: eatUrl, preload: true });
+export const SWALLOW_SOUND = Sound.from({ url: swallowUrl, preload: true });
+export const MORPH_SOUND = Sound.from({ url: morphUrl, preload: true });
+export const REVERSE_MORPH_SOUND = Sound.from({ url: reverseMorphUrl, preload: true });
+export const EAT_PROMPT_SOUND = Sound.from({ url: eatPromptUrl, preload: true });
+
+export const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
+export const CLICK_SOUND = Sound.from({ url: clickUrl, preload: true });
+export const CLATTER_SOUND = Sound.from({ url: clatterUrl, preload: true });
+export const HIT_SOUND = Sound.from({ url: hitUrl, preload: true });
+export const BEEP_SOUND = Sound.from({ url: beepUrl, preload: true, volume: 0.08 });
+export const IDLE_SOUND = Sound.from({ url: idleUrl, preload: true });
+export const SUS_SOUND = Sound.from({ url: susUrl, preload: true });
+export const ALERT_SOUND = Sound.from({ url: alertUrl, preload: true });
+export const FOOTSTEP_SOUNDS = [
+  guardFootstep1Url,
+  guardFootstep2Url,
+  guardFootstep3Url,
+  guardFootstep4Url,
+].map((url) => Sound.from({ url, preload: true, volume: 0.3 }));
+
+export const CRATE_LIFT_SOUND = Sound.from({ url: crateLiftUrl, preload: true });
+export const CRATE_DROP_SOUND = Sound.from({ url: crateDropUrl, preload: true });
+export const BALL_BOUNCE_SOUND = Sound.from({ url: ballBounceUrl, preload: true });
+export const EGG_SPLAT_SOUND = Sound.from({ url: eggSplatUrl, preload: true });
+export const TRIPWIRE_SOUND = Sound.from({ url: tripwireUrl, preload: true });
+export const TRIPWIRE_ON_SOUND = Sound.from({ url: tripwireOnUrl, preload: true });
+export const TRIPWIRE_OFF_SOUND = Sound.from({ url: tripwireOffUrl, preload: true });
+export const GLASS_BREAK_SOUND = Sound.from({ url: glassBreakUrl, preload: true });
+
+let isSoundsOn = true;
+
+export function playSound(sound: Sound, options?: PlayOptions) {
+  if (!isSoundsOn) return;
+
+  sound.play(options);
+}
+
+export function areSoundsOn() {
+  return isSoundsOn;
+}
+
+export function toggleSounds() {
+  isSoundsOn = !isSoundsOn;
+}

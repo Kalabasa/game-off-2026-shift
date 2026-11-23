@@ -7,10 +7,9 @@ import {
   Texture,
   type TextureSource,
 } from "pixi.js";
-import { Sound } from "@pixi/sound";
+import { WORLD_INDICATOR_SOUND, playSound } from "./sound";
 import mimicOverlaySheetData from "../assets/generated/mimic_overlay.json";
 import mimicOverlaySheetUrl from "../assets/generated/mimic_overlay.png?url";
-import worldIndicatorUrl from "../assets/world_indicator.wav?url";
 import {
   findLoopedFrameAt,
   findRepeatedFrameAt,
@@ -34,10 +33,6 @@ export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
   mimicOverlaySheetData,
 );
 const imageDataBySource = new Map<TextureSource, ImageData>();
-const WORLD_INDICATOR_SOUND = Sound.from({
-  url: worldIndicatorUrl,
-  preload: true,
-});
 
 const VIGNETTE_END = 0.3;
 const VIGNETTE_START = -0.4;
@@ -97,7 +92,7 @@ export class MimicIndicators {
       !isSameIndicator(indicator, this.previousIndicator, room.tileSize)
     ) {
       const semitones = (playerIndicator - 2) * 4;
-      WORLD_INDICATOR_SOUND.play({ speed: 2 ** (semitones / 12) });
+      playSound(WORLD_INDICATOR_SOUND, { speed: 2 ** (semitones / 12) });
     }
     if (
       !this.playingIndicator &&

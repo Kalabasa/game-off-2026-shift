@@ -3,6 +3,7 @@ import { Dialog } from "./dialog";
 import { Input } from "./input";
 import { MenuItems } from "./menu_items";
 import type { Room } from "./room";
+import { areSoundsOn, toggleSounds } from "./sound";
 
 export class SettingsMenu {
   readonly view = new Container();
@@ -17,9 +18,15 @@ export class SettingsMenu {
     this.menuItems = new MenuItems([
       { text: isOnTitleScreen ? "Back" : "Resume", select: () => this.close() },
       ...(isOnTitleScreen ? [] : [{ text: "Restart room", select: () => {} }]),
-      { text: "Music on", select: () => {} },
-      { text: "Sounds on", select: () => {} },
-      { text: "Visual FX on", select: () => {} },
+      { text: "Music ON", select: () => {} },
+      {
+        text: getSoundsItemText(),
+        select: (text) => {
+          toggleSounds();
+          text.text = getSoundsItemText();
+        },
+      },
+      { text: "Visual FX ON", select: () => {} },
     ]);
     this.dialog.show(this.menuItems.view);
   }
@@ -45,4 +52,8 @@ export class SettingsMenu {
     this.dialog.close();
     this.dialog.removeClosedContent();
   }
+}
+
+function getSoundsItemText() {
+  return areSoundsOn() ? "Sounds ON" : "Sounds OFF";
 }

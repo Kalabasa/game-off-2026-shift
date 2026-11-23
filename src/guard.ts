@@ -8,7 +8,19 @@ import {
 } from "./animation";
 import { RED } from "./colors";
 import { FPS } from "./constants";
-import { Sound } from "@pixi/sound";
+import type { Sound } from "@pixi/sound";
+import {
+  ALERT_SOUND,
+  BEEP_SOUND,
+  CLATTER_SOUND,
+  CLICK_SOUND,
+  FOOTSTEP_SOUNDS,
+  GUNSHOT_SOUND,
+  HIT_SOUND,
+  IDLE_SOUND,
+  SUS_SOUND,
+  playSound,
+} from "./sound";
 import {
   deltaAngle,
   Enemy,
@@ -21,18 +33,6 @@ import guardSheetData from "../assets/generated/guard.json";
 import guardSheetUrl from "../assets/generated/guard.png?url";
 import iconsSheetData from "../assets/generated/icons.json";
 import iconsSheetUrl from "../assets/generated/icons.png?url";
-import gunshotUrl from "../assets/gunshot.wav?url";
-import clickUrl from "../assets/click.wav?url";
-import clatterUrl from "../assets/clatter.wav?url";
-import hitUrl from "../assets/hit.wav?url";
-import beepUrl from "../assets/beep.wav?url";
-import idleUrl from "../assets/idle.wav?url";
-import susUrl from "../assets/sus.wav?url";
-import alertUrl from "../assets/alert.wav?url";
-import guardFootstep1Url from "../assets/guard_footstep_1.wav?url";
-import guardFootstep2Url from "../assets/guard_footstep_2.wav?url";
-import guardFootstep3Url from "../assets/guard_footstep_3.wav?url";
-import guardFootstep4Url from "../assets/guard_footstep_4.wav?url";
 import type { Player } from "./player";
 import type { Room } from "./room";
 
@@ -48,18 +48,6 @@ const BEEP_MAX_PITCH_OFFSET = 2;
 export const GUARD_SHEET = await loadSpritesheet(guardSheetUrl, guardSheetData);
 export const ICONS_SHEET = await loadSpritesheet(iconsSheetUrl, iconsSheetData);
 
-const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
-const CLICK_SOUND = Sound.from({ url: clickUrl, preload: true });
-const CLATTER_SOUND = Sound.from({ url: clatterUrl, preload: true });
-const HIT_SOUND = Sound.from({ url: hitUrl, preload: true });
-const BEEP_SOUND = Sound.from({ url: beepUrl, preload: true, volume: 0.08 });
-const FOOTSTEP_SOUNDS = [
-  guardFootstep1Url,
-  guardFootstep2Url,
-  guardFootstep3Url,
-  guardFootstep4Url,
-].map((url) => Sound.from({ url, preload: true, volume: 0.3 }));
-
 export enum AlertState {
   Idle = 0,
   Sus = 1,
@@ -73,9 +61,9 @@ const ALERT_ICONS: Record<AlertState, Texture> = {
 };
 
 export const ALERT_SOUNDS: Record<AlertState, Sound> = {
-  [AlertState.Idle]: Sound.from({ url: idleUrl, preload: true }),
-  [AlertState.Sus]: Sound.from({ url: susUrl, preload: true }),
-  [AlertState.Alert]: Sound.from({ url: alertUrl, preload: true }),
+  [AlertState.Idle]: IDLE_SOUND,
+  [AlertState.Sus]: SUS_SOUND,
+  [AlertState.Alert]: ALERT_SOUND,
 };
 
 interface Target {
@@ -211,15 +199,15 @@ export class Guard extends Enemy {
     ) {
       this.isAiming = true;
       this.turnTo(player.x, player.y);
-      if (this.aimTime === 0) CLICK_SOUND.play();
+      if (this.aimTime === 0) playSound(CLICK_SOUND);
       if (this.aimTime % BEEP_INTERVAL === 0) {
-        BEEP_SOUND.play({ speed: 2 ** (this.beepPitchOffset / 12) });
+        playSound(BEEP_SOUND, { speed: 2 ** (this.beepPitchOffset / 12) });
       }
       this.aimTime++;
       if (this.aimTime >= this.calcAimDuration(player, room)) {
         player.alive = false;
         this.shoot(room, player.x, player.y, true);
-        HIT_SOUND.play();
+        playSound(HIT_SOUND);
         this.aimTime = 0;
       }
       return;
@@ -261,7 +249,7 @@ export class Guard extends Enemy {
         }
         this.shoot(room, x - aimDirX * 3, y - aimDirY * 3, false);
         room.particles.addSparks(x, y);
-        CLATTER_SOUND.play();
+        playSound(CLATTER_SOUND);
       }
     }
     this.aimTime = 0;
@@ -306,7 +294,9 @@ export class Guard extends Enemy {
       Math.round(this.y) + (walkBob ? 1 : 0),
     );
     if (walkBob && !this.wasWalkBob) {
-      FOOTSTEP_SOUNDS[Math.floor(Math.random() * FOOTSTEP_SOUNDS.length)].play();
+      playSound(
+        FOOTSTEP_SOUNDS[Math.floor(Math.random() * FOOTSTEP_SOUNDS.length)],
+      );
     }
     this.wasWalkBob = walkBob;
 
@@ -383,7 +373,7 @@ export class Guard extends Enemy {
   }
 
   private shoot(room: Room, x: number, y: number, isAttached: boolean) {
-    GUNSHOT_SOUND.play();
+    playSound(GUNSHOT_SOUND);
     room.addDart(new Dart(x, y, this.x, this.y, isAttached));
     room.breakGlassInTrajectory(this.x, this.y, x, y);
     room.particles.addTrail(this.x, this.y, x, y);
@@ -705,7 +695,7 @@ class AlertIcon {
       this.delay--;
       return;
     }
-    if (this.timeout === 60) ALERT_SOUNDS[this.alertState].play();
+    if (this.timeout === 60) playSound(ALERT_SOUNDS[this.alertState]);
     if (this.timeout > 0) this.timeout--;
 
     this.velocity -= 0.15;

@@ -1,16 +1,14 @@
 import type { Container } from "pixi.js";
-import { Sound } from "@pixi/sound";
-import tripwireUrl from "../assets/tripwire.wav?url";
-import tripwireOnUrl from "../assets/tripwire_on.wav?url";
-import tripwireOffUrl from "../assets/tripwire_off.wav?url";
+import {
+  TRIPWIRE_OFF_SOUND,
+  TRIPWIRE_ON_SOUND,
+  TRIPWIRE_SOUND,
+  playSound,
+} from "./sound";
 import { TileTagName } from "./constants";
 import type { Walker } from "./walker";
 import type { Player } from "./player";
 import { hasTileTag, type Room } from "./room";
-
-const TRIPWIRE_SOUND = Sound.from({ url: tripwireUrl, preload: true });
-const TRIPWIRE_ON_SOUND = Sound.from({ url: tripwireOnUrl, preload: true });
-const TRIPWIRE_OFF_SOUND = Sound.from({ url: tripwireOffUrl, preload: true });
 
 export class Tripwires {
   private disabled: Set<Container> | null = null;
@@ -24,17 +22,17 @@ export class Tripwires {
     if (previousDisabled) {
       const disabled = this.disabled;
       if ([...disabled].some((sprite) => !previousDisabled.has(sprite))) {
-        TRIPWIRE_OFF_SOUND.play();
+        playSound(TRIPWIRE_OFF_SOUND);
       }
       if ([...previousDisabled].some((sprite) => !disabled.has(sprite))) {
-        TRIPWIRE_ON_SOUND.play();
+        playSound(TRIPWIRE_ON_SOUND);
       }
     }
 
     const sprite = room.findFurnitureSprite(player.x, player.y);
     const active = !!sprite && room.isTripwire(player.x, player.y) && !this.disabled.has(sprite);
     if (active) room.field.collapse(player.x, player.y);
-    if (active && !this.wasActive) TRIPWIRE_SOUND.play();
+    if (active && !this.wasActive) playSound(TRIPWIRE_SOUND);
     this.wasActive = active;
   }
 

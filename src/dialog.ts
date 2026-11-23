@@ -5,11 +5,9 @@ import {
   Rectangle,
   Texture,
 } from "pixi.js";
-import { Sound } from "@pixi/sound";
+import { DIALOG_CLOSE_SOUND, DIALOG_OPEN_SOUND, playSound } from "./sound";
 import dialogSheetData from "../assets/generated/dialog.json";
 import dialogSheetUrl from "../assets/generated/dialog.png?url";
-import dialogOpenUrl from "../assets/dialog_open.wav?url";
-import dialogCloseUrl from "../assets/dialog_close.wav?url";
 import { Input } from "./input";
 import { Room } from "./room";
 
@@ -20,8 +18,6 @@ const DIALOG_SHEET_TEXTURE = await Assets.load<Texture>({
 const PANEL_SLICE = dialogSheetData.meta.slices.find(
   (slice) => slice.name === "panel",
 )!.keys[0];
-const DIALOG_OPEN_SOUND = Sound.from({ url: dialogOpenUrl, preload: true });
-const DIALOG_CLOSE_SOUND = Sound.from({ url: dialogCloseUrl, preload: true });
 
 export class Dialog {
   readonly view = new Container();
@@ -56,7 +52,7 @@ export class Dialog {
     this.open = true;
     this.shownTime = performance.now();
     this.view.addChild(content);
-    DIALOG_OPEN_SOUND.play();
+    playSound(DIALOG_OPEN_SOUND);
   }
 
   isOpen() {
@@ -76,7 +72,7 @@ export class Dialog {
 
   close() {
     this.open = false;
-    DIALOG_CLOSE_SOUND.play();
+    playSound(DIALOG_CLOSE_SOUND);
   }
 
   removeClosedContent() {

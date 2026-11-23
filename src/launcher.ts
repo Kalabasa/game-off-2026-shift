@@ -1,9 +1,7 @@
 import { Sprite } from "pixi.js";
-import { Sound } from "@pixi/sound";
+import { BALL_BOUNCE_SOUND, EGG_SPLAT_SOUND, playSound } from "./sound";
 import projectileSheetData from "../assets/generated/projectile.json";
 import projectileSheetUrl from "../assets/generated/projectile.png?url";
-import ballBounceUrl from "../assets/ball_bounce.wav?url";
-import eggSplatUrl from "../assets/egg_splat.wav?url";
 import { loadSpritesheet } from "./animation";
 import { TileTagName, type Facing } from "./constants";
 import {
@@ -19,8 +17,6 @@ const PROJECTILE_SHEET = await loadSpritesheet(
   projectileSheetUrl,
   projectileSheetData,
 );
-const BALL_BOUNCE_SOUND = Sound.from({ url: ballBounceUrl, preload: true });
-const EGG_SPLAT_SOUND = Sound.from({ url: eggSplatUrl, preload: true });
 
 export class Launchers {
   private time = 0;
@@ -92,7 +88,7 @@ export class Projectile {
       (!room.isWalkable(nx, ny) && !room.hasTag(nx, ny, TileTagName.Table))
     ) {
       if (this.isEgg) {
-        EGG_SPLAT_SOUND.play();
+        playSound(EGG_SPLAT_SOUND);
         if (isHittingEnemy || room.field.getExposureAt(this.x, this.y) > 0) {
           let { x, y } = this;
           while (
@@ -110,7 +106,7 @@ export class Projectile {
           room.field.add(this.x, this.y, 0.05);
         }
       } else {
-        BALL_BOUNCE_SOUND.play();
+        playSound(BALL_BOUNCE_SOUND);
       }
       return true;
     }

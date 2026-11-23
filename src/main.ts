@@ -39,6 +39,7 @@ import {
 } from "./room";
 import { scenes } from "./scenes";
 import { SettingsMenu } from "./settings_menu";
+import { playSound } from "./sound";
 import { createBitmapText } from "./text";
 import { TitleScreen } from "./title_screen";
 
@@ -226,7 +227,7 @@ function checkExit() {
     room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)
   ) {
     blackFrames = 72;
-    ALERT_SOUNDS[AlertState.Idle].play();
+    playSound(ALERT_SOUNDS[AlertState.Idle]);
   }
 
   player.x += worldX - next.worldX;

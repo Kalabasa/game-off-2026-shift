@@ -1,5 +1,12 @@
 import { Container, Sprite } from "pixi.js";
-import { Sound } from "@pixi/sound";
+import {
+  EAT_PROMPT_SOUND,
+  EAT_SOUND,
+  MORPH_SOUND,
+  REVERSE_MORPH_SOUND,
+  SWALLOW_SOUND,
+  playSound,
+} from "./sound";
 import {
   findFrameAt,
   findLoopedFrameAt,
@@ -13,11 +20,6 @@ import { Walker } from "./walker";
 import { findEmptySlot, type MimicMenu } from "./mimic_menu";
 import playerSheetData from "../assets/generated/player.json";
 import playerSheetUrl from "../assets/generated/player.png?url";
-import eatUrl from "../assets/eat.wav?url";
-import swallowUrl from "../assets/swallow.wav?url";
-import morphUrl from "../assets/morph.wav?url";
-import reverseMorphUrl from "../assets/reverse_morph.wav?url";
-import eatPromptUrl from "../assets/eat_prompt.wav?url";
 import { Input } from "./input";
 import { getMimicProperties, type MimicEvaluation } from "./mimic";
 import { MimicGraphics } from "./mimic_graphics";
@@ -41,12 +43,6 @@ const EAT_DURATION = 60;
 const PLAYER_SHEET = await loadSpritesheet(playerSheetUrl, playerSheetData);
 const DIE_FRAMES = getTagFrames(PLAYER_SHEET, "die");
 const TRANSFORM_FRAMES = getTagFrames(PLAYER_SHEET, "transform");
-
-const EAT_SOUND = Sound.from({ url: eatUrl, preload: true });
-const SWALLOW_SOUND = Sound.from({ url: swallowUrl, preload: true });
-const MORPH_SOUND = Sound.from({ url: morphUrl, preload: true });
-const REVERSE_MORPH_SOUND = Sound.from({ url: reverseMorphUrl, preload: true });
-const EAT_PROMPT_SOUND = Sound.from({ url: eatPromptUrl, preload: true });
 
 export class Player extends Walker {
   protected readonly dampenFactor = 0.4;
@@ -184,7 +180,7 @@ export class Player extends Walker {
       tilePos: eatableTilePos,
       frames: isSameEatableTile ? this.eatableTile!.frames + 1 : 0,
     };
-    if (eatableTilePos && !isSameEatableTile) EAT_PROMPT_SOUND.play();
+    if (eatableTilePos && !isSameEatableTile) playSound(EAT_PROMPT_SOUND);
 
     if (this.eating) {
       this.updateEating(room);
@@ -399,7 +395,7 @@ export class Player extends Walker {
     if (this.isMimicking()) {
       this.stopMimic();
       this.mimicGraphics.startReverseMorph();
-      REVERSE_MORPH_SOUND.play();
+      playSound(REVERSE_MORPH_SOUND);
       if (this.mimicMemory.filter((t) => t != null).length > 1) {
         this.mimicHoldFrames = 0;
         this.isMimicHoldAfterStopMimic = true;
@@ -418,14 +414,14 @@ export class Player extends Walker {
       getNearestFacing(this.faceAngle),
     );
     this.mimicGraphics.startMorph();
-    MORPH_SOUND.play();
+    playSound(MORPH_SOUND);
   }
 
   private startEating(room: Room) {
     const tilePos = this.findEatableTilePos(room);
     if (!tilePos) return;
     this.eating = { startX: this.x, startY: this.y, tilePos, frames: 0 };
-    EAT_SOUND.play();
+    playSound(EAT_SOUND);
   }
 
   private findEatableTilePos(room: Room) {
@@ -465,7 +461,7 @@ export class Player extends Walker {
     );
     this.eatenMimicTargets.add(findTileIdWithFacing(mimicTarget, Facing.East));
     room.removeTile(tilePos.x, tilePos.y);
-    SWALLOW_SOUND.play();
+    playSound(SWALLOW_SOUND);
     if (this.isInMemory(mimicTarget)) return;
 
     const emptySlot = this.mimicMenu.selectEmptySlot(this.mimicMemory);

@@ -1,7 +1,6 @@
 import { Assets, Container, Sprite, Texture, type Ticker } from "pixi.js";
-import { Sound } from "@pixi/sound";
+import { START_SOUND, playSound } from "./sound";
 import titleUrl from "../assets/title.png?url";
-import startUrl from "../assets/start.wav?url";
 import { Input } from "./input";
 import { MenuItems } from "./menu_items";
 import type { Room } from "./room";
@@ -11,7 +10,6 @@ const TITLE_TEXTURE = await Assets.load<Texture>({
   src: titleUrl,
   data: { scaleMode: "nearest" },
 });
-const START_SOUND = Sound.from({ url: startUrl, preload: true });
 
 export class TitleScreen {
   readonly view = new Container();
@@ -67,7 +65,7 @@ export class TitleScreen {
   private start() {
     if (this.settingsMenu.isOpen()) return;
 
-    START_SOUND.play();
+    playSound(START_SOUND);
     this.resolveStart();
   }
 
