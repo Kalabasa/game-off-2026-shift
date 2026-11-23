@@ -43,7 +43,7 @@ const AIM_TIME_FAR = 50;
 const AIM_TIME_CLOSE = 15;
 const AIM_CLOSE_RANGE = 2;
 const BEEP_INTERVAL = 6;
-const BEEP_MAX_PITCH_OFFSET = 2;
+const BEEP_MAX_SPEED_OFFSET = 0.12;
 
 export const GUARD_SHEET = await loadSpritesheet(guardSheetUrl, guardSheetData);
 export const ICONS_SHEET = await loadSpritesheet(iconsSheetUrl, iconsSheetData);
@@ -130,8 +130,8 @@ export class Guard extends Enemy {
   private isWalking = false;
   private walkDistance = 0;
   private wasWalkBob = false;
-  private readonly beepPitchOffset =
-    (Math.random() * 2 - 1) * BEEP_MAX_PITCH_OFFSET;
+  private readonly beepSpeed =
+    1 + (Math.random() * 2 - 1) * BEEP_MAX_SPEED_OFFSET;
   private isAiming = false;
   private aimTime = 0;
 
@@ -200,11 +200,18 @@ export class Guard extends Enemy {
       this.isAiming = true;
       this.turnTo(player.x, player.y);
       if (this.aimTime === 0) playSound(CLICK_SOUND);
-      if (this.aimTime % BEEP_INTERVAL === 0) {
-        playSound(BEEP_SOUND, { speed: 2 ** (this.beepPitchOffset / 12) });
+
+      const aimDuration = this.calcAimDuration(player, room);
+      const shotImminent = aimDuration - this.aimTime <= 0.2 * FPS;
+      if (
+        this.aimTime % (shotImminent ? BEEP_INTERVAL >> 2 : BEEP_INTERVAL) ===
+        0
+      ) {
+        playSound(BEEP_SOUND, { speed: this.beepSpeed });
       }
+
       this.aimTime++;
-      if (this.aimTime >= this.calcAimDuration(player, room)) {
+      if (this.aimTime >= aimDuration) {
         player.alive = false;
         this.shoot(room, player.x, player.y, true);
         playSound(HIT_SOUND);
@@ -417,8 +424,7 @@ export class Guard extends Enemy {
       const cellPos = findHighestScoringCell(room, 0, (p, x, y) =>
         this.getCellScore(room, p, x, y),
       );
-      this.target =
-        cellPos && createTarget(room, cellPos.x, cellPos.y);
+      this.target = cellPos && createTarget(room, cellPos.x, cellPos.y);
     }
   }
 
@@ -440,7 +446,11 @@ export class Guard extends Enemy {
 
     target.x = betterTarget.x;
     target.y = betterTarget.y;
-    target.visibleCellPositions = getVisibleCellPositions(room, target.x, target.y);
+    target.visibleCellPositions = getVisibleCellPositions(
+      room,
+      target.x,
+      target.y,
+    );
     this.path = null;
   }
 
@@ -500,8 +510,7 @@ export class Guard extends Enemy {
     const tilePos = room.getTilePos(this.x, this.y);
     const targetTilePos = room.getTilePos(target.x, target.y);
     const isInTargetTile =
-      tilePos.x === targetTilePos.x &&
-      tilePos.y === targetTilePos.y;
+      tilePos.x === targetTilePos.x && tilePos.y === targetTilePos.y;
 
     // reached target?
     if (
@@ -526,9 +535,7 @@ export class Guard extends Enemy {
     const targetCellPos = getCellPosAt(room, target.x, target.y);
     const isInLosRange =
       isInStopRange &&
-      this.los.some(
-        (c) => c.x === targetCellPos.x && c.y === targetCellPos.y,
-      );
+      this.los.some((c) => c.x === targetCellPos.x && c.y === targetCellPos.y);
 
     const next = isInLosRange
       ? target
@@ -665,7 +672,11 @@ function createTarget(room: Room, x: number, y: number): Target {
   };
 }
 
-function getVisibleCellPositions(room: Room, x: number, y: number): Set<string> {
+function getVisibleCellPositions(
+  room: Room,
+  x: number,
+  y: number,
+): Set<string> {
   const cellPositions = new Set<string>();
   forEachVisibleCellPos(room, x, y, (cellPos) =>
     cellPositions.add(`${cellPos.x},${cellPos.y}`),
