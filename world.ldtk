@@ -4047,6 +4047,31 @@
 							],
 							"__worldX": 1752,
 							"__worldY": 24
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [14,8],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "0ff128a0-e4f0-11f1-8025-6d37d0c82b3d",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [232,136],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Crate", "Foldable" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+								"id": "V_String",
+								"params": ["DeskChair"]
+							}, {
+								"id": "V_String",
+								"params": ["Crate"]
+							}, {
+								"id": "V_String",
+								"params": ["Foldable"]
+							} ] }],
+							"__worldX": 1832,
+							"__worldY": 136
 						}
 					]
 				},
@@ -5615,33 +5640,7 @@
 					"seed": 4198454,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": [
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [10,9],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "0ff128a0-e4f0-11f1-8025-6d37d0c82b3d",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [168,152],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Crate", "Foldable" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-								"id": "V_String",
-								"params": ["DeskChair"]
-							}, {
-								"id": "V_String",
-								"params": ["Crate"]
-							}, {
-								"id": "V_String",
-								"params": ["Foldable"]
-							} ] }],
-							"__worldX": 1768,
-							"__worldY": -40
-						}
-					]
+					"entityInstances": []
 				},
 				{
 					"__identifier": "Furniture",

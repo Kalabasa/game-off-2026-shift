@@ -1,7 +1,10 @@
 import {
   CanvasSource,
+  Color,
   Container,
+  Filter,
   type FrameObject,
+  GlProgram,
   Graphics,
   Sprite,
   Texture,
@@ -234,7 +237,8 @@ export class Vignette {
 }
 
 export class DetectionCircle {
-  readonly view = new Graphics({ blendMode: "lighten" });
+  private readonly filter = new DetectionCircleFilter();
+  readonly view = new Graphics({ blendMode: "lighten", filters: this.filter });
 
   render(room: Room) {
     this.view.clear();
@@ -242,13 +246,141 @@ export class DetectionCircle {
 
     const { center, radius } = room.vision.getDetectionCircle();
     this.view
-      .circle(center.x, center.y, radius - 0.5)
-      .stroke({ width: 1, color: STEALTH_DARK });
-    for (const warningPoints of room.vision.findDetectionWarningPolygons(
-      room,
-    )) {
-      this.view.poly(warningPoints).fill(VISION_LIGHT);
-    }
+      .rect(center.x - radius, center.y - radius, radius * 2, radius * 2)
+      .fill(WHITE);
+    this.filter.setDetectionCircle(
+      center,
+      radius,
+      room.vision.findDetectionWarningAngleRanges(room),
+      room.enemies.filter((enemy) => enemy.isProvidingVision()),
+      room.tileSize,
+    );
+  }
+}
+
+class DetectionCircleFilter extends Filter {
+  constructor() {
+    super({
+      blendMode: "max",
+      glProgram: GlProgram.from({
+        name: "detection-circle-filter",
+        vertex: `#version 300 es
+          in vec2 aPosition;
+          out vec2 vPosition;
+
+          uniform vec4 uOutputFrame;
+          uniform vec4 uOutputTexture;
+
+          void main() {
+            vPosition = aPosition * uOutputFrame.zw + uOutputFrame.xy;
+            gl_Position = vec4(
+              vPosition.x * (2.0 / uOutputTexture.x) - 1.0,
+              vPosition.y * (2.0 * uOutputTexture.z / uOutputTexture.y) - uOutputTexture.z,
+              0.0,
+              1.0
+            );
+          }
+        `,
+        fragment: `#version 300 es
+          in vec2 vPosition;
+          out vec4 finalColor;
+
+          uniform vec2 uCenter;
+          uniform float uRadius;
+          uniform vec4 uRingColor;
+          uniform vec4 uWarningColor;
+          uniform vec2 uWarningAngleRanges[32];
+          uniform int uWarningAngleRangeCount;
+          uniform vec2 uEnemyPositions[32];
+          uniform int uEnemyCount;
+          uniform float uEnemyRadius;
+
+          void main() {
+            vec2 offset = vPosition - round(uCenter);
+            for (int i = 0; i < uEnemyCount; i++) {
+              vec2 enemyPosition = round(uEnemyPositions[i]);
+              float enemyDistance = distance(vPosition, enemyPosition);
+              if (enemyDistance > 0.0) {
+                offset -=
+                  normalize(vPosition - enemyPosition)
+                  * 0.15
+                  * uEnemyRadius
+                  * (1.0 - smoothstep(0.0, uEnemyRadius, 0.25 * enemyDistance));
+              }
+            }
+            float ringDistance = abs(length(offset) - round(uRadius));
+            if (ringDistance > 0.625) {
+              finalColor = vec4(0.0);
+              return;
+            }
+
+            float angle = atan(offset.y, offset.x);
+            vec4 color = uRingColor;
+            for (int i = 0; i < uWarningAngleRangeCount; i++) {
+              vec2 range = uWarningAngleRanges[i];
+              if (mod(angle - range.x, 6.28318530718) <= range.y - range.x) {
+                color = uWarningColor;
+              }
+            }
+            finalColor = vec4(color.rgb * color.a, color.a);
+          }
+        `,
+      }),
+      resources: {
+        detectionCircleUniforms: {
+          uCenter: { value: [0, 0], type: "vec2<f32>" },
+          uRadius: { value: 0, type: "f32" },
+          uRingColor: {
+            value: new Color(STEALTH_DARK).toArray(),
+            type: "vec4<f32>",
+          },
+          uWarningColor: {
+            value: new Color(VISION_LIGHT).toArray(),
+            type: "vec4<f32>",
+          },
+          uWarningAngleRanges: {
+            value: new Float32Array(64),
+            type: "vec2<f32>",
+            size: 32,
+          },
+          uWarningAngleRangeCount: { value: 0, type: "i32" },
+          uEnemyPositions: {
+            value: new Float32Array(64),
+            type: "vec2<f32>",
+            size: 32,
+          },
+          uEnemyCount: { value: 0, type: "i32" },
+          uEnemyRadius: { value: 0, type: "f32" },
+        },
+      },
+    });
+  }
+
+  setDetectionCircle(
+    center: { x: number; y: number },
+    radius: number,
+    warningAngleRanges: { start: number; end: number }[],
+    enemyPositions: { x: number; y: number }[],
+    enemyRadius: number,
+  ) {
+    const { uniforms } = this.resources.detectionCircleUniforms;
+    uniforms.uCenter = [center.x, center.y];
+    uniforms.uRadius = radius;
+
+    const shownWarningAngleRanges = warningAngleRanges.slice(0, 32);
+    const warningAngleRangeValues = new Float32Array(64);
+    warningAngleRangeValues.set(
+      shownWarningAngleRanges.flatMap(({ start, end }) => [start, end]),
+    );
+    uniforms.uWarningAngleRanges = warningAngleRangeValues;
+    uniforms.uWarningAngleRangeCount = shownWarningAngleRanges.length;
+
+    const shownEnemyPositions = enemyPositions.slice(0, 32);
+    const enemyPositionValues = new Float32Array(64);
+    enemyPositionValues.set(shownEnemyPositions.flatMap(({ x, y }) => [x, y]));
+    uniforms.uEnemyPositions = enemyPositionValues;
+    uniforms.uEnemyCount = shownEnemyPositions.length;
+    uniforms.uEnemyRadius = enemyRadius;
   }
 }
 

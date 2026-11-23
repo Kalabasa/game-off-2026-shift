@@ -105,9 +105,9 @@ export class Vision {
     return { center: this.detectionCenter, radius: this.detectionRadius! };
   }
 
-  findDetectionWarningPolygons(room: Room) {
+  findDetectionWarningAngleRanges(room: Room) {
     const { detectionCenter, wallEdges, wallVertices } = this;
-    const detectionRadius = this.detectionRadius!;
+    const detectionRadius = Math.round(this.detectionRadius!);
     const playerAngles: number[] = [];
     for (let i = 0; i < 180; i++) playerAngles.push((i * Math.PI) / 90);
     const playerPoints = getRayPolygon(
@@ -120,48 +120,55 @@ export class Vision {
     );
 
     const smallerRadius = Math.max(0, detectionRadius - 1);
-    const playerPolygonPieces: { x: number; y: number }[][] = [];
+    const getPlayerAngle = (point: { x: number; y: number }) =>
+      Math.atan2(point.y - detectionCenter.y, point.x - detectionCenter.x);
+    const unblockedAngleRanges: { start: number; size: number }[] = [];
+    let isPreviousPieceUnblocked = false;
     for (let i = 0; i < playerPoints.length; i++) {
       const piecePoints = [playerPoints[i], playerPoints[(i + 1) % playerPoints.length]];
-      const distances = piecePoints.map((point) =>
-        Math.hypot(point.x - detectionCenter.x, point.y - detectionCenter.y),
+      const isPieceUnblocked = piecePoints.some(
+        (point) => Math.hypot(point.x - detectionCenter.x, point.y - detectionCenter.y) > smallerRadius,
       );
-      if (distances.every((distance) => distance <= smallerRadius)) continue;
-
-      const [outerPoints, innerPoints] = [true, false].map((isOuter) =>
-        piecePoints.map((point, j) => {
-          const angle = Math.atan2(point.y - detectionCenter.y, point.x - detectionCenter.x);
-          const distance = isOuter ? Math.max(distances[j], smallerRadius) : smallerRadius;
-          return {
-            x: detectionCenter.x + Math.cos(angle) * distance,
-            y: detectionCenter.y + Math.sin(angle) * distance,
-          };
-        }),
-      );
-      playerPolygonPieces.push([...outerPoints, ...innerPoints.reverse()]);
+      if (isPieceUnblocked) {
+        const pieceSize = wrapAngle(getPlayerAngle(piecePoints[1]) - getPlayerAngle(piecePoints[0]));
+        if (isPreviousPieceUnblocked) {
+          unblockedAngleRanges[unblockedAngleRanges.length - 1].size += pieceSize;
+        } else {
+          unblockedAngleRanges.push({ start: getPlayerAngle(piecePoints[0]), size: pieceSize });
+        }
+      }
+      isPreviousPieceUnblocked = isPieceUnblocked;
     }
 
-    const warningPolygons: { x: number; y: number }[][] = [];
+    const warningAngleRanges: { start: number; end: number }[] = [];
     for (const enemy of room.enemies) {
       if (!enemy.isProvidingVision()) continue;
       const enemyPosition = { x: Math.round(enemy.x), y: Math.round(enemy.y) };
-      const circlePoints: { x: number; y: number }[] = [];
-      for (let i = 0; i < 32; i++) {
-        const angle = (i * Math.PI) / 16;
-        circlePoints.push({
-          x: enemyPosition.x + Math.cos(angle) * room.tileSize,
-          y: enemyPosition.y + Math.sin(angle) * room.tileSize,
-        });
-      }
+      const enemyDistance = Math.hypot(enemyPosition.x - detectionCenter.x, enemyPosition.y - detectionCenter.y);
+      const widestRadius = Math.min(
+        detectionRadius,
+        Math.max(smallerRadius, Math.sqrt(Math.max(0, enemyDistance ** 2 - room.tileSize ** 2))),
+      );
+      const enemyHalfAngle = Math.acos(
+        Math.max(
+          -1,
+          Math.min(1, (enemyDistance ** 2 + widestRadius ** 2 - room.tileSize ** 2) / (2 * enemyDistance * widestRadius)),
+        ),
+      );
+      const enemyStart = getPlayerAngle(enemyPosition) - enemyHalfAngle;
 
-      for (const piecePoints of playerPolygonPieces) {
-        const warningPoints = clipPolygon(piecePoints, circlePoints);
-        if (warningPoints.length < 3) continue;
+      for (const { start, size } of unblockedAngleRanges) {
+        const relativeStart = wrapAngle(start - enemyStart);
+        for (const enemyRelativeStart of [0, Math.PI * 2]) {
+          const warningStart = Math.max(relativeStart, enemyRelativeStart);
+          const warningEnd = Math.min(relativeStart + size, enemyRelativeStart + enemyHalfAngle * 2);
+          if (warningStart >= warningEnd) continue;
 
-        warningPolygons.push(warningPoints);
+          warningAngleRanges.push({ start: enemyStart + warningStart, end: enemyStart + warningEnd });
+        }
       }
     }
-    return warningPolygons;
+    return warningAngleRanges;
   }
 
   isVisibleToEnemy(room: Room, enemy: Enemy, x: number, y: number) {
@@ -388,36 +395,8 @@ function getRayPolygon(
   return points;
 }
 
-function clipPolygon(
-  points: { x: number; y: number }[],
-  convexPoints: { x: number; y: number }[],
-): { x: number; y: number }[] {
-  let clippedPoints = points;
-  for (let i = 0; i < convexPoints.length; i++) {
-    const edgeStart = convexPoints[i];
-    const edgeEnd = convexPoints[(i + 1) % convexPoints.length];
-    const getSide = (point: { x: number; y: number }) =>
-      (edgeEnd.x - edgeStart.x) * (point.y - edgeStart.y) -
-      (edgeEnd.y - edgeStart.y) * (point.x - edgeStart.x);
-
-    const inputPoints = clippedPoints;
-    clippedPoints = [];
-    for (let j = 0; j < inputPoints.length; j++) {
-      const point = inputPoints[j];
-      const nextPoint = inputPoints[(j + 1) % inputPoints.length];
-      const side = getSide(point);
-      const nextSide = getSide(nextPoint);
-      if (side >= 0) clippedPoints.push(point);
-      if (side >= 0 !== nextSide >= 0) {
-        const progress = side / (side - nextSide);
-        clippedPoints.push({
-          x: point.x + (nextPoint.x - point.x) * progress,
-          y: point.y + (nextPoint.y - point.y) * progress,
-        });
-      }
-    }
-  }
-  return clippedPoints;
+function wrapAngle(angle: number) {
+  return ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
 }
 
 function castViewRay(
