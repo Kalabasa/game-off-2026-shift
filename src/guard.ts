@@ -606,7 +606,7 @@ export class Guard extends Enemy {
     );
     if (Math.abs(d) >= 0.005) {
       const { turnRate } = ALERT_BEHAVIORS[this.alertState];
-      this.faceVelocity += Math.min(turnRate, Math.max(-turnRate, d));
+      this.faceVelocity += Math.min(turnRate, Math.max(-turnRate, d / 8));
     }
   }
 
