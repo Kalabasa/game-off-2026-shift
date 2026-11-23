@@ -102,6 +102,7 @@ export class Player extends Walker {
         startY: number;
         tilePos: { x: number; y: number };
         frames: number;
+        sound: ReturnType<typeof playSound>;
       }
     | undefined;
   private eatableTile:
@@ -424,8 +425,13 @@ export class Player extends Walker {
   private startEating(room: Room) {
     const tilePos = this.findEatableTilePos(room);
     if (!tilePos) return;
-    this.eating = { startX: this.x, startY: this.y, tilePos, frames: 0 };
-    playSound(EAT_SOUND);
+    this.eating = {
+      startX: this.x,
+      startY: this.y,
+      tilePos,
+      frames: 0,
+      sound: playSound(EAT_SOUND),
+    };
   }
 
   private findEatableTilePos(room: Room) {
@@ -453,8 +459,10 @@ export class Player extends Walker {
   }
 
   private stopEating() {
-    this.x = this.eating!.startX;
-    this.y = this.eating!.startY;
+    const { startX, startY, sound } = this.eating!;
+    this.x = startX;
+    this.y = startY;
+    if (sound) Promise.resolve(sound).then((instance) => instance.stop());
     this.eating = undefined;
   }
 

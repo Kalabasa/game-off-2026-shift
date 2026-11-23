@@ -32,10 +32,19 @@ import glassBreakUrl from "../assets/glass_break.wav?url";
 import stairsStepsUrl from "../assets/stairs_steps.wav?url";
 import landingUrl from "../assets/landing.wav?url";
 
-export const DIALOG_OPEN_SOUND = Sound.from({ url: dialogOpenUrl, preload: true });
+export const DIALOG_OPEN_SOUND = Sound.from({
+  url: dialogOpenUrl,
+  preload: true,
+});
 export const MENU_OPEN_SOUND = Sound.from({ url: menuOpenUrl, preload: true });
-export const MENU_SELECT_SOUND = Sound.from({ url: menuSelectUrl, preload: true });
-export const MENU_CONFIRM_SOUND = Sound.from({ url: menuConfirmUrl, preload: true });
+export const MENU_SELECT_SOUND = Sound.from({
+  url: menuSelectUrl,
+  preload: true,
+});
+export const MENU_CONFIRM_SOUND = Sound.from({
+  url: menuConfirmUrl,
+  preload: true,
+});
 export const WORLD_INDICATOR_SOUND = Sound.from({
   url: worldIndicatorUrl,
   preload: true,
@@ -44,14 +53,25 @@ export const WORLD_INDICATOR_SOUND = Sound.from({
 export const EAT_SOUND = Sound.from({ url: eatUrl, preload: true });
 export const SWALLOW_SOUND = Sound.from({ url: swallowUrl, preload: true });
 export const MORPH_SOUND = Sound.from({ url: morphUrl, preload: true });
-export const REVERSE_MORPH_SOUND = Sound.from({ url: reverseMorphUrl, preload: true });
-export const EAT_PROMPT_SOUND = Sound.from({ url: eatPromptUrl, preload: true });
+export const REVERSE_MORPH_SOUND = Sound.from({
+  url: reverseMorphUrl,
+  preload: true,
+});
+export const EAT_PROMPT_SOUND = Sound.from({
+  url: eatPromptUrl,
+  preload: true,
+  volume: 0.35,
+});
 
 export const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
 export const CLICK_SOUND = Sound.from({ url: clickUrl, preload: true });
 export const CLATTER_SOUND = Sound.from({ url: clatterUrl, preload: true });
 export const HIT_SOUND = Sound.from({ url: hitUrl, preload: true });
-export const BEEP_SOUND = Sound.from({ url: beepUrl, preload: true, volume: 0.08 });
+export const BEEP_SOUND = Sound.from({
+  url: beepUrl,
+  preload: true,
+  volume: 0.08,
+});
 export const IDLE_SOUND = Sound.from({ url: idleUrl, preload: true });
 export const SUS_SOUND = Sound.from({ url: susUrl, preload: true });
 export const ALERT_SOUND = Sound.from({ url: alertUrl, preload: true });
@@ -62,16 +82,37 @@ export const FOOTSTEP_SOUNDS = [
   guardFootstep4Url,
 ].map((url) => Sound.from({ url, preload: true, volume: 0.3 }));
 
-export const CRATE_LIFT_SOUND = Sound.from({ url: crateLiftUrl, preload: true });
-export const CRATE_DROP_SOUND = Sound.from({ url: crateDropUrl, preload: true });
-export const BALL_BOUNCE_SOUND = Sound.from({ url: ballBounceUrl, preload: true });
+export const CRATE_LIFT_SOUND = Sound.from({
+  url: crateLiftUrl,
+  preload: true,
+});
+export const CRATE_DROP_SOUND = Sound.from({
+  url: crateDropUrl,
+  preload: true,
+});
+export const BALL_BOUNCE_SOUND = Sound.from({
+  url: ballBounceUrl,
+  preload: true,
+});
 export const EGG_SPLAT_SOUND = Sound.from({ url: eggSplatUrl, preload: true });
 export const TRIPWIRE_SOUND = Sound.from({ url: tripwireUrl, preload: true });
-export const TRIPWIRE_ON_SOUND = Sound.from({ url: tripwireOnUrl, preload: true });
-export const TRIPWIRE_OFF_SOUND = Sound.from({ url: tripwireOffUrl, preload: true });
-export const GLASS_BREAK_SOUND = Sound.from({ url: glassBreakUrl, preload: true });
+export const TRIPWIRE_ON_SOUND = Sound.from({
+  url: tripwireOnUrl,
+  preload: true,
+});
+export const TRIPWIRE_OFF_SOUND = Sound.from({
+  url: tripwireOffUrl,
+  preload: true,
+});
+export const GLASS_BREAK_SOUND = Sound.from({
+  url: glassBreakUrl,
+  preload: true,
+});
 
-export const STAIRS_STEPS_SOUND = Sound.from({ url: stairsStepsUrl, preload: true });
+export const STAIRS_STEPS_SOUND = Sound.from({
+  url: stairsStepsUrl,
+  preload: true,
+});
 export const LANDING_SOUND = Sound.from({ url: landingUrl, preload: true });
 
 let isSoundsOn = true;
@@ -79,7 +120,7 @@ let isSoundsOn = true;
 export function playSound(sound: Sound, options?: PlayOptions) {
   if (!isSoundsOn) return;
 
-  sound.play(options);
+  return sound.play(options);
 }
 
 export function areSoundsOn() {
