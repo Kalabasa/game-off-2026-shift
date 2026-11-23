@@ -371,7 +371,10 @@ export class Guard extends Enemy {
     if (maxProb < MIN_TARGET_P * 0.9) return AlertState.Idle;
     if (
       (this.alertState === AlertState.Alert && maxProb >= 0.03) ||
-      this.isPlayerRecognized()
+      (this.isPlayerRecognized() &&
+        (Math.hypot(room.player.x - this.x, room.player.y - this.y) <=
+          room.tileSize * 1.25 ||
+          room.player.isMoving()))
     ) {
       return AlertState.Alert;
     } else {
