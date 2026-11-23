@@ -471,11 +471,11 @@ function update() {
   }
 
   const dLogZoom = Math.log(
-    [1, 1, 1, 1.007, 1.014][player.mimicEvaluation.playerIndicator] / zoom,
+    [1, 1, 1, 1.008, 1.009][player.mimicEvaluation.playerIndicator] / zoom,
   );
   zoom *= Math.exp(
     Math.sign(dLogZoom) *
-      Math.min(dLogZoom > 0 ? 0.0002 : 0.00001, Math.abs(dLogZoom)),
+      Math.min(dLogZoom > 0 ? 0.001 : 0.00001, Math.abs(dLogZoom)),
   );
 }
 
