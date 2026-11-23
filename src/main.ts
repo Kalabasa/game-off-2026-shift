@@ -39,7 +39,7 @@ import {
 } from "./room";
 import { scenes } from "./scenes";
 import { SettingsMenu } from "./settings_menu";
-import { playSound } from "./sound";
+import { LANDING_SOUND, playSound, STAIRS_STEPS_SOUND } from "./sound";
 import { createBitmapText } from "./text";
 import { TitleScreen } from "./title_screen";
 
@@ -230,6 +230,13 @@ function checkExit() {
   ) {
     blackFrames = 72;
     playSound(ALERT_SOUNDS[AlertState.Idle]);
+  } else if (depth !== worldDepth) {
+    blackFrames = 72;
+    playSound(
+      room.hasTag(player.x, player.y, TileTagName.HoleDown)
+        ? LANDING_SOUND
+        : STAIRS_STEPS_SOUND,
+    );
   }
 
   player.x += worldX - next.worldX;

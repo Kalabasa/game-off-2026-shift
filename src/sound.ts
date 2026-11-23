@@ -31,6 +31,8 @@ import tripwireUrl from "../assets/tripwire.wav?url";
 import tripwireOnUrl from "../assets/tripwire_on.wav?url";
 import tripwireOffUrl from "../assets/tripwire_off.wav?url";
 import glassBreakUrl from "../assets/glass_break.wav?url";
+import stairsStepsUrl from "../assets/stairs_steps.wav?url";
+import landingUrl from "../assets/landing.wav?url";
 
 export const START_SOUND = Sound.from({ url: startUrl, preload: true });
 export const DIALOG_OPEN_SOUND = Sound.from({ url: dialogOpenUrl, preload: true });
@@ -72,6 +74,9 @@ export const TRIPWIRE_SOUND = Sound.from({ url: tripwireUrl, preload: true });
 export const TRIPWIRE_ON_SOUND = Sound.from({ url: tripwireOnUrl, preload: true });
 export const TRIPWIRE_OFF_SOUND = Sound.from({ url: tripwireOffUrl, preload: true });
 export const GLASS_BREAK_SOUND = Sound.from({ url: glassBreakUrl, preload: true });
+
+export const STAIRS_STEPS_SOUND = Sound.from({ url: stairsStepsUrl, preload: true });
+export const LANDING_SOUND = Sound.from({ url: landingUrl, preload: true });
 
 let isSoundsOn = true;
 
