@@ -442,7 +442,12 @@ export class Guard extends Enemy {
 
     const betterTarget = findHighestScoringCell(
       room,
-      room.field.getProbabilityAt(target.x, target.y) * 1e2,
+      this.getCellScore(
+        room,
+        room.field.getProbabilityAt(target.x, target.y),
+        target.x,
+        target.y,
+      ) * 1e2,
       (p, x, y) => this.getCellScore(room, p, x, y),
       (x, y) => isReachable(x, y),
     );
@@ -461,7 +466,7 @@ export class Guard extends Enemy {
   private getCellScore(room: Room, p: number, x: number, y: number): number {
     const behindCost = this.calcBehindCost(room, x, y);
     const closerGuardCost = this.calcCloserGuardCost(room, x, y);
-    return p / (1 + behindCost + closerGuardCost);
+    return p * 0.0001 ** (behindCost + closerGuardCost);
   }
 
   private calcBehindCost(room: Room, x: number, y: number) {
@@ -481,7 +486,12 @@ export class Guard extends Enemy {
     const guards = room.getGuards();
     const index = guards.indexOf(this);
     const hasCloserGuard = guards.some((guard, guardIndex) => {
-      if (!guard.target?.visibleCellPositions.has(key)) return false;
+      if (this === guard || !guard.target) return false;
+      const isNearTarget =
+        Math.hypot(x - guard.target.x, y - guard.target.y) <= 2 * room.tileSize;
+      if (!isNearTarget && !guard.target.visibleCellPositions.has(key)) {
+        return false;
+      }
       const guardDist = Math.hypot(x - guard.x, y - guard.y);
       return guardDist < dist || (guardDist === dist && guardIndex < index);
     });
