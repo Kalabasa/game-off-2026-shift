@@ -9,6 +9,7 @@ export class SettingsMenu {
   readonly view = new Container();
   private readonly dialog = new Dialog();
   private menuItems: MenuItems | undefined;
+  private visualFxOn = true;
 
   constructor() {
     this.view.addChild(this.dialog.view);
@@ -26,13 +27,23 @@ export class SettingsMenu {
           text.text = getSoundsItemText();
         },
       },
-      { text: "Visual FX ON", select: () => {} },
+      {
+        text: this.getVisualFxItemText(),
+        select: (text) => {
+          this.visualFxOn = !this.visualFxOn;
+          text.text = this.getVisualFxItemText();
+        },
+      },
     ]);
     this.dialog.show(this.menuItems.view);
   }
 
   isOpen() {
     return this.dialog.isOpen();
+  }
+
+  isVisualFxOn() {
+    return this.visualFxOn;
   }
 
   update() {
@@ -46,6 +57,10 @@ export class SettingsMenu {
 
   render(room: Room) {
     this.dialog.render(room);
+  }
+
+  private getVisualFxItemText() {
+    return this.visualFxOn ? "Visual FX ON" : "Visual FX OFF";
   }
 
   private close() {

@@ -312,7 +312,9 @@ app.ticker.add((t) => {
   }
   player.render(room);
   room.render();
+  vignette.view.visible = settingsMenu.isVisualFxOn();
   vignette.render();
+  postprocessFilter.enabled = settingsMenu.isVisualFxOn();
 
   const roomNameIndicator =
     !player.won && player.isMimicking()
@@ -461,6 +463,11 @@ function update() {
   checkExit();
   room.update();
   vignette.update(room);
+  if (!settingsMenu.isVisualFxOn()) {
+    zoom = 1;
+    return;
+  }
+
   const dLogZoom = Math.log(
     [1, 1, 1, 1.005, 1.01][player.mimicEvaluation.playerIndicator] / zoom,
   );

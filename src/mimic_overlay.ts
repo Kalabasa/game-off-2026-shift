@@ -221,8 +221,8 @@ export class Vignette {
   });
   private strength = 0;
 
-   update(room: Room) {
-    const tierStrength = [0, 0.1, 0.15, 0.3, 0.8][
+  update(room: Room) {
+    const tierStrength = [0, 0.1, 0.15, 0.2, 0.4][
       room.player.mimicEvaluation.tier
     ];
     this.strength += (tierStrength - this.strength) * 0.2;
