@@ -44,6 +44,8 @@ const AIM_TIME_CLOSE = 15;
 const AIM_CLOSE_RANGE = 2;
 const BEEP_INTERVAL = 6;
 const BEEP_MAX_SPEED_OFFSET = 0.12;
+const ALERT_STATE_UP_COOLDOWN = 12;
+const ALERT_STATE_DOWN_COOLDOWN = 150;
 
 export const GUARD_SHEET = await loadSpritesheet(guardSheetUrl, guardSheetData);
 export const ICONS_SHEET = await loadSpritesheet(iconsSheetUrl, iconsSheetData);
@@ -122,6 +124,7 @@ export class Guard extends Enemy {
   readonly aimLineView = new Graphics();
   readonly alertIcon = new AlertIcon();
   private alertState = AlertState.Idle;
+  private framesSinceAlertStateSwitch = Infinity;
   private target: Target | null = null;
   private path: { x: number; y: number }[] | null = null;
   private pause = 0;
@@ -344,10 +347,18 @@ export class Guard extends Enemy {
   }
 
   private updateAlertState(room: Room) {
+    this.framesSinceAlertStateSwitch++;
+
     const alertState = this.getNextAlertState(room);
     if (alertState === this.alertState) return;
+    const cooldown =
+      alertState > this.alertState
+        ? ALERT_STATE_UP_COOLDOWN
+        : ALERT_STATE_DOWN_COOLDOWN;
+    if (this.framesSinceAlertStateSwitch < cooldown) return;
 
     this.alertState = alertState;
+    this.framesSinceAlertStateSwitch = 0;
     this.startPause("enterPause");
 
     const postTileDist =
@@ -483,10 +494,10 @@ export class Guard extends Enemy {
   private calcBehindCost(room: Room, x: number, y: number) {
     if (this.alertState === AlertState.Idle) return 0;
     const angle = Math.atan2(y - this.y, x - this.x);
+    const tileDist = Math.hypot(x - this.x, y - this.y) / room.tileSize;
     const behindCost =
       Math.abs(deltaAngle(this.faceAngle, angle)) > Math.PI * 0.5
-        ? 1.5 *
-          Math.max(0, 4 - Math.hypot(x - this.x, y - this.y) / room.tileSize)
+        ? 1.5 * 4 * Math.max(0, 1 - (tileDist / 4) ** 2)
         : 0;
     return behindCost;
   }
