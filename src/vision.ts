@@ -1,14 +1,13 @@
-import {
-  Color,
-  Filter,
-  GlProgram,
-  Graphics,
-  type Texture,
-} from "pixi.js";
+import { Color, Filter, GlProgram, Graphics, type Texture } from "pixi.js";
 import { VISION, FLOOR, VISION_LIGHT, WHITE } from "./colors";
 import { TileTagName } from "./constants";
 import { isDebugMode } from "./debug";
-import { CIRCLE_TILE_RADIUS, VIEW_ANGLE, VIEW_TILE_RADIUS, type Enemy } from "./enemy";
+import {
+  CIRCLE_TILE_RADIUS,
+  VIEW_ANGLE,
+  VIEW_TILE_RADIUS,
+  type Enemy,
+} from "./enemy";
 import type { Room } from "./room";
 
 export const VISION_MIN_BRIGHTNESS = 0.32;
@@ -35,14 +34,20 @@ export class Vision {
     const { pxWid, pxHei } = room.level;
     const isWallAt = (x: number, y: number) =>
       x < 0 || y < 0 || x >= pxWid || y >= pxHei || room.isWall(x, y);
-    const getWallDepth = (normal: { x: number; y: number }) => (normal.y > 0 ? 6 : 2);
+    const getWallDepth = (normal: { x: number; y: number }) =>
+      normal.y > 0 ? 6 : 2;
 
     for (let ty = 0; ty < pxHei / tileSize; ty++) {
       for (let tx = 0; tx < pxWid / tileSize; tx++) {
         const tilePos = { x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize };
         if (!isWallAt(tilePos.x, tilePos.y)) continue;
 
-        for (const normal of [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]) {
+        for (const normal of [
+          { x: 1, y: 0 },
+          { x: -1, y: 0 },
+          { x: 0, y: 1 },
+          { x: 0, y: -1 },
+        ]) {
           const isFace = !isWallAt(
             tilePos.x + normal.x * tileSize,
             tilePos.y + normal.y * tileSize,
@@ -69,12 +74,14 @@ export class Vision {
 
             let sideDistance = tileSize / 2;
             if (isOuterCorner) sideDistance -= getWallDepth(side);
-            if (isInnerCorner) sideDistance += getWallDepth({ x: -side.x, y: -side.y });
+            if (isInnerCorner)
+              sideDistance += getWallDepth({ x: -side.x, y: -side.y });
             const vertex = {
               x: faceCenter.x + side.x * sideDistance,
               y: faceCenter.y + side.y * sideDistance,
             };
-            if (sign > 0 && (isOuterCorner || isInnerCorner)) this.wallVertices.push(vertex);
+            if (sign > 0 && (isOuterCorner || isInnerCorner))
+              this.wallVertices.push(vertex);
             return vertex;
           });
           this.wallEdges.push({ start, end });
@@ -93,7 +100,10 @@ export class Vision {
         (targetDetectionRadius - this.detectionRadius) * 0.1;
     }
 
-    this.detectionCenter = { x: Math.round(room.player.x), y: Math.round(room.player.y) };
+    this.detectionCenter = {
+      x: Math.round(room.player.x),
+      y: Math.round(room.player.y),
+    };
 
     const cellSize = room.field.cellSize;
     this.vertices = [...this.wallVertices];
@@ -141,7 +151,8 @@ export class Vision {
       detectionRadius,
       playerAngles,
       vertices,
-      (angle) => castRay(room, detectionCenter, angle, detectionRadius, wallEdges),
+      (angle) =>
+        castRay(room, detectionCenter, angle, detectionRadius, wallEdges),
     );
 
     const smallerRadius = Math.max(0, detectionRadius - 1);
@@ -150,16 +161,27 @@ export class Vision {
     const unblockedAngleRanges: { start: number; size: number }[] = [];
     let isPreviousPieceUnblocked = false;
     for (let i = 0; i < playerPoints.length; i++) {
-      const piecePoints = [playerPoints[i], playerPoints[(i + 1) % playerPoints.length]];
+      const piecePoints = [
+        playerPoints[i],
+        playerPoints[(i + 1) % playerPoints.length],
+      ];
       const isPieceUnblocked = piecePoints.some(
-        (point) => Math.hypot(point.x - detectionCenter.x, point.y - detectionCenter.y) > smallerRadius,
+        (point) =>
+          Math.hypot(point.x - detectionCenter.x, point.y - detectionCenter.y) >
+          smallerRadius,
       );
       if (isPieceUnblocked) {
-        const pieceSize = wrapAngle(getPlayerAngle(piecePoints[1]) - getPlayerAngle(piecePoints[0]));
+        const pieceSize = wrapAngle(
+          getPlayerAngle(piecePoints[1]) - getPlayerAngle(piecePoints[0]),
+        );
         if (isPreviousPieceUnblocked) {
-          unblockedAngleRanges[unblockedAngleRanges.length - 1].size += pieceSize;
+          unblockedAngleRanges[unblockedAngleRanges.length - 1].size +=
+            pieceSize;
         } else {
-          unblockedAngleRanges.push({ start: getPlayerAngle(piecePoints[0]), size: pieceSize });
+          unblockedAngleRanges.push({
+            start: getPlayerAngle(piecePoints[0]),
+            size: pieceSize,
+          });
         }
       }
       isPreviousPieceUnblocked = isPieceUnblocked;
@@ -169,15 +191,25 @@ export class Vision {
     for (const enemy of room.enemies) {
       if (!enemy.isProvidingVision()) continue;
       const enemyPosition = { x: Math.round(enemy.x), y: Math.round(enemy.y) };
-      const enemyDistance = Math.hypot(enemyPosition.x - detectionCenter.x, enemyPosition.y - detectionCenter.y);
+      const enemyDistance = Math.hypot(
+        enemyPosition.x - detectionCenter.x,
+        enemyPosition.y - detectionCenter.y,
+      );
       const widestRadius = Math.min(
         detectionRadius,
-        Math.max(smallerRadius, Math.sqrt(Math.max(0, enemyDistance ** 2 - room.tileSize ** 2))),
+        Math.max(
+          smallerRadius,
+          Math.sqrt(Math.max(0, enemyDistance ** 2 - room.tileSize ** 2)),
+        ),
       );
       const enemyHalfAngle = Math.acos(
         Math.max(
           -1,
-          Math.min(1, (enemyDistance ** 2 + widestRadius ** 2 - room.tileSize ** 2) / (2 * enemyDistance * widestRadius)),
+          Math.min(
+            1,
+            (enemyDistance ** 2 + widestRadius ** 2 - room.tileSize ** 2) /
+              (2 * enemyDistance * widestRadius),
+          ),
         ),
       );
       const enemyStart = getPlayerAngle(enemyPosition) - enemyHalfAngle;
@@ -186,34 +218,74 @@ export class Vision {
         const relativeStart = wrapAngle(start - enemyStart);
         for (const enemyRelativeStart of [0, Math.PI * 2]) {
           const warningStart = Math.max(relativeStart, enemyRelativeStart);
-          const warningEnd = Math.min(relativeStart + size, enemyRelativeStart + enemyHalfAngle * 2);
+          const warningEnd = Math.min(
+            relativeStart + size,
+            enemyRelativeStart + enemyHalfAngle * 2,
+          );
           if (warningStart >= warningEnd) continue;
 
-          warningAngleRanges.push({ start: enemyStart + warningStart, end: enemyStart + warningEnd });
+          warningAngleRanges.push({
+            start: enemyStart + warningStart,
+            end: enemyStart + warningEnd,
+          });
         }
       }
     }
     return warningAngleRanges;
   }
 
-  isVisibleToEnemy(room: Room, enemy: Enemy, x: number, y: number) {
+  isPlayerInVision(room: Room, enemy: Enemy) {
+    const { player } = room;
     const faceAngle = enemy.getFaceAngle();
-    const apexOffset = (CIRCLE_TILE_RADIUS / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
+    const apexOffset =
+      (CIRCLE_TILE_RADIUS / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
     const apex = {
       x: enemy.x - Math.cos(faceAngle) * apexOffset,
       y: enemy.y - Math.sin(faceAngle) * apexOffset,
     };
 
-    const distance = Math.hypot(x - enemy.x, y - enemy.y);
-    if (distance <= CIRCLE_TILE_RADIUS * room.tileSize) {
-      const angle = Math.atan2(y - enemy.y, x - enemy.x);
-      const rayEnd = castRay(room, enemy, angle, CIRCLE_TILE_RADIUS * room.tileSize, this.wallEdges);
-      return Math.hypot(rayEnd.x - enemy.x, rayEnd.y - enemy.y) >= distance;
-    }
+    const directions = [
+      { x: 1, y: 0 },
+      { x: -1, y: 0 },
+      { x: 0, y: 1 },
+      { x: 0, y: -1 },
+    ];
+    return directions.some((direction) => {
+      const fovPoint = {
+        x: player.x + direction.x * player.radius,
+        y: player.y + direction.y * player.radius,
+      };
+      if (!enemy.isInFov(room, fovPoint.x, fovPoint.y)) return false;
 
-    const angle = Math.atan2(y - apex.y, x - apex.x);
-    const rayEnd = castViewRay(room, enemy, faceAngle, apex, angle, this.wallEdges);
-    return Math.hypot(rayEnd.x - apex.x, rayEnd.y - apex.y) >= Math.hypot(x - apex.x, y - apex.y);
+      const x = player.x + direction.x * player.radius * 0.5;
+      const y = player.y + direction.y * player.radius * 0.5;
+      const distance = Math.hypot(x - enemy.x, y - enemy.y);
+      if (distance <= CIRCLE_TILE_RADIUS * room.tileSize) {
+        const angle = Math.atan2(y - enemy.y, x - enemy.x);
+        const rayEnd = castRay(
+          room,
+          enemy,
+          angle,
+          CIRCLE_TILE_RADIUS * room.tileSize,
+          this.wallEdges,
+        );
+        return Math.hypot(rayEnd.x - enemy.x, rayEnd.y - enemy.y) >= distance;
+      }
+
+      const angle = Math.atan2(y - apex.y, x - apex.x);
+      const rayEnd = castViewRay(
+        room,
+        enemy,
+        faceAngle,
+        apex,
+        angle,
+        this.wallEdges,
+      );
+      return (
+        Math.hypot(rayEnd.x - apex.x, rayEnd.y - apex.y) >=
+        Math.hypot(x - apex.x, y - apex.y)
+      );
+    });
   }
 }
 
@@ -282,7 +354,10 @@ class VisionFilter extends Filter {
       resources: {
         visionUniforms: {
           uMinBrightness: { value: VISION_MIN_BRIGHTNESS, type: "f32" },
-          uFloorColor: { value: VISION_FLOOR_COLOR.toArray(), type: "vec4<f32>" },
+          uFloorColor: {
+            value: VISION_FLOOR_COLOR.toArray(),
+            type: "vec4<f32>",
+          },
           uHighlightColor: {
             value: VISION_HIGHLIGHT_COLOR.toArray(),
             type: "vec4<f32>",
@@ -320,14 +395,17 @@ function drawVision(
     if (!enemy.isProvidingVision()) continue;
     if (isDebugMode()) {
       for (const { x, y } of enemy.getFov()) {
-        g.rect(x - cellSize / 2, y - cellSize / 2, cellSize, cellSize).fill(WHITE);
+        g.rect(x - cellSize / 2, y - cellSize / 2, cellSize, cellSize).fill(
+          WHITE,
+        );
       }
       continue;
     }
 
     const enemyPosition = { x: Math.round(enemy.x), y: Math.round(enemy.y) };
     const faceAngle = enemy.getFaceAngle();
-    const apexOffset = (CIRCLE_TILE_RADIUS / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
+    const apexOffset =
+      (CIRCLE_TILE_RADIUS / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
     const apex = {
       x: enemyPosition.x - Math.cos(faceAngle) * apexOffset,
       y: enemyPosition.y - Math.sin(faceAngle) * apexOffset,
@@ -336,13 +414,29 @@ function drawVision(
     const angles = [faceAngle - VIEW_ANGLE / 2, faceAngle + VIEW_ANGLE / 2];
     for (let i = 0; i < 180; i++) angles.push((i * Math.PI) / 90);
 
-    const conePoints = getRayPolygon(apex, apexOffset + viewRadius, angles, vertices, (angle) =>
-      castViewRay(room, enemyPosition, faceAngle, apex, angle, wallEdges),
+    const conePoints = getRayPolygon(
+      apex,
+      apexOffset + viewRadius,
+      angles,
+      vertices,
+      (angle) =>
+        castViewRay(room, enemyPosition, faceAngle, apex, angle, wallEdges),
     );
     g.poly(conePoints).fill(WHITE);
 
-    const circlePoints = getRayPolygon(enemyPosition, CIRCLE_TILE_RADIUS * room.tileSize, angles, vertices, (angle) =>
-      castRay(room, enemyPosition, angle, CIRCLE_TILE_RADIUS * room.tileSize, wallEdges),
+    const circlePoints = getRayPolygon(
+      enemyPosition,
+      CIRCLE_TILE_RADIUS * room.tileSize,
+      angles,
+      vertices,
+      (angle) =>
+        castRay(
+          room,
+          enemyPosition,
+          angle,
+          CIRCLE_TILE_RADIUS * room.tileSize,
+          wallEdges,
+        ),
     );
     g.poly(circlePoints).fill(WHITE);
   }
@@ -407,9 +501,15 @@ function castViewRay(
   angle: number,
   wallEdges: Edge[],
 ): { x: number; y: number; isBlocked: boolean } {
-  const relativeAngle = Math.atan2(Math.sin(angle - faceAngle), Math.cos(angle - faceAngle));
+  const relativeAngle = Math.atan2(
+    Math.sin(angle - faceAngle),
+    Math.cos(angle - faceAngle),
+  );
   const isInViewCone = Math.abs(relativeAngle) <= VIEW_ANGLE / 2;
-  const coneRelativeAngle = Math.max(-VIEW_ANGLE / 2, Math.min(VIEW_ANGLE / 2, relativeAngle));
+  const coneRelativeAngle = Math.max(
+    -VIEW_ANGLE / 2,
+    Math.min(VIEW_ANGLE / 2, relativeAngle),
+  );
   const coneAngle = faceAngle + coneRelativeAngle;
 
   const apexOffset = Math.hypot(origin.x - apex.x, origin.y - apex.y);
@@ -417,17 +517,28 @@ function castViewRay(
   const startDistance = apexOffset / Math.cos(coneRelativeAngle);
   const endDistance =
     apexOffset * Math.cos(coneRelativeAngle) +
-    Math.sqrt(viewRadius ** 2 - (apexOffset * Math.sin(coneRelativeAngle)) ** 2);
+    Math.sqrt(
+      viewRadius ** 2 - (apexOffset * Math.sin(coneRelativeAngle)) ** 2,
+    );
   const start = {
     x: apex.x + Math.cos(coneAngle) * startDistance,
     y: apex.y + Math.sin(coneAngle) * startDistance,
   };
   const cellSize = room.field.cellSize;
   const isStartOpaque =
-    isOpaqueCell(room, Math.floor(start.x / cellSize), Math.floor(start.y / cellSize)) &&
-    !room.hasTag(start.x, start.y, TileTagName.Highlightable);
+    isOpaqueCell(
+      room,
+      Math.floor(start.x / cellSize),
+      Math.floor(start.y / cellSize),
+    ) && !room.hasTag(start.x, start.y, TileTagName.Highlightable);
   const isSpawned = isInViewCone && !isStartOpaque;
-  return castRay(room, start, coneAngle, isSpawned ? endDistance - startDistance : 0, wallEdges);
+  return castRay(
+    room,
+    start,
+    coneAngle,
+    isSpawned ? endDistance - startDistance : 0,
+    wallEdges,
+  );
 }
 
 function castRay(
@@ -463,7 +574,8 @@ function castRay(
     const startDx = start.x - origin.x;
     const startDy = start.y - origin.y;
     const edgeDistance = (startDx * edgeDy - startDy * edgeDx) / denominator;
-    const edgeProgress = (startDx * direction.y - startDy * direction.x) / denominator;
+    const edgeProgress =
+      (startDx * direction.y - startDy * direction.x) / denominator;
     if (edgeDistance >= 0 && edgeProgress >= 0 && edgeProgress <= 1) {
       wallDistance = Math.min(wallDistance, edgeDistance);
     }

@@ -369,7 +369,7 @@ export class Guard extends Enemy {
       iconDelay = postTileDist * 10 + Math.random() * 30;
     } else if (
       alertState === AlertState.Sus &&
-      !this.isInFov(room, room.player.x, room.player.y)
+      !room.vision.isPlayerInVision(room, this)
     ) {
       iconDelay = 5 + Math.random() * 30;
     }

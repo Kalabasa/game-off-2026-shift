@@ -9,7 +9,7 @@ export const VIEW_ANGLE = Math.PI * 0.2;
 export const CIRCLE_TILE_RADIUS = 0.75;
 const NEAR_TILE_RADIUS = 3;
 const NEAR_EXPOSURE = 0.85;
-const FAR_EXPOSURE = 1e-15;
+const FAR_EXPOSURE = 1e-8;
 const RECOGNIZE_TIME = 12;
 
 export abstract class Enemy extends Walker {
@@ -49,12 +49,12 @@ export abstract class Enemy extends Walker {
     if (this.detectsPlayer(room, player)) {
       this.playerDetectedTime++;
       this.lastDetectedPlayerPosition = { x: player.x, y: player.y };
-    } else if (!this.isInFov(room, player.x, player.y)) {
+    } else if (!room.vision.isPlayerInVision(room, this)) {
       this.playerDetectedTime = 0;
     }
   }
 
-  protected isInFov(room: Room, x: number, y: number): boolean {
+  isInFov(room: Room, x: number, y: number): boolean {
     const cellPos = getCellPosAt(room, x, y);
     return this.getFov().some(
       (c) => c.x === cellPos.x && c.y === cellPos.y,
@@ -68,9 +68,7 @@ export abstract class Enemy extends Walker {
       return false;
     }
 
-    if (!this.isInFov(room, player.x, player.y)) return false;
-
-    return room.vision.isVisibleToEnemy(room, this, player.x, player.y);
+    return room.vision.isPlayerInVision(room, this);
   }
 
   private renderLineOfSights(room: Room) {
