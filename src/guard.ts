@@ -285,6 +285,10 @@ export class Guard extends Enemy {
     return this.alertState;
   }
 
+  isAimingAtPlayer() {
+    return this.isAiming;
+  }
+
   getTargetAnchor() {
     return this.target?.anchor ?? null;
   }
