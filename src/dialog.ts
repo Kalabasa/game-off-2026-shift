@@ -11,6 +11,7 @@ import dialogSheetUrl from "../assets/generated/dialog.png?url";
 import { Input } from "./input";
 import { Room } from "./room";
 
+const PADDING = 16;
 const DIALOG_SHEET_TEXTURE = await Assets.load<Texture>({
   src: dialogSheetUrl,
   data: { scaleMode: "nearest" },
@@ -91,12 +92,12 @@ export class Dialog {
 
     const contentBounds = this.content.getLocalBounds();
     this.content.position.set(
-      Math.round(8 - contentBounds.x),
-      Math.round(8 - contentBounds.y),
+      Math.round(PADDING - contentBounds.x),
+      Math.round(PADDING - contentBounds.y),
     );
     this.panel.setSize(
-      Math.ceil(contentBounds.width) + 16,
-      Math.ceil(contentBounds.height) + 16,
+      Math.ceil(contentBounds.width) + PADDING * 2,
+      Math.ceil(contentBounds.height) + PADDING * 2,
     );
 
     const { pxWid, pxHei } = room.level;

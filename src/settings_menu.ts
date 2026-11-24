@@ -1,4 +1,4 @@
-import { Container } from "pixi.js";
+import { Container, Sprite } from "pixi.js";
 import { Dialog } from "./dialog";
 import { Input } from "./input";
 import { MenuItems } from "./menu_items";
@@ -45,6 +45,9 @@ export class SettingsMenu {
         },
       },
     ]);
+    const minSizer = new Sprite();
+    minSizer.width = 60;
+    this.menuItems.view.addChild(minSizer);
     this.dialog.show(this.menuItems.view);
   }
 

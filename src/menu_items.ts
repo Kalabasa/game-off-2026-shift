@@ -18,8 +18,8 @@ export class MenuItems {
       text.cursor = "pointer";
       text.on("pointerover", () => this.selectItem(i));
       text.on("pointertap", () => {
-        playSound(MENU_CONFIRM_SOUND);
         item.select(text);
+        playSound(MENU_CONFIRM_SOUND);
       });
       return text;
     });
@@ -35,8 +35,8 @@ export class MenuItems {
       this.selectItem(Math.min(this.selectedItem + 1, this.items.length - 1));
     }
     if (Input.Action.isJustPressed) {
-      playSound(MENU_CONFIRM_SOUND);
       this.items[this.selectedItem].select(this.texts[this.selectedItem]);
+      playSound(MENU_CONFIRM_SOUND);
     }
   }
 
