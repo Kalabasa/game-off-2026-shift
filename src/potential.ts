@@ -315,8 +315,8 @@ function getMoveWeight(
     const cos =
       (cellDx * ex + cellDy * ey) / (Math.hypot(cellDx, cellDy) * dist);
     const falloff = Math.max(0, 1 - dist / (6 * tileSize));
-    weight *= 1 - 0.98 * Math.max(cos, 0) * falloff;
-    weight *= 1 + 2 * Math.max(-cos, 0) * falloff;
+    weight *= 1 - 0.9996 * Math.max(cos, 0) * falloff;
+    weight *= 1 + 4 * Math.max(-cos, 0) * falloff;
   }
   return weight;
 }

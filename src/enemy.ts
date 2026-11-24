@@ -8,13 +8,14 @@ export const VIEW_TILE_RADIUS = 30;
 export const VIEW_ANGLE = Math.PI * 0.2;
 export const CIRCLE_TILE_RADIUS = 0.75;
 const NEAR_TILE_RADIUS = 3;
-const NEAR_EXPOSURE = 0.85;
-const FAR_EXPOSURE = 1e-8;
+const NEAR_EXPOSURE = 0.86;
+const FAR_EXPOSURE = 1e-2;
 const RECOGNIZE_TIME = 12;
 
 export abstract class Enemy extends Walker {
   abstract readonly view: Sprite;
-  protected los: { x: number; y: number; exposure: number; fov: boolean }[] = [];
+  protected los: { x: number; y: number; exposure: number; fov: boolean }[] =
+    [];
   protected faceAngle = 0;
   protected playerDetectedTime = 0;
   protected lastDetectedPlayerPosition: { x: number; y: number } | null = null;
@@ -56,9 +57,7 @@ export abstract class Enemy extends Walker {
 
   isInFov(room: Room, x: number, y: number): boolean {
     const cellPos = getCellPosAt(room, x, y);
-    return this.getFov().some(
-      (c) => c.x === cellPos.x && c.y === cellPos.y,
-    );
+    return this.getFov().some((c) => c.x === cellPos.x && c.y === cellPos.y);
   }
 
   private detectsPlayer(room: Room, player: Player): boolean {
@@ -82,7 +81,8 @@ export abstract class Enemy extends Walker {
         x,
         y,
         exposure: getExposure(tileDist),
-        fov: tileDist <= CIRCLE_TILE_RADIUS || this.isInViewCone(tileDx, tileDy),
+        fov:
+          tileDist <= CIRCLE_TILE_RADIUS || this.isInViewCone(tileDx, tileDy),
       });
     });
   }
