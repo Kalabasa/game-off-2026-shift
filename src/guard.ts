@@ -1,8 +1,6 @@
-import { Graphics, Sprite, type Texture } from "pixi.js";
+import { Graphics, Sprite, Texture } from "pixi.js";
 import {
-  findLoopedFrameAt,
   getDirection,
-  getTagFrames,
   isAngleWestward,
   loadSpritesheet,
 } from "./animation";
@@ -130,9 +128,7 @@ export class Guard extends Enemy {
   private pause = 0;
   private pauseType: "enterPause" | "stopPause" | "turnPause" | null = null;
   private faceVelocity = 0;
-  private isWalking = false;
-  private walkDistance = 0;
-  private wasWalkBob = false;
+  private walkFrame = { texture: Texture.EMPTY, progress: 0 };
   private readonly beepSpeed =
     1 + (Math.random() * 2 - 1) * BEEP_MAX_SPEED_OFFSET;
   private isAiming = false;
@@ -151,11 +147,16 @@ export class Guard extends Enemy {
 
   update(room: Room) {
     super.update(room);
+    this.walkFrame = this.updateWalk(
+      GUARD_SHEET,
+      `walk-${getDirection(this.faceAngle + this.faceVelocity * 15)}`,
+      ALERT_BEHAVIORS[AlertState.Sus].speed,
+      FOOTSTEP_SOUNDS,
+    );
     const player = room.player;
 
     this.faceAngle += this.faceVelocity;
     this.faceVelocity *= 0.92;
-    this.isWalking = false;
     this.isAiming = false;
 
     this.updateVision(room);
@@ -290,34 +291,21 @@ export class Guard extends Enemy {
   render(room: Room) {
     const spriteAngle = this.faceAngle + this.faceVelocity * 15;
     const direction = getDirection(spriteAngle);
-    const walkMs =
-      ((this.walkDistance / ALERT_BEHAVIORS[AlertState.Sus].speed) * 1000) /
-      FPS;
-    const { frame: walkFrame, progress: walkFrameProgress } = findLoopedFrameAt(
-      getTagFrames(GUARD_SHEET, `walk-${direction}`),
-      walkMs,
-    );
 
     const walkBob =
       this.isWalking &&
-      walkFrameProgress >= 0.15 &&
-      walkFrameProgress < 0.7 - this.alertState * 0.1;
+      this.walkFrame.progress >= 0.15 &&
+      this.walkFrame.progress < 0.7 - this.alertState * 0.1;
     this.view.position.set(
       Math.round(this.x),
       Math.round(this.y) + (walkBob ? 1 : 0),
     );
-    if (walkBob && !this.wasWalkBob) {
-      playSound(
-        FOOTSTEP_SOUNDS[Math.floor(Math.random() * FOOTSTEP_SOUNDS.length)],
-      );
-    }
-    this.wasWalkBob = walkBob;
 
     if (this.isAiming) {
       this.view.texture = GUARD_SHEET.textures[`aim-${direction}-0`];
     } else {
       this.view.texture = this.isWalking
-        ? walkFrame.texture
+        ? this.walkFrame.texture
         : GUARD_SHEET.textures[`idle-${direction}-0`];
     }
     const isWestward = isAngleWestward(spriteAngle);
@@ -639,9 +627,6 @@ export class Guard extends Enemy {
     if (len < 1) return;
     const speed = Math.min(ALERT_BEHAVIORS[this.alertState].speed, len);
     this.move((dx / len) * speed, (dy / len) * speed);
-
-    this.isWalking = true;
-    this.walkDistance += speed;
   }
 }
 

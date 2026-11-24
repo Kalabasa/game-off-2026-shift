@@ -1,4 +1,4 @@
-import { Container, Sprite } from "pixi.js";
+import { Container, Sprite, Texture } from "pixi.js";
 import {
   EAT_PROMPT_SOUND,
   EAT_SOUND,
@@ -14,7 +14,6 @@ import {
 } from "./sound";
 import {
   findFrameAt,
-  findLoopedFrameAt,
   getDirection,
   getTagFrames,
   isAngleWestward,
@@ -88,9 +87,7 @@ export class Player extends Walker {
   private isMimicHoldAfterStopMimic = false;
   private cooldown = 0;
   private faceAngle = Math.PI / 2;
-  private isWalking = false;
-  private walkDistance = 0;
-  private lastWalkBob = 0;
+  private walkFrame = { texture: Texture.EMPTY, progress: 0 };
   private isInTunnel = false;
   private detectionTileRadius = 24;
   private lastState = {
@@ -138,7 +135,25 @@ export class Player extends Walker {
     }
 
     super.update(room);
-    this.isWalking = false;
+
+    const direction = getDirection(this.faceAngle);
+    let walkTagName = `walk-${direction}`;
+    if (this.mimicTarget != null) {
+      const { moveTagName } = getMimicProperties(this.mimicTarget);
+      const mimicFacing = this.getMimicFacing();
+      const mimicDirection = hasTileTag(this.mimicTarget, TileTagName.Suit)
+        ? direction
+        : mimicFacing === Facing.West
+          ? "east"
+          : Facing[mimicFacing].toLowerCase();
+      if (moveTagName) walkTagName = `${moveTagName}-${mimicDirection}`;
+    }
+    this.walkFrame = this.updateWalk(
+      PLAYER_SHEET,
+      walkTagName,
+      PLAYER_SPEED,
+      PLAYER_FOOTSTEP_SOUNDS,
+    );
 
     const tierDetectionTileRadius = [24, 5.25, 2.25, 0.75, 0][
       this.mimicEvaluation?.tier ?? 0
@@ -244,40 +259,22 @@ export class Player extends Walker {
         ? PLAYER_SPEED
         : PLAYER_SPEED * getMimicProperties(this.mimicTarget).moveSpeedFactor;
     this.move(d.x * speed, d.y * speed);
-
-    if (!d.x && !d.y) return;
-    this.isWalking = true;
-    this.walkDistance += speed;
   }
 
   render(room: Room) {
     this.view.visible = !this.won;
 
     const direction = getDirection(this.faceAngle);
-    const walkMs = ((this.walkDistance / PLAYER_SPEED) * 1000) / FPS;
-    const walkFrames = getTagFrames(PLAYER_SHEET, `walk-${direction}`);
-    const { frame: walkFrame, progress: walkFrameProgress } = findLoopedFrameAt(
-      walkFrames,
-      walkMs,
-    );
     const walkBob = !this.isWalking
       ? 0
       : this.mimicTarget
         ? performance.now() % 300 >= 150
           ? -1
           : 0
-        : walkFrameProgress >= 0.5
+        : this.walkFrame.progress >= 0.5
           ? 1
           : 0;
     this.view.position.set(Math.round(this.x), Math.round(this.y) + walkBob);
-    if (walkBob && !this.lastWalkBob) {
-      playSound(
-        PLAYER_FOOTSTEP_SOUNDS[
-          Math.floor(Math.random() * PLAYER_FOOTSTEP_SOUNDS.length)
-        ],
-      );
-    }
-    this.lastWalkBob = walkBob;
 
     if (!this.alive) {
       const dieFrame = findFrameAt(DIE_FRAMES, (this.deadFrames * 1000) / FPS);
@@ -292,7 +289,7 @@ export class Player extends Walker {
       this.body.texture = findFrameAt(eatFrames, progress * eatMs)!.texture;
     } else {
       this.body.texture = this.isWalking
-        ? walkFrame.texture
+        ? this.walkFrame.texture
         : PLAYER_SHEET.textures[`idle-${direction}-0`];
     }
 
@@ -314,11 +311,6 @@ export class Player extends Walker {
       : this.mimicTarget;
     const isSuit = hasTileTag(this.mimicTarget, TileTagName.Suit);
     const mimicFacing = this.getMimicFacing();
-    const mimicDirection = isSuit
-      ? direction
-      : mimicFacing === Facing.West
-        ? "east"
-        : Facing[mimicFacing].toLowerCase();
     const isMimicFlipped = isSuit ? isWestward : mimicFacing === Facing.West;
     const { moveTagName, showsTileWhenNotMoving } = getMimicProperties(
       this.mimicTarget,
@@ -327,10 +319,7 @@ export class Player extends Walker {
       moveTagName && (this.isWalking || !showsTileWhenNotMoving);
     this.mimicGraphics.render({
       texture: showsMoveFrame
-        ? findLoopedFrameAt(
-            getTagFrames(PLAYER_SHEET, `${moveTagName}-${mimicDirection}`),
-            walkMs,
-          ).frame.texture
+        ? this.walkFrame.texture
         : getTileTexture(tileId),
       isFlipped: isMimicFlipped,
       tier: this.mimicEvaluation?.tier ?? 0,

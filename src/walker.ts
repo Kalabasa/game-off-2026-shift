@@ -1,4 +1,9 @@
+import type { Sound } from "@pixi/sound";
+import type { Spritesheet } from "pixi.js";
+import { findLoopedFrameAt, getTagFrames } from "./animation";
+import { FPS } from "./constants";
 import type { Room } from "./room";
+import { playSound } from "./sound";
 
 export abstract class Walker {
   protected abstract readonly dampenFactor: number;
@@ -6,6 +11,9 @@ export abstract class Walker {
   protected abstract readonly mass: number;
   abstract readonly radius: number;
   private velocity = { x: 0, y: 0 };
+  protected isWalking = false;
+  private walkDistance = 0;
+  private lastWalkFrameIndex = 0;
 
   constructor(
     public x: number,
@@ -30,6 +38,35 @@ export abstract class Walker {
       (dx * convergenceRatio - this.velocity.x) * this.moveFactor;
     this.velocity.y +=
       (dy * convergenceRatio - this.velocity.y) * this.moveFactor;
+
+    const distance = Math.hypot(dx, dy);
+    if (!distance) return;
+    this.isWalking = true;
+    this.walkDistance += distance;
+  }
+
+  protected updateWalk(
+    sheet: Spritesheet,
+    tagName: string,
+    speed: number,
+    footstepSounds: Sound[],
+  ) {
+    const walkFrames = getTagFrames(sheet, tagName);
+    const { frame, progress } = findLoopedFrameAt(
+      walkFrames,
+      ((this.walkDistance / speed) * 1000) / FPS,
+    );
+
+    const walkFrameIndex = walkFrames.indexOf(frame);
+    if (this.isWalking && walkFrameIndex !== this.lastWalkFrameIndex) {
+      playSound(
+        footstepSounds[Math.floor(Math.random() * footstepSounds.length)],
+      );
+    }
+    this.lastWalkFrameIndex = walkFrameIndex;
+    this.isWalking = false;
+
+    return { texture: frame.texture, progress };
   }
 
   protected canWalk(room: Room, x: number, y: number): boolean {
