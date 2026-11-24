@@ -22,8 +22,12 @@ import clickUrl from "../assets/click.wav?url";
 import clatterUrl from "../assets/clatter.wav?url";
 import hitUrl from "../assets/hit.wav?url";
 import beepUrl from "../assets/beep.wav?url";
-import idleUrl from "../assets/idle.wav?url";
-import susUrl from "../assets/sus.wav?url";
+import idle1Url from "../assets/idle_1.wav?url";
+import idle2Url from "../assets/idle_2.wav?url";
+import idle3Url from "../assets/idle_3.wav?url";
+import sus1Url from "../assets/sus_1.wav?url";
+import sus2Url from "../assets/sus_2.wav?url";
+import sus3Url from "../assets/sus_3.wav?url";
 import alertUrl from "../assets/alert.wav?url";
 import guardFootstep1Url from "../assets/guard_footstep_1.wav?url";
 import guardFootstep2Url from "../assets/guard_footstep_2.wav?url";
@@ -107,8 +111,12 @@ export const BEEP_SOUND = Sound.from({
   preload: true,
   volume: 0.08,
 });
-export const IDLE_SOUND = Sound.from({ url: idleUrl, preload: true });
-export const SUS_SOUND = Sound.from({ url: susUrl, preload: true });
+export const IDLE_SOUNDS = [idle1Url, idle2Url, idle3Url].map((url) =>
+  Sound.from({ url, preload: true }),
+);
+export const SUS_SOUNDS = [sus1Url, sus2Url, sus3Url].map((url) =>
+  Sound.from({ url, preload: true }),
+);
 export const ALERT_SOUND = Sound.from({ url: alertUrl, preload: true });
 export const FOOTSTEP_SOUNDS = [
   guardFootstep1Url,

@@ -234,7 +234,8 @@ function checkExit() {
     room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)
   ) {
     blackFrames = 72;
-    playSound(ALERT_SOUNDS[AlertState.Idle]);
+    const sounds = ALERT_SOUNDS[AlertState.Idle];
+    playSound(sounds[Math.floor(Math.random() * sounds.length)]);
   } else if (depth !== worldDepth) {
     blackFrames = 72;
     playSound(

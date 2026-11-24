@@ -17,8 +17,8 @@ import {
   FOOTSTEP_SOUNDS,
   GUNSHOT_SOUND,
   HIT_SOUND,
-  IDLE_SOUND,
-  SUS_SOUND,
+  IDLE_SOUNDS,
+  SUS_SOUNDS,
   playSound,
 } from "./sound";
 import {
@@ -62,10 +62,10 @@ const ALERT_ICONS: Record<AlertState, Texture> = {
   [AlertState.Alert]: ICONS_SHEET.textures["alert-0"],
 };
 
-export const ALERT_SOUNDS: Record<AlertState, Sound> = {
-  [AlertState.Idle]: IDLE_SOUND,
-  [AlertState.Sus]: SUS_SOUND,
-  [AlertState.Alert]: ALERT_SOUND,
+export const ALERT_SOUNDS: Record<AlertState, Sound[]> = {
+  [AlertState.Idle]: IDLE_SOUNDS,
+  [AlertState.Sus]: SUS_SOUNDS,
+  [AlertState.Alert]: [ALERT_SOUND],
 };
 
 interface Target {
@@ -497,7 +497,7 @@ export class Guard extends Enemy {
     const tileDist = Math.hypot(x - this.x, y - this.y) / room.tileSize;
     const behindCost =
       Math.abs(deltaAngle(this.faceAngle, angle)) > Math.PI * 0.5
-        ? 1.5 * 4 * Math.max(0, 1 - (tileDist / 4) ** 2)
+        ? 2.0 * Math.max(0, 1 - (tileDist / 4) ** 2)
         : 0;
     return behindCost;
   }
@@ -726,7 +726,10 @@ class AlertIcon {
       this.delay--;
       return;
     }
-    if (this.timeout === 60) playSound(ALERT_SOUNDS[this.alertState]);
+    if (this.timeout === 60) {
+      const sounds = ALERT_SOUNDS[this.alertState];
+      playSound(sounds[Math.floor(Math.random() * sounds.length)]);
+    }
     if (this.timeout > 0) this.timeout--;
 
     this.velocity -= 0.15;
