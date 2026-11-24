@@ -7,9 +7,9 @@ import { Walker } from "./walker";
 export const VIEW_TILE_RADIUS = 30;
 export const VIEW_ANGLE = Math.PI * 0.2;
 export const CIRCLE_TILE_RADIUS = 0.75;
-const NEAR_TILE_RADIUS = 3;
-const NEAR_EXPOSURE = 0.94;
-const FAR_EXPOSURE = 0.1;
+const NEAR_TILE_RADIUS = 6;
+const NEAR_EXPOSURE = 1.0;
+const FAR_EXPOSURE = 1e-9;
 const RECOGNIZE_TIME = 12;
 
 export abstract class Enemy extends Walker {

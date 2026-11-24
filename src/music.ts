@@ -1,7 +1,8 @@
 import { Sound, webaudio } from "@pixi/sound";
 import beatBaseUrl from "../assets/music/beat-base.wav?url";
 import beatAltUrl from "../assets/music/beat-alt.wav?url";
-import beatTensionUrl from "../assets/music/beat-tension.wav?url";
+import beatTension0Url from "../assets/music/beat-tension0.wav?url";
+import beatTension1Url from "../assets/music/beat-tension1.wav?url";
 import ambienceShortUrl from "../assets/music/ambience-short.wav?url";
 import ambienceLongUrl from "../assets/music/ambience-long.wav?url";
 import ambienceHighUrl from "../assets/music/ambience-high.wav?url";
@@ -54,10 +55,20 @@ type Track = {
 
 const TRACKS: Track[] = [
   {
-    urls: [beatBaseUrl, beatAltUrl, beatTensionUrl],
-    evaluate: ({ section, beat, context }) => {
+    urls: [beatBaseUrl, beatAltUrl, beatTension0Url, beatTension1Url],
+    evaluate: ({ time, section, beat, context, lastPlayed }) => {
       if (beat !== 0) return null;
-      if (context.isTension) return { play: beatTensionUrl };
+      if (context.isTension) {
+        const beatTensionUrls = [beatTension0Url, beatTension1Url];
+        return {
+          play:
+            lastPlayed &&
+            beatTensionUrls.includes(lastPlayed.url) &&
+            time - lastPlayed.time <= 10
+              ? lastPlayed.url
+              : pickRandom(beatTensionUrls),
+        };
+      }
       return { play: section === 0 ? beatBaseUrl : beatAltUrl };
     },
   },
@@ -113,11 +124,11 @@ const TRACKS: Track[] = [
   },
   {
     urls: [percChase0Url, percChase1Url, percChase2Url],
-    evaluate: ({ time, beat, context, urls, lastPlayed }) => {
+    evaluate: ({ time, context, urls, lastPlayed }) => {
       if (!context.isChase) return null;
       return {
         play:
-          lastPlayed && time - lastPlayed.time <= 6
+          lastPlayed && time - lastPlayed.time <= 30
             ? lastPlayed.url
             : pickRandom(urls),
         playBeat: 0,
@@ -130,7 +141,7 @@ const TRACKS: Track[] = [
     evaluate: ({ time, section, beat, context, urls }) => {
       if (beat !== 0) return null;
       if (context.isTension) return { play: bassTensionUrl };
-      if (time - context.playerLastInVisionTime > 20) return null;
+      if (time - context.playerLastInVisionTime > 30) return null;
       return { play: urls[section] };
     },
   },
@@ -281,7 +292,7 @@ function calculateContext(
   const isAnyEnemyAlert = maxAlertState === AlertState.Alert;
   const isPlayerInHighProbabilityArea =
     room.field.getProbabilityAt(room.player.x, room.player.y) >
-    room.field.getMaxProbability() * 1e-12;
+    room.field.getMaxProbability() * 1e-21;
   const canChase =
     isAnyEnemyAlert && (isPlayerInHighProbabilityArea || isPlayerInVision);
   let hasChaseEnded =

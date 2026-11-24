@@ -175,7 +175,7 @@ export class PotentialField {
   render() {
     if (!isDebugMode()) return;
     this.forEachProbability((p, x, y) => {
-      const fraction = Math.max(0, 1 + Math.log10(p) / 6);
+      const fraction = Math.max(0.05, 1 + Math.log10(p) / 6);
       debugOverlay.arc(
         x,
         y,
