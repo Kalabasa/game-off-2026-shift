@@ -8992,22 +8992,6 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "TestPlayer",
-							"__grid": [12,8],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "32930c80-e4f0-11f1-b74d-b73a7a679cee",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [200,136],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] }],
-							"__worldX": 1480,
-							"__worldY": -248
-						},
-						{
 							"__identifier": "Guard",
 							"__grid": [1,9],
 							"__pivot": [0.5,0.5],
@@ -9340,7 +9324,24 @@
 					"seed": 1966048,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": []
+					"entityInstances": [
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [0,7],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "32930c80-e4f0-11f1-b74d-b73a7a679cee",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [8,120],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] }],
+							"__worldX": 1608,
+							"__worldY": 504
+						}
+					]
 				},
 				{
 					"__identifier": "Furniture",

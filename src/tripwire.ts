@@ -16,6 +16,14 @@ export class Tripwires {
 
   constructor(private readonly sprites: Container[]) {}
 
+  isEmpty() {
+    return this.sprites.length === 0;
+  }
+
+  isActive() {
+    return this.wasActive;
+  }
+
   update(room: Room, player: Player) {
     const lastDisabled = this.disabled;
     this.disabled = findDisabledTripwires(room, player);

@@ -480,6 +480,14 @@ export class Room {
     return this.enemies.filter((enemy) => enemy instanceof Guard);
   }
 
+  hasTripwire() {
+    return !this.tripwires.isEmpty();
+  }
+
+  isTripwireActive() {
+    return this.tripwires.isActive();
+  }
+
   addGuard(guard: Guard) {
     this.enemies.push(guard);
     this.spriteView.addChild(guard.view);

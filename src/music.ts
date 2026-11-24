@@ -12,6 +12,8 @@ import guardExistUrl from "../assets/music/guard-exist.wav?url";
 import guardChaseAUrl from "../assets/music/guard-chase-a.wav?url";
 import guardChaseBUrl from "../assets/music/guard-chase-b.wav?url";
 import guardAimUrl from "../assets/music/guard-aim.wav?url";
+import laserUrl from "../assets/music/laser.wav?url";
+import laserGoUrl from "../assets/music/laser-go.wav?url";
 import percChase0Url from "../assets/music/perc-chase0.wav?url";
 import percChase1Url from "../assets/music/perc-chase1.wav?url";
 import percChase2Url from "../assets/music/perc-chase2.wav?url";
@@ -42,6 +44,9 @@ type MusicContext = {
   hasChaseEnded: boolean;
   guardLastAimTime: number;
   hasGuardAimed: boolean;
+  hasTripwire: boolean;
+  isTripwireActive: boolean;
+  tripwireLastTriggerTime: number;
 };
 
 type Track = {
@@ -49,13 +54,14 @@ type Track = {
   hasSweepFilter?: boolean;
   evaluate: (params: {
     time: number;
+    beatDuration: number;
     bar: number;
     section: Section;
     beat: Beat;
     context: MusicContext;
     urls: string[];
     lastPlayed: { url: string; time: number } | null;
-  }) => { play: string; playBeat?: number } | null;
+  }) => { play: string; playBeat?: number; volume?: number } | null;
 };
 
 const TRACKS: Track[] = [
@@ -171,6 +177,21 @@ const TRACKS: Track[] = [
       return null;
     },
   },
+  {
+    urls: [laserUrl, laserGoUrl],
+    hasSweepFilter: true,
+    evaluate: ({ time, beatDuration, context, lastPlayed }) => {
+      if (!context.hasTripwire) return null;
+      const isTriggerPlayed =
+        lastPlayed?.url === laserGoUrl &&
+        context.tripwireLastTriggerTime < lastPlayed.time;
+      if (isTriggerPlayed) return null;
+      if (context.tripwireLastTriggerTime > time - 2 * beatDuration) {
+        return { play: laserGoUrl };
+      }
+      return { play: laserUrl, playBeat: 0, volume: 0.1 };
+    },
+  },
 ];
 
 const MUSIC_SOUNDS: Record<string, Sound> = Object.fromEntries(
@@ -194,8 +215,12 @@ let lastContext: MusicContext = {
   hasChaseEnded: false,
   guardLastAimTime: -Infinity,
   hasGuardAimed: false,
+  hasTripwire: false,
+  isTripwireActive: false,
+  tripwireLastTriggerTime: -Infinity,
 };
 let guardLastAimTime = -Infinity;
+let tripwireLastTriggerTime = -Infinity;
 let musicGain: GainNode | undefined;
 const trackPlays = new Map<
   Track,
@@ -231,12 +256,16 @@ export function updateMusic(room: Room) {
   if (room.getGuards().some((guard) => guard.isAimingAtPlayer())) {
     guardLastAimTime = audioContext.currentTime;
   }
+  if (room.isTripwireActive() && !lastContext.isTripwireActive) {
+    tripwireLastTriggerTime = audioContext.currentTime;
+  }
 
   const context = calculateContext(
     room,
     lastContext,
     nextBeat.time,
     guardLastAimTime,
+    tripwireLastTriggerTime,
   );
   if (
     (context.isTension || context.hasRoomChanged) &&
@@ -254,6 +283,7 @@ export function updateMusic(room: Room) {
 
     const result = track.evaluate({
       time: nextBeat.time,
+      beatDuration,
       bar: nextBeat.bar,
       section: nextBeat.section,
       beat: nextBeat.beat,
@@ -272,13 +302,20 @@ export function updateMusic(room: Room) {
     const startTime = Math.max(alignedTime, audioContext.currentTime);
     const offset = startTime - alignedTime;
     let destination: AudioNode = musicGain;
+    if (result.volume != null) {
+      const volumeGain = audioContext.createGain();
+      volumeGain.gain.value = result.volume;
+      volumeGain.connect(destination);
+      destination = volumeGain;
+    }
     if (track.hasSweepFilter) {
-      destination = createSweepFilter(
+      const sweepFilter = createSweepFilter(
         audioContext,
         startTime,
         sound.duration - offset,
       );
-      destination.connect(musicGain);
+      sweepFilter.connect(destination);
+      destination = sweepFilter;
     }
 
     trackPlays.get(track)?.source.stop(startTime);
@@ -322,6 +359,7 @@ function calculateContext(
   lastContext: MusicContext,
   time: number,
   guardLastAimTime: number,
+  tripwireLastTriggerTime: number,
 ): MusicContext {
   const maxAlertState = Math.max(
     AlertState.Idle,
@@ -363,6 +401,9 @@ function calculateContext(
     hasChaseEnded,
     guardLastAimTime,
     hasGuardAimed: guardLastAimTime > lastContext.guardLastAimTime,
+    hasTripwire: room.hasTripwire(),
+    isTripwireActive: room.isTripwireActive(),
+    tripwireLastTriggerTime,
   };
 }
 
