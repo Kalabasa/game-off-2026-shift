@@ -150,7 +150,11 @@ export const BALL_BOUNCE_SOUND = Sound.from({
   preload: true,
 });
 export const EGG_SPLAT_SOUND = Sound.from({ url: eggSplatUrl, preload: true });
-export const TRIPWIRE_SOUND = Sound.from({ url: tripwireUrl, preload: true });
+export const TRIPWIRE_SOUND = Sound.from({
+  url: tripwireUrl,
+  preload: true,
+  volume: 0.5,
+});
 export const TRIPWIRE_ON_SOUND = Sound.from({
   url: tripwireOnUrl,
   preload: true,

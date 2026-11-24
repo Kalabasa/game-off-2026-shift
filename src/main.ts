@@ -32,6 +32,7 @@ import {
 } from "./mimic_overlay";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
+import { updateMusic } from "./music";
 import { Player } from "./player";
 import { PostprocessFilter } from "./postprocess";
 import {
@@ -326,6 +327,7 @@ app.ticker.add((t) => {
     elapsed -= TICK;
     update();
   }
+  updateMusic(room);
   player.render(room);
   room.render();
   vignette.view.visible = settingsMenu.isVisualFxOn();

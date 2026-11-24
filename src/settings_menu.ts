@@ -2,6 +2,7 @@ import { Container, Sprite } from "pixi.js";
 import { Dialog } from "./dialog";
 import { Input } from "./input";
 import { MenuItems } from "./menu_items";
+import { isMusicOn, toggleMusic } from "./music";
 import type { Room } from "./room";
 import { areSoundsOn, toggleSounds } from "./sound";
 
@@ -29,7 +30,13 @@ export class SettingsMenu {
               },
             },
           ]),
-      { text: "Music ON", select: () => {} },
+      {
+        text: getMusicItemText(),
+        select: (text) => {
+          toggleMusic();
+          text.text = getMusicItemText();
+        },
+      },
       {
         text: getSoundsItemText(),
         select: (text) => {
@@ -80,6 +87,10 @@ export class SettingsMenu {
     this.dialog.close();
     this.dialog.removeClosedContent();
   }
+}
+
+function getMusicItemText() {
+  return isMusicOn() ? "Music ON" : "Music OFF";
 }
 
 function getSoundsItemText() {
