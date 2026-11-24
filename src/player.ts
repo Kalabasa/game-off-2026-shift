@@ -3,6 +3,7 @@ import {
   EAT_PROMPT_SOUND,
   EAT_SOUND,
   ERROR_SOUND,
+  GET_SOUND,
   LAUNCHER_SOUND,
   MORPH_SOUND,
   PLAYER_FOOTSTEP_SOUNDS,
@@ -498,7 +499,10 @@ export class Player extends Walker {
           this.body,
           getNearestFacing(this.faceAngle),
           this.mimicMemory,
-          (slot) => (this.mimicMemory[slot] = mimicTarget),
+          (slot) => {
+            this.mimicMemory[slot] = mimicTarget;
+            playSound(GET_SOUND);
+          },
         );
       if (this.isMemoryFullDialogShown) {
         openReplaceMenu();
@@ -514,6 +518,7 @@ export class Player extends Walker {
       return;
     }
     this.mimicMemory[emptySlot] = mimicTarget;
+    playSound(GET_SOUND);
   }
 
   isInMemory(mimicTarget: number) {
