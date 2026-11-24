@@ -11,8 +11,8 @@ import {
   type TextureSource,
 } from "pixi.js";
 import {
-  BLOCK_INDICATOR_SOUND,
   BREAK_INDICATOR_SOUND,
+  ERROR_SOUND,
   T2_INDICATOR_SOUND,
   T3_INDICATOR_SOUND,
   T4_INDICATOR_SOUND,
@@ -126,7 +126,7 @@ export class MimicIndicators {
           if (indicator.type === "break") {
             playSound(BREAK_INDICATOR_SOUND);
           } else if (indicator.type === "block") {
-            playSound(BLOCK_INDICATOR_SOUND);
+            playSound(ERROR_SOUND);
           } else {
             const effectSound = [
               undefined,

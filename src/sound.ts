@@ -3,7 +3,7 @@ import dialogOpenUrl from "../assets/dialog_open.wav?url";
 import mimicMenuUrl from "../assets/mimic_menu.wav?url";
 import menuSelectUrl from "../assets/menu_select.wav?url";
 import menuConfirmUrl from "../assets/menu_confirm.wav?url";
-import blockIndicatorUrl from "../assets/block_indicator.wav?url";
+import errorUrl from "../assets/error.wav?url";
 import breakIndicatorUrl from "../assets/break_indicator.wav?url";
 import t2IndicatorUrl from "../assets/t2_indicator.wav?url";
 import t3IndicatorUrl from "../assets/t3_indicator.wav?url";
@@ -56,8 +56,8 @@ export const MENU_CONFIRM_SOUND = Sound.from({
   url: menuConfirmUrl,
   preload: true,
 });
-export const BLOCK_INDICATOR_SOUND = Sound.from({
-  url: blockIndicatorUrl,
+export const ERROR_SOUND = Sound.from({
+  url: errorUrl,
   preload: true,
   volume: 0.07,
 });

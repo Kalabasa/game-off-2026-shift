@@ -2,6 +2,7 @@ import { Container, Sprite } from "pixi.js";
 import {
   EAT_PROMPT_SOUND,
   EAT_SOUND,
+  ERROR_SOUND,
   MORPH_SOUND,
   PLAYER_FOOTSTEP_SOUNDS,
   REVERSE_MORPH_SOUND,
@@ -434,7 +435,10 @@ export class Player extends Walker {
 
   private startEating(room: Room) {
     const tilePos = this.findEatableTilePos(room);
-    if (!tilePos) return;
+    if (!tilePos) {
+      playSound(ERROR_SOUND);
+      return;
+    }
     this.eating = {
       startX: this.x,
       startY: this.y,
