@@ -15,7 +15,8 @@ import guardAimUrl from "../assets/music/guard-aim.wav?url";
 import percChase0Url from "../assets/music/perc-chase0.wav?url";
 import percChase1Url from "../assets/music/perc-chase1.wav?url";
 import percChase2Url from "../assets/music/perc-chase2.wav?url";
-import bassSteadyUrl from "../assets/music/bass-steady.wav?url";
+import bassSteady0Url from "../assets/music/bass-steady0.wav?url";
+import bassSteady1Url from "../assets/music/bass-steady1.wav?url";
 import bassMove0Url from "../assets/music/bass-move0.wav?url";
 import bassMove1Url from "../assets/music/bass-move1.wav?url";
 import bassTensionUrl from "../assets/music/bass-tension.wav?url";
@@ -149,16 +150,23 @@ const TRACKS: Track[] = [
     },
   },
   {
-    urls: [bassSteadyUrl, bassMove0Url, bassMove1Url, bassTensionUrl],
+    urls: [
+      bassSteady0Url,
+      bassSteady1Url,
+      bassMove0Url,
+      bassMove1Url,
+      bassTensionUrl,
+    ],
     hasSweepFilter: true,
     evaluate: ({ time, section, beat, context }) => {
-      if (beat !== 0) return null;
-      if (context.isTension) return { play: bassTensionUrl };
-      if (time - context.playerLastInVisionTime < 30) {
-        return { play: [bassMove0Url, bassMove1Url][section] };
+      if (beat === 0) {
+        if (context.isTension) return { play: bassTensionUrl };
+        if (time - context.playerLastInVisionTime < 30) {
+          return { play: [bassMove0Url, bassMove1Url][section] };
+        }
       }
-      if (Math.random() < 0.1) {
-        return { play: bassSteadyUrl };
+      if (beat % 2 === 0 && Math.random() < 0.02) {
+        return { play: Math.random() < 0.5 ? bassSteady0Url : bassSteady1Url };
       }
       return null;
     },
