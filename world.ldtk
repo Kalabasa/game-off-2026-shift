@@ -4468,20 +4468,42 @@
 							"defUid": 5,
 							"px": [296,120],
 							"fieldInstances": [
-								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [ { "cx": 16, "cy": 7 }, { "cx": 11, "cy": 6 } ], "__tile": null, "defUid": 7, "realEditorValues": [ {
+								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [ { "cx": 16, "cy": 7 }, { "cx": 9, "cy": 7 } ], "__tile": null, "defUid": 7, "realEditorValues": [ {
 									"id": "V_String",
 									"params": ["16,7"]
 								}, {
 									"id": "V_String",
-									"params": ["11,6"]
+									"params": ["9,7"]
 								} ] },
-								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [{ "cx": 12, "cy": 7 }], "__tile": null, "defUid": 18, "realEditorValues": [{
+								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [{ "cx": 7, "cy": 7 }], "__tile": null, "defUid": 18, "realEditorValues": [{
 									"id": "V_String",
-									"params": ["12,7"]
+									"params": ["7,7"]
 								}] }
 							],
 							"__worldX": 1896,
 							"__worldY": 312
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [3,2],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "bfac98e0-e4f0-11f1-8025-87f8bc6685d8",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [56,40],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Foldable", "Launcher" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+								"id": "V_String",
+								"params": ["Foldable"]
+							}, {
+								"id": "V_String",
+								"params": ["Launcher"]
+							} ] }],
+							"__worldX": 1656,
+							"__worldY": 232
 						}
 					]
 				},
@@ -4527,17 +4549,19 @@
 						{ "px": [288,48], "src": [112,192], "f": 0, "t": 103, "d": [78], "a": 1 },
 						{ "px": [16,64], "src": [0,256], "f": 0, "t": 128, "d": [81], "a": 1 },
 						{ "px": [32,64], "src": [80,160], "f": 0, "t": 85, "d": [82], "a": 1 },
+						{ "px": [224,64], "src": [96,208], "f": 0, "t": 110, "d": [94], "a": 1 },
+						{ "px": [240,64], "src": [80,160], "f": 0, "t": 85, "d": [95], "a": 1 },
 						{ "px": [288,64], "src": [112,176], "f": 0, "t": 95, "d": [98], "a": 1 },
 						{ "px": [112,80], "src": [32,208], "f": 0, "t": 106, "d": [107], "a": 1 },
 						{ "px": [128,80], "src": [112,240], "f": 1, "t": 127, "d": [108], "a": 1 },
 						{ "px": [160,80], "src": [96,240], "f": 0, "t": 126, "d": [110], "a": 1 },
 						{ "px": [176,80], "src": [112,272], "f": 0, "t": 143, "d": [111], "a": 1 },
-						{ "px": [224,80], "src": [96,208], "f": 0, "t": 110, "d": [114], "a": 1 },
-						{ "px": [256,80], "src": [96,208], "f": 1, "t": 110, "d": [116], "a": 1 },
 						{ "px": [288,80], "src": [112,176], "f": 0, "t": 95, "d": [118], "a": 1 },
 						{ "px": [112,96], "src": [96,272], "f": 0, "t": 142, "d": [127], "a": 1 },
 						{ "px": [128,96], "src": [96,256], "f": 1, "t": 134, "d": [128], "a": 1 },
 						{ "px": [160,96], "src": [112,256], "f": 0, "t": 135, "d": [130], "a": 1 },
+						{ "px": [224,96], "src": [96,208], "f": 0, "t": 110, "d": [134], "a": 1 },
+						{ "px": [256,96], "src": [96,208], "f": 1, "t": 110, "d": [136], "a": 1 },
 						{ "px": [288,96], "src": [112,208], "f": 0, "t": 111, "d": [138], "a": 1 },
 						{ "px": [16,128], "src": [48,80], "f": 0, "t": 43, "d": [161], "a": 1 },
 						{ "px": [48,128], "src": [112,96], "f": 0, "t": 55, "d": [163], "a": 1 },
@@ -8986,30 +9010,7 @@
 					"seed": 5006348,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": [
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [14,10],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "bfac98e0-e4f0-11f1-8025-87f8bc6685d8",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [232,168],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Foldable", "Launcher" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-								"id": "V_String",
-								"params": ["Foldable"]
-							}, {
-								"id": "V_String",
-								"params": ["Launcher"]
-							} ] }],
-							"__worldX": 1512,
-							"__worldY": -216
-						}
-					]
+					"entityInstances": []
 				},
 				{
 					"__identifier": "Furniture",

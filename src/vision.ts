@@ -251,6 +251,12 @@ export class Vision {
       { x: 0, y: -1 },
     ];
     return directions.some((direction) => {
+      const fovPoint = {
+        x: player.x + direction.x * player.radius,
+        y: player.y + direction.y * player.radius,
+      };
+      if (!enemy.isInFov(room, fovPoint.x, fovPoint.y)) return false;
+
       const x = player.x + direction.x * player.radius * 0.5;
       const y = player.y + direction.y * player.radius * 0.5;
       const distance = Math.hypot(x - enemy.x, y - enemy.y);
