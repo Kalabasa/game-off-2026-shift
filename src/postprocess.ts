@@ -116,8 +116,8 @@ export class PostprocessFilter extends Filter {
             float signedNoise = noise * 2.0 - 1.0;
             noise =
               0.5 +
-              0.45 * sign(signedNoise) * pow(abs(signedNoise), 4.0) +
-              0.05 * sign(signedNoise) * pow(abs(signedNoise), 0.25);
+              0.40 * sign(signedNoise) * pow(abs(signedNoise), 4.0) +
+              0.10 * sign(signedNoise) * pow(abs(signedNoise), 0.25);
             vec3 overlay = mix(
               2.0 * color.rgb * noise,
               1.0 - 2.0 * (1.0 - color.rgb) * (1.0 - noise),
