@@ -161,7 +161,14 @@ export class PotentialField {
       cell.error = 0;
       cell.scheduled = [];
     }
-    this.getCellAt(x, y)!.value = 1;
+    const cx = Math.floor(x / this.cellSize);
+    const cy = Math.floor(y / this.cellSize);
+    const cells = MOVES.filter(
+      ([cellDx, cellDy]) =>
+        (!cellDx && !cellDy) ||
+        this.cells[cy + cellDy]?.[cx + cellDx]?.walkable,
+    ).map(([cellDx, cellDy]) => this.cells[cy + cellDy][cx + cellDx]);
+    for (const cell of cells) cell.value = 1 / cells.length;
     this.lastRecognizedTime = this.time;
   }
 
@@ -228,7 +235,7 @@ export class PotentialField {
             ) * (isIntoTripwire ? 0.0000001 : 1),
         };
       });
-      const totalWeight = moves.reduce((sum, m) => sum + m.weight, 1);
+      const totalWeight = moves.reduce((sum, m) => sum + m.weight, 0);
       for (const { cellDx, cellDy, cellDist, weight } of moves) {
         const share = (remaining * weight) / totalWeight;
         const time =
