@@ -4,19 +4,23 @@ import beatAltUrl from "../assets/music/beat-alt.wav?url";
 import beatTensionUrl from "../assets/music/beat-tension.wav?url";
 import ambienceShortUrl from "../assets/music/ambience-short.wav?url";
 import ambienceLongUrl from "../assets/music/ambience-long.wav?url";
+import ambienceHighUrl from "../assets/music/ambience-high.wav?url";
 import lit0Url from "../assets/music/lit0.wav?url";
+import lit1Url from "../assets/music/lit1.wav?url";
+import guardExistUrl from "../assets/music/guard-exist.wav?url";
+import guardChaseAUrl from "../assets/music/guard-chase-a.wav?url";
+import guardChaseBUrl from "../assets/music/guard-chase-b.wav?url";
+import percChase0Url from "../assets/music/perc-chase0.wav?url";
+import percChase1Url from "../assets/music/perc-chase1.wav?url";
+import percChase2Url from "../assets/music/perc-chase2.wav?url";
+import bassMove0Url from "../assets/music/bass-move0.wav?url";
+import bassMove1Url from "../assets/music/bass-move1.wav?url";
+import bassTensionUrl from "../assets/music/bass-tension.wav?url";
 import { AlertState } from "./guard";
+import { createSweepFilter } from "./sound";
 import type { Room } from "./room";
 
 const MUSIC_VOLUME = 2;
-
-const BEAT_BASE_SOUND = Sound.from({ url: beatBaseUrl, preload: true });
-const BEAT_ALT_SOUND = Sound.from({ url: beatAltUrl, preload: true });
-const BEAT_TENSION_SOUND = Sound.from({ url: beatTensionUrl, preload: true });
-const AMBIENCE_SOUNDS = [ambienceShortUrl, ambienceLongUrl].map((url) =>
-  Sound.from({ url, preload: true }),
-);
-const LIT_0_SOUND = Sound.from({ url: lit0Url, preload: true });
 
 type Section = 0 | 1;
 type Beat = 0 | 1 | 2 | 3;
@@ -29,42 +33,115 @@ type MusicContext = {
   hasRoomChanged: boolean;
   playerLastInVisionTime: number;
   hasPlayerEnteredVision: boolean;
+  hasEnemy: boolean;
+  isChase: boolean;
+  hasChaseEnded: boolean;
 };
 
 type Track = {
-  sounds: Sound[];
-  evaluate: (
-    section: Section,
-    beat: Beat,
-    context: MusicContext,
-  ) => { play: Sound; playBeforeBeat?: Sound } | null;
+  urls: string[];
+  hasSweepFilter?: boolean;
+  evaluate: (params: {
+    time: number;
+    bar: number;
+    section: Section;
+    beat: Beat;
+    context: MusicContext;
+    urls: string[];
+    lastPlayed: { url: string; time: number } | null;
+  }) => { play: string; playBeat?: Beat } | null;
 };
 
 const TRACKS: Track[] = [
   {
-    sounds: [BEAT_BASE_SOUND, BEAT_ALT_SOUND, BEAT_TENSION_SOUND],
-    evaluate: (section, beat, context) => {
+    urls: [beatBaseUrl, beatAltUrl, beatTensionUrl],
+    evaluate: ({ section, beat, context }) => {
       if (beat !== 0) return null;
-      if (context.isTension) return { play: BEAT_TENSION_SOUND };
-      return { play: section === 0 ? BEAT_BASE_SOUND : BEAT_ALT_SOUND };
+      if (context.isTension) return { play: beatTensionUrl };
+      return { play: section === 0 ? beatBaseUrl : beatAltUrl };
     },
   },
   {
-    sounds: AMBIENCE_SOUNDS,
-    evaluate: (section, beat, context) => {
-      if (section !== 0 || beat !== 0 || context.isTension) return null;
-      if (Math.random() >= 0.2) return null;
-      return { play: pickRandom(AMBIENCE_SOUNDS) };
+    urls: [ambienceShortUrl, ambienceLongUrl, ambienceHighUrl],
+    hasSweepFilter: true,
+    evaluate: ({ bar, section, beat, context }) => {
+      if (beat !== 0) return null;
+      if (context.maxAlertState === AlertState.Alert) {
+        return { play: ambienceHighUrl };
+      }
+      if (context.hasEnemy) {
+        return { play: bar % 8 < 6 ? ambienceLongUrl : ambienceHighUrl };
+      }
+      if (section === 0 && !context.isTension && Math.random() >= 0.2) {
+        return {
+          play: Math.random() < 0.7 ? ambienceShortUrl : ambienceLongUrl,
+        };
+      }
+      return null;
     },
   },
   {
-    sounds: [LIT_0_SOUND],
-    evaluate: (_section, _beat, context) => {
+    urls: [lit0Url, lit1Url],
+    evaluate: ({ context, urls }) => {
       if (!context.hasPlayerEnteredVision) return null;
-      return { play: LIT_0_SOUND };
+      return { play: pickRandom(urls) };
+    },
+  },
+  {
+    urls: [guardExistUrl, guardChaseAUrl, guardChaseBUrl],
+    hasSweepFilter: true,
+    evaluate: ({ time, bar, beat, context, lastPlayed }) => {
+      if (beat !== 0) return null;
+
+      if (context.isChase) {
+        const guardChaseUrls = [guardChaseAUrl, guardChaseBUrl];
+        return {
+          play:
+            lastPlayed &&
+            guardChaseUrls.includes(lastPlayed.url) &&
+            time - lastPlayed.time <= 6
+              ? lastPlayed.url
+              : pickRandom(guardChaseUrls),
+        };
+      }
+
+      if (bar % 6 < 4 && context.hasEnemy && !context.isTension) {
+        return { play: guardExistUrl };
+      }
+      return null;
+    },
+  },
+  {
+    urls: [percChase0Url, percChase1Url, percChase2Url],
+    evaluate: ({ time, beat, context, urls, lastPlayed }) => {
+      if (!context.isChase) return null;
+      return {
+        play:
+          lastPlayed && time - lastPlayed.time <= 6
+            ? lastPlayed.url
+            : pickRandom(urls),
+        playBeat: 0,
+      };
+    },
+  },
+  {
+    urls: [bassMove0Url, bassMove1Url, bassTensionUrl],
+    hasSweepFilter: true,
+    evaluate: ({ time, section, beat, context, urls }) => {
+      if (beat !== 0) return null;
+      if (context.isTension) return { play: bassTensionUrl };
+      if (time - context.playerLastInVisionTime > 20) return null;
+      return { play: urls[section] };
     },
   },
 ];
+
+const MUSIC_SOUNDS: Record<string, Sound> = Object.fromEntries(
+  TRACKS.flatMap((track) => track.urls).map((url) => [
+    url,
+    Sound.from({ url, preload: true }),
+  ]),
+);
 
 let musicOn = true;
 let lastContext: MusicContext = {
@@ -75,27 +152,27 @@ let lastContext: MusicContext = {
   hasRoomChanged: false,
   playerLastInVisionTime: -Infinity,
   hasPlayerEnteredVision: false,
+  hasEnemy: false,
+  isChase: false,
+  hasChaseEnded: false,
 };
 let musicGain: GainNode | undefined;
-const trackSources = new Map<Track, AudioBufferSourceNode>();
-let nextBeat: { time: number; section: Section; beat: Beat } | undefined;
+const trackPlays = new Map<
+  Track,
+  { source: AudioBufferSourceNode; url: string; time: number }
+>();
+let nextBeat:
+  { time: number; bar: number; section: Section; beat: Beat } | undefined;
 
 export function updateMusic(room: Room) {
-  if (!musicOn) {
-    musicGain?.disconnect();
-    musicGain = undefined;
-    trackSources.clear();
-    nextBeat = undefined;
-    return;
-  }
+  if (!musicOn) return;
 
-  const isLoaded = TRACKS.every((track) =>
-    track.sounds.every((sound) => sound.isLoaded),
-  );
+  const isLoaded = Object.values(MUSIC_SOUNDS).every((sound) => sound.isLoaded);
   if (!isLoaded) return;
 
+  const beatBaseSound = MUSIC_SOUNDS[beatBaseUrl];
   const { context: mediaContext } =
-    BEAT_BASE_SOUND.media as webaudio.WebAudioMedia;
+    beatBaseSound.media as webaudio.WebAudioMedia;
   const { audioContext } = mediaContext;
   if (!musicGain) {
     musicGain = audioContext.createGain();
@@ -103,45 +180,65 @@ export function updateMusic(room: Room) {
     musicGain.connect(mediaContext.destination);
   }
 
-  const beatDuration = BEAT_BASE_SOUND.duration / 4;
-  nextBeat ??= { time: audioContext.currentTime, section: 0, beat: 0 };
+  const beatDuration = beatBaseSound.duration / 4;
+  nextBeat ??= {
+    time: audioContext.currentTime,
+    bar: 0,
+    section: 0,
+    beat: 0,
+  };
   if (audioContext.currentTime < nextBeat.time - 0.1) return;
 
   const context = calculateContext(room, lastContext, nextBeat.time);
+  console.log("isTension:", context.isTension);
+  console.log("isChase:", context.isChase);
   if (
-    (context.isTension && context.hasTensionChanged) ||
-    context.hasRoomChanged
+    (context.isTension || context.hasRoomChanged) &&
+    context.hasTensionChanged
   ) {
+    nextBeat.bar = 0;
     nextBeat.section = 0;
     nextBeat.beat = 0;
   }
   lastContext = context;
 
   for (const track of TRACKS) {
-    const result = track.evaluate(nextBeat.section, nextBeat.beat, context);
+    const result = track.evaluate({
+      time: nextBeat.time,
+      bar: nextBeat.bar,
+      section: nextBeat.section,
+      beat: nextBeat.beat,
+      context,
+      urls: track.urls,
+      lastPlayed: trackPlays.get(track) ?? null,
+    });
     if (!result) continue;
-    console.log(
-      "evaluate",
-      nextBeat.section,
-      nextBeat.beat,
-      result.play.url,
-      result.playBeforeBeat?.url,
-    );
 
-    trackSources.get(track)?.stop(nextBeat.time);
-    trackSources.set(track, startSource(result.play, musicGain, nextBeat.time));
-    if (result.playBeforeBeat) {
-      startSource(
-        result.playBeforeBeat,
-        musicGain,
-        nextBeat.time - beatDuration,
+    const sound = MUSIC_SOUNDS[result.play];
+    const playBeat = result.playBeat ?? nextBeat.beat;
+    const offset = ((nextBeat.beat - playBeat + 4) % 4) * beatDuration;
+    let destination: AudioNode = musicGain;
+    if (track.hasSweepFilter) {
+      destination = createSweepFilter(
+        audioContext,
+        nextBeat.time,
+        sound.duration - offset,
       );
+      destination.connect(musicGain);
     }
+
+    trackPlays.get(track)?.source.stop(nextBeat.time);
+    trackPlays.set(track, {
+      source: startSource(sound, destination, nextBeat.time, offset),
+      url: result.play,
+      time: nextBeat.time - offset,
+    });
   }
 
   nextBeat.time += beatDuration;
   if (nextBeat.beat === 3) {
     nextBeat.beat = 0;
+    nextBeat.bar++;
     nextBeat.section = nextBeat.section === 0 ? 1 : 0;
   } else {
     nextBeat.beat++;
@@ -154,6 +251,12 @@ export function isMusicOn() {
 
 export function toggleMusic() {
   musicOn = !musicOn;
+  if (musicOn) return;
+
+  musicGain?.disconnect();
+  musicGain = undefined;
+  trackPlays.clear();
+  nextBeat = undefined;
 }
 
 function calculateContext(
@@ -168,12 +271,22 @@ function calculateContext(
 
   let { isTension } = lastContext;
   if (maxAlertState > lastContext.maxAlertState) isTension = true;
-  if (maxAlertState < lastContext.maxAlertState) isTension = false;
+  if (maxAlertState === AlertState.Idle) isTension = false;
 
   const isPlayerInVision = room.enemies.some(
     (enemy) =>
       enemy.isProvidingVision() && room.vision.isPlayerInVision(room, enemy),
   );
+
+  const isAnyEnemyAlert = maxAlertState === AlertState.Alert;
+  const isPlayerInHighProbabilityArea =
+    room.field.getProbabilityAt(room.player.x, room.player.y) >
+    room.field.getMaxProbability() * 1e-12;
+  const canChase =
+    isAnyEnemyAlert && (isPlayerInHighProbabilityArea || isPlayerInVision);
+  let hasChaseEnded =
+    lastContext.hasChaseEnded || (lastContext.isChase && !canChase);
+  if (!isAnyEnemyAlert || isPlayerInVision) hasChaseEnded = false;
 
   return {
     room,
@@ -186,15 +299,23 @@ function calculateContext(
       : lastContext.playerLastInVisionTime,
     hasPlayerEnteredVision:
       isPlayerInVision && time - lastContext.playerLastInVisionTime >= 4,
+    hasEnemy: room.enemies.length > 0,
+    isChase: canChase && !hasChaseEnded,
+    hasChaseEnded,
   };
 }
 
-function startSource(sound: Sound, gain: GainNode, time: number) {
+function startSource(
+  sound: Sound,
+  destination: AudioNode,
+  time: number,
+  offset: number,
+) {
   const media = sound.media as webaudio.WebAudioMedia;
   const source = media.context.audioContext.createBufferSource();
   source.buffer = media.buffer;
-  source.connect(gain);
-  source.start(time);
+  source.connect(destination);
+  source.start(time, offset);
   setTimeout(
     () => console.log("music", sound.url),
     (time - media.context.audioContext.currentTime) * 1000,

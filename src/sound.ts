@@ -1,4 +1,4 @@
-import { type PlayOptions, Sound } from "@pixi/sound";
+import { filters, type PlayOptions, Sound, webaudio } from "@pixi/sound";
 import dialogOpenUrl from "../assets/dialog_open.wav?url";
 import mimicMenuUrl from "../assets/mimic_menu.wav?url";
 import menuSelectUrl from "../assets/menu_select.wav?url";
@@ -181,6 +181,32 @@ export function playSound(sound: Sound, options?: PlayOptions) {
   if (!isSoundsOn) return;
 
   return sound.play(options);
+}
+
+export function playSoundWithSweepFilter(sound: Sound) {
+  const { audioContext } = (sound.media as webaudio.WebAudioMedia).context;
+  const sweepFilter = createSweepFilter(
+    audioContext,
+    audioContext.currentTime,
+    sound.duration,
+  );
+  return playSound(sound, { filters: [new filters.Filter(sweepFilter)] });
+}
+
+export function createSweepFilter(
+  audioContext: BaseAudioContext,
+  time: number,
+  duration: number,
+) {
+  const sweepFilter = audioContext.createBiquadFilter();
+  sweepFilter.type = "bandpass";
+  sweepFilter.Q.value = 1;
+  sweepFilter.frequency.setValueAtTime(300 * 10 ** Math.random(), time);
+  sweepFilter.frequency.exponentialRampToValueAtTime(
+    300 * 10 ** Math.random(),
+    time + duration,
+  );
+  return sweepFilter;
 }
 
 export function areSoundsOn() {

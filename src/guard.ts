@@ -18,6 +18,7 @@ import {
   IDLE_SOUNDS,
   SUS_SOUNDS,
   playSound,
+  playSoundWithSweepFilter,
 } from "./sound";
 import {
   deltaAngle,
@@ -713,7 +714,9 @@ class AlertIcon {
     }
     if (this.timeout === 60) {
       const sounds = ALERT_SOUNDS[this.alertState];
-      playSound(sounds[Math.floor(Math.random() * sounds.length)]);
+      playSoundWithSweepFilter(
+        sounds[Math.floor(Math.random() * sounds.length)],
+      );
     }
     if (this.timeout > 0) this.timeout--;
 

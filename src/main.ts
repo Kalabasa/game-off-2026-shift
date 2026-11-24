@@ -32,7 +32,7 @@ import {
 } from "./mimic_overlay";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
-import { updateMusic } from "./music";
+import { isMusicOn, toggleMusic, updateMusic } from "./music";
 import { Player } from "./player";
 import { PostprocessFilter } from "./postprocess";
 import {
@@ -44,7 +44,14 @@ import {
 } from "./room";
 import { scenes } from "./scenes";
 import { SettingsMenu } from "./settings_menu";
-import { LANDING_SOUND, playSound, STAIRS_STEPS_SOUND } from "./sound";
+import {
+  areSoundsOn,
+  LANDING_SOUND,
+  playSound,
+  playSoundWithSweepFilter,
+  STAIRS_STEPS_SOUND,
+  toggleSounds,
+} from "./sound";
 import { createBitmapText } from "./text";
 import { TitleScreen } from "./title_screen";
 
@@ -236,7 +243,9 @@ function checkExit() {
   ) {
     blackFrames = 72;
     const sounds = ALERT_SOUNDS[AlertState.Idle];
-    playSound(sounds[Math.floor(Math.random() * sounds.length)]);
+    playSoundWithSweepFilter(
+      sounds[Math.floor(Math.random() * sounds.length)],
+    );
   } else if (depth !== worldDepth) {
     blackFrames = 72;
     playSound(
@@ -292,6 +301,17 @@ function getDepthChange() {
 
 app.renderer.on("resize", fit);
 fit();
+
+let wereSoundsOn = false;
+let wasMusicOn = false;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    wereSoundsOn = areSoundsOn();
+    wasMusicOn = isMusicOn();
+  }
+  if (wereSoundsOn) toggleSounds();
+  if (wasMusicOn) toggleMusic();
+});
 
 BitmapFont.install({
   name: "m6x11",
