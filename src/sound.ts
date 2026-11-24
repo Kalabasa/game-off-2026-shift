@@ -35,6 +35,8 @@ import guardFootstep3Url from "../assets/guard_footstep_3.wav?url";
 import guardFootstep4Url from "../assets/guard_footstep_4.wav?url";
 import crateLiftUrl from "../assets/crate_lift.wav?url";
 import crateDropUrl from "../assets/crate_drop.wav?url";
+import launcherUrl from "../assets/launcher.wav?url";
+import spewUrl from "../assets/spew.wav?url";
 import ballBounceUrl from "../assets/ball_bounce.wav?url";
 import eggSplatUrl from "../assets/egg_splat.wav?url";
 import tripwireUrl from "../assets/tripwire.wav?url";
@@ -131,6 +133,15 @@ export const CRATE_LIFT_SOUND = Sound.from({
 });
 export const CRATE_DROP_SOUND = Sound.from({
   url: crateDropUrl,
+  preload: true,
+});
+export const LAUNCHER_SOUND = Sound.from({
+  url: launcherUrl,
+  preload: true,
+  volume: 0.4,
+});
+export const SPEW_SOUND = Sound.from({
+  url: spewUrl,
   preload: true,
 });
 export const BALL_BOUNCE_SOUND = Sound.from({

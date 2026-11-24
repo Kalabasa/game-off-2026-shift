@@ -1,5 +1,10 @@
 import { Sprite } from "pixi.js";
-import { BALL_BOUNCE_SOUND, EGG_SPLAT_SOUND, playSound } from "./sound";
+import {
+  BALL_BOUNCE_SOUND,
+  EGG_SPLAT_SOUND,
+  LAUNCHER_SOUND,
+  playSound,
+} from "./sound";
 import projectileSheetData from "../assets/generated/projectile.json";
 import projectileSheetUrl from "../assets/generated/projectile.png?url";
 import { loadSpritesheet } from "./animation";
@@ -34,6 +39,7 @@ export class Launchers {
       room.addProjectile(
         new Projectile((sprite.x + front.x) / 2, (sprite.y + front.y) / 2, facing, false),
       );
+      playSound(LAUNCHER_SOUND);
     }
   }
 

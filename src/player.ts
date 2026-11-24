@@ -3,9 +3,11 @@ import {
   EAT_PROMPT_SOUND,
   EAT_SOUND,
   ERROR_SOUND,
+  LAUNCHER_SOUND,
   MORPH_SOUND,
   PLAYER_FOOTSTEP_SOUNDS,
   REVERSE_MORPH_SOUND,
+  SPEW_SOUND,
   SWALLOW_SOUND,
   playSound,
 } from "./sound";
@@ -27,11 +29,7 @@ import playerSheetUrl from "../assets/generated/player.png?url";
 import { Input } from "./input";
 import { getMimicProperties, type MimicEvaluation } from "./mimic";
 import { MimicGraphics } from "./mimic_graphics";
-import {
-  LAUNCHER_FIRE_INTERVAL,
-  LAUNCHER_FIRING_DURATION,
-  Projectile,
-} from "./launcher";
+import { LAUNCHER_FIRING_DURATION, Projectile } from "./launcher";
 import {
   findLauncherFiringTileId,
   findTileIdWithFacing,
@@ -43,6 +41,7 @@ import {
 
 export const PLAYER_SPEED = 1.0;
 const EAT_DURATION = 60;
+const LAUNCHER_COOLDOWN = 60;
 
 const PLAYER_SHEET = await loadSpritesheet(playerSheetUrl, playerSheetData);
 const DIE_FRAMES = getTagFrames(PLAYER_SHEET, "die");
@@ -224,7 +223,9 @@ export class Player extends Walker {
         this.cooldown === 0
       ) {
         room.addProjectile(new Projectile(this.x, this.y, facing, true));
-        this.cooldown = LAUNCHER_FIRE_INTERVAL;
+        playSound(LAUNCHER_SOUND);
+        playSound(SPEW_SOUND);
+        this.cooldown = LAUNCHER_COOLDOWN;
       }
     }
 
@@ -306,7 +307,7 @@ export class Player extends Walker {
 
     const isLauncherFiring =
       hasTileTag(this.mimicTarget, TileTagName.Launcher) &&
-      this.cooldown > LAUNCHER_FIRE_INTERVAL - LAUNCHER_FIRING_DURATION;
+      this.cooldown > LAUNCHER_COOLDOWN - LAUNCHER_FIRING_DURATION;
     const tileId = isLauncherFiring
       ? findLauncherFiringTileId(this.mimicTarget)
       : this.mimicTarget;

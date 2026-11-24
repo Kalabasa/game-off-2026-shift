@@ -8988,27 +8988,8 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Guard",
-							"__grid": [1,10],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 76, "x": 0, "y": 16, "w": 16, "h": 16 },
-							"__smartColor": "#D04040",
-							"iid": "0e229e00-e4f0-11f1-8025-c9120c33cd96",
-							"width": 10,
-							"height": 10,
-							"defUid": 5,
-							"px": [24,168],
-							"fieldInstances": [
-								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 7, "realEditorValues": [] },
-								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 18, "realEditorValues": [] }
-							],
-							"__worldX": 1304,
-							"__worldY": -216
-						},
-						{
 							"__identifier": "TestPlayer",
-							"__grid": [10,6],
+							"__grid": [14,10],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
 							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
@@ -9017,13 +8998,16 @@
 							"width": 10,
 							"height": 10,
 							"defUid": 77,
-							"px": [168,104],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": ["Foldable"], "__tile": null, "defUid": 78, "realEditorValues": [{
+							"px": [232,168],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Foldable", "Launcher" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
 								"id": "V_String",
 								"params": ["Foldable"]
-							}] }],
-							"__worldX": 1448,
-							"__worldY": -280
+							}, {
+								"id": "V_String",
+								"params": ["Launcher"]
+							} ] }],
+							"__worldX": 1512,
+							"__worldY": -216
 						}
 					]
 				},
@@ -9050,6 +9034,7 @@
 					"seed": 3944056,
 					"overrideTilesetUid": null,
 					"gridTiles": [
+						{ "px": [224,80], "src": [96,336], "f": 0, "t": 174, "d": [114], "a": 1 },
 						{ "px": [128,96], "src": [64,320], "f": 0, "t": 164, "d": [128], "a": 1 },
 						{ "px": [128,112], "src": [80,320], "f": 0, "t": 165, "d": [148], "a": 1 }
 					],
