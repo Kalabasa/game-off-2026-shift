@@ -38,6 +38,7 @@ export abstract class Enemy extends Walker {
   isCreatureRecognized(room: Room, creature: Creature) {
     return (
       this.creatureDetectedTime > RECOGNIZE_TIME &&
+      creature.alive &&
       creature.isRecognizable(
         room,
         Math.hypot(creature.x - this.x, creature.y - this.y),
@@ -46,7 +47,7 @@ export abstract class Enemy extends Walker {
   }
 
   getDetectedCreatures() {
-    return this.detectedCreatures;
+    return this.detectedCreatures.filter((creature) => creature.alive);
   }
 
   getFaceAngle() {
@@ -86,8 +87,9 @@ export abstract class Enemy extends Walker {
   }
 
   protected isAnyCreatureInVision(room: Room) {
-    return room.creatures.some((creature) =>
-      room.vision.isCreatureInVision(room, this, creature),
+    return room.creatures.some(
+      (creature) =>
+        creature.alive && room.vision.isCreatureInVision(room, this, creature),
     );
   }
 
@@ -102,7 +104,7 @@ export abstract class Enemy extends Walker {
   }
 
   private detectsCreature(room: Room, creature: Creature): boolean {
-    if (!creature.isTargetable()) return false;
+    if (!creature.alive || !creature.isTargetable()) return false;
     const detectionRadius = creature.getDetectionTileRadius() * room.tileSize;
     if (
       Math.hypot(creature.x - this.x, creature.y - this.y) > detectionRadius

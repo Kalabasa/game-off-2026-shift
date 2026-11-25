@@ -147,8 +147,9 @@ export class Guard extends Enemy {
       ALERT_BEHAVIORS[AlertState.Sus].speed,
       FOOTSTEP_SOUNDS,
     );
-    const creature =
+    let creature =
       this.aimTime > 0 ? this.aimedCreature : this.nearestDetectedCreature;
+    if (!creature?.alive) creature = null;
 
     this.faceAngle += this.faceVelocity;
     this.faceVelocity *= 0.92;

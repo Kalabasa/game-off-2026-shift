@@ -28,6 +28,8 @@ export class Decoy extends Creature {
   }
 
   onShot(room: Room) {
+    this.alive = false;
+    room.field.clearAt(this.x, this.y);
     room.removeCreature(this);
   }
 }

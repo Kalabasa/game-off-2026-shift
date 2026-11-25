@@ -169,6 +169,18 @@ export class PotentialField {
     }
   }
 
+  clearAt(x: number, y: number) {
+    const cx = Math.floor(x / this.cellSize);
+    const cy = Math.floor(y / this.cellSize);
+    for (const [cellDx, cellDy] of MOVES) {
+      const cell = this.cells[cy + cellDy]?.[cx + cellDx];
+      if (!cell) continue;
+      cell.value = 0;
+      cell.error = 0;
+      cell.scheduled = [];
+    }
+  }
+
   collapse(positions: { x: number; y: number }[]) {
     for (const cell of this.getAllCells()) {
       cell.value = 0;
