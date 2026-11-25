@@ -23,12 +23,17 @@ import percChase2Url from "../assets/music/perc-chase2.wav?url";
 import percChase0EndUrl from "../assets/music/perc-chase0end.wav?url";
 import percChase1EndUrl from "../assets/music/perc-chase1end.wav?url";
 import percChase2EndUrl from "../assets/music/perc-chase2end.wav?url";
+import brassChase0Url from "../assets/music/brass-chase0.wav?url";
+import brassChase1Url from "../assets/music/brass-chase1.wav?url";
+import stingPrechaseUrl from "../assets/music/sting-prechase.wav?url";
 import bassSteady0Url from "../assets/music/bass-steady0.wav?url";
 import bassSteady1Url from "../assets/music/bass-steady1.wav?url";
 import bassSteady2Url from "../assets/music/bass-steady2.wav?url";
 import bassSteady3Url from "../assets/music/bass-steady3.wav?url";
 import bassMove0Url from "../assets/music/bass-move0.wav?url";
 import bassMove1Url from "../assets/music/bass-move1.wav?url";
+import bassMoveB0Url from "../assets/music/bass-moveB0.wav?url";
+import bassMoveB1Url from "../assets/music/bass-moveB1.wav?url";
 import bassTensionUrl from "../assets/music/bass-tension.wav?url";
 import { AlertState } from "./guard";
 import { createSweepFilter } from "./sound";
@@ -47,9 +52,10 @@ type MusicContext = {
   hasRoomChanged: boolean;
   playerLastInVisionTime: number;
   hasPlayerEnteredVision: boolean;
-  hasEnemy: boolean;
   enemyCount: number;
   isChase: boolean;
+  chaseConditionLastTime: number;
+  hasChaseStarted: boolean;
   hasChaseEnded: boolean;
   guardLastAimTime: number;
   hasGuardAimed: boolean;
@@ -100,7 +106,7 @@ const TRACKS: Track[] = [
       if (context.maxAlertState === AlertState.Alert) {
         return { play: ambienceHighUrl };
       }
-      if (context.hasEnemy) {
+      if (context.enemyCount > 0) {
         return { play: bar % 8 < 6 ? ambienceLongUrl : ambienceHighUrl };
       }
       if (section === 0 && !context.isTension && Math.random() >= 0.05) {
@@ -152,7 +158,7 @@ const TRACKS: Track[] = [
         };
       }
 
-      if (bar % 6 < 4 && context.hasEnemy && !context.isTension) {
+      if (bar % 6 < 4 && context.enemyCount > 0 && !context.isTension) {
         const guardExistUrls = [guard1ExistUrl, guard2ExistUrl, guard3ExistUrl];
         return {
           play: guardExistUrls[Math.min(context.enemyCount, 3) - 1],
@@ -194,6 +200,16 @@ const TRACKS: Track[] = [
     },
   },
   {
+    urls: [brassChase0Url, brassChase1Url, stingPrechaseUrl],
+    evaluate: ({ section, beat, context }) => {
+      if (context.hasChaseStarted) {
+        return { play: stingPrechaseUrl, playBeat: beat - 1 };
+      }
+      if (beat !== 0 || section !== 1 || !context.isChase) return null;
+      return { play: pickRandom([brassChase0Url, brassChase1Url]) };
+    },
+  },
+  {
     urls: [
       bassSteady0Url,
       bassSteady1Url,
@@ -201,6 +217,8 @@ const TRACKS: Track[] = [
       bassSteady3Url,
       bassMove0Url,
       bassMove1Url,
+      bassMoveB0Url,
+      bassMoveB1Url,
       bassTensionUrl,
     ],
     hasSweepFilter: true,
@@ -208,7 +226,11 @@ const TRACKS: Track[] = [
       if (beat === 0) {
         if (context.isTension) return { play: bassTensionUrl };
         if (bar % 4 < 2 && time - context.playerLastInVisionTime < 30) {
-          return { play: [bassMove0Url, bassMove1Url][section] };
+          const bassMoveUrls = [
+            [bassMove0Url, bassMoveB0Url],
+            [bassMove1Url, bassMoveB1Url],
+          ];
+          return { play: pickRandom(bassMoveUrls[section]) };
         }
       }
       if (beat % 2 === 0 && Math.random() < 0.02) {
@@ -257,9 +279,10 @@ let lastContext: MusicContext = {
   hasRoomChanged: false,
   playerLastInVisionTime: -Infinity,
   hasPlayerEnteredVision: false,
-  hasEnemy: false,
   enemyCount: 0,
   isChase: false,
+  chaseConditionLastTime: -Infinity,
+  hasChaseStarted: false,
   hasChaseEnded: false,
   guardLastAimTime: -Infinity,
   hasGuardAimed: false,
@@ -432,21 +455,28 @@ function calculateContext(
   let hasChaseEnded =
     lastContext.hasChaseEnded || (lastContext.isChase && !canChase);
   if (!isAnyEnemyAlert || isPlayerInVision) hasChaseEnded = false;
+  const hasRoomChanged = !!lastContext.room && room !== lastContext.room;
+  const isChaseCondition = canChase && !hasChaseEnded;
+  let { chaseConditionLastTime } = lastContext;
+  if (hasRoomChanged) chaseConditionLastTime = -Infinity;
+  if (isChaseCondition) chaseConditionLastTime = time;
+  const isChase = time - chaseConditionLastTime < 4;
 
   return {
     room,
     maxAlertState,
     isTension,
     hasTensionChanged: isTension !== lastContext.isTension,
-    hasRoomChanged: !!lastContext.room && room !== lastContext.room,
+    hasRoomChanged,
     playerLastInVisionTime: isPlayerInVision
       ? time
       : lastContext.playerLastInVisionTime,
     hasPlayerEnteredVision:
       isPlayerInVision && time - lastContext.playerLastInVisionTime >= 12,
-    hasEnemy: room.enemies.length > 0,
     enemyCount: room.enemies.length,
-    isChase: canChase && !hasChaseEnded,
+    isChase,
+    chaseConditionLastTime,
+    hasChaseStarted: isChase && !lastContext.isChase,
     hasChaseEnded,
     guardLastAimTime,
     hasGuardAimed: guardLastAimTime > lastContext.guardLastAimTime,
