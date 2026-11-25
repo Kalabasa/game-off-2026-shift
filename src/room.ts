@@ -17,6 +17,7 @@ import {
   RectRegionFieldName,
   TileTagName,
 } from "./constants";
+import type { Creature } from "./creature";
 import type { Enemy } from "./enemy";
 import { Forklift } from "./forklift";
 import { Guard } from "./guard";
@@ -137,6 +138,7 @@ export class Room {
   readonly view = new Container();
   readonly tileSize: number;
   readonly enemies: Enemy[] = [];
+  readonly creatures: Creature[] = [];
   readonly regions: { x: number; y: number; width: number; height: number; name: string }[] = [];
   readonly projectiles: Projectile[] = [];
   private readonly darts: Dart[] = [];
@@ -170,6 +172,7 @@ export class Room {
     readonly level: Level,
     readonly player: Player,
   ) {
+    this.creatures.push(player);
     const layers = level.layerInstances ?? [];
     const grid = layers.find((l) => l.__identifier === LayerName.Layout)!;
     const furniture = layers.find((l) => l.__identifier === LayerName.Furniture)!;
@@ -351,7 +354,7 @@ export class Room {
         this.darts.splice(i, 1);
       }
     }
-    this.field.update(this.enemies, this.player);
+    this.field.update(this.enemies, this.player, this.creatures);
     this.tripwires.update(this, this.player);
     this.mechSwitches.update(this);
     this.mimicIndicators.update(this);

@@ -20,7 +20,7 @@ import {
   loadSpritesheet,
 } from "./animation";
 import { Facing, FPS, TileTagName } from "./constants";
-import { Walker } from "./walker";
+import { Creature } from "./creature";
 import { findEmptySlot, type MimicMenu } from "./mimic_menu";
 import type { Dialog } from "./dialog";
 import { createBitmapText } from "./text";
@@ -53,7 +53,7 @@ const PLAYER_SHEET = await loadSpritesheet(playerSheetUrl, playerSheetData);
 const DIE_FRAMES = getTagFrames(PLAYER_SHEET, "die");
 const TRANSFORM_FRAMES = getTagFrames(PLAYER_SHEET, "transform");
 
-export class Player extends Walker {
+export class Player extends Creature {
   protected readonly dampenFactor = 0.4;
   protected readonly moveFactor = 0.7;
   protected readonly mass = 1;
@@ -64,7 +64,6 @@ export class Player extends Walker {
     anchor: { x: 0.5, y: 0.67 },
   });
   readonly mimicGraphics: MimicGraphics;
-  alive = true;
   won = false;
   private deadFrames = 0;
 
@@ -358,6 +357,10 @@ export class Player extends Walker {
       isFlipped: isMimicFlipped,
       tier: this.mimicEvaluation?.tier ?? 0,
     });
+  }
+
+  isTargetable() {
+    return this.alive && !this.won;
   }
 
   isMimicking() {

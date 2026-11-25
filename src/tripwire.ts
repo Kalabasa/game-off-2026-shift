@@ -39,7 +39,7 @@ export class Tripwires {
 
     const sprite = room.findFurnitureSprite(player.x, player.y);
     const active = !!sprite && room.isTripwire(player.x, player.y) && !this.disabled.has(sprite);
-    if (active) room.field.collapse(player.x, player.y);
+    if (active) room.field.collapse([player]);
     if (active && !this.wasActive) playSound(TRIPWIRE_SOUND);
     this.wasActive = active;
   }

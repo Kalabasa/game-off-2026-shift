@@ -551,7 +551,8 @@ function calculateContext(
 
   const isPlayerInVision = room.enemies.some(
     (enemy) =>
-      enemy.isProvidingVision() && room.vision.isPlayerInVision(room, enemy),
+      enemy.isProvidingVision() &&
+      room.vision.isCreatureInVision(room, enemy, room.player),
   );
 
   const isAnyEnemyAlert = maxAlertState === AlertState.Alert;

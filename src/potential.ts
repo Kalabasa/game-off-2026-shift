@@ -1,5 +1,6 @@
 import type { Enemy } from "./enemy";
 import { PLAYER } from "./colors";
+import type { Creature } from "./creature";
 import { TileTagName } from "./constants";
 import { debugOverlay, isDebugMode } from "./debug";
 import { PLAYER_SPEED, type Player } from "./player";
@@ -125,7 +126,7 @@ export class PotentialField {
     cell.error = 0;
   }
 
-  update(enemies: Enemy[], player: Player) {
+  update(enemies: Enemy[], player: Player, creatures: Creature[]) {
     this.forEachCell((cell) => (cell.exposure = 0));
     for (const enemy of enemies) {
       for (const { x, y, exposure } of enemy.getFov()) {
@@ -137,7 +138,7 @@ export class PotentialField {
     this.time++;
 
     if (!player.alive || enemies.some((enemy) => enemy.isPlayerRecognized())) {
-      this.collapse(player.x, player.y);
+      this.collapse(creatures);
       return;
     }
 
@@ -150,25 +151,32 @@ export class PotentialField {
     }
     this.applyExposure();
 
-    if (enemies.some((enemy) => enemy.isDetectingPlayer())) {
-      this.add(player.x, player.y, 0.1);
+    const detectedCreatures = new Set(
+      enemies
+        .filter((enemy) => enemy.isDetectingPlayer())
+        .flatMap((enemy) => enemy.getDetectedCreatures()),
+    );
+    for (const creature of detectedCreatures) {
+      this.add(creature.x, creature.y, 0.1);
     }
   }
 
-  collapse(x: number, y: number) {
+  collapse(positions: { x: number; y: number }[]) {
     for (const cell of this.getAllCells()) {
       cell.value = 0;
       cell.error = 0;
       cell.scheduled = [];
     }
-    const cx = Math.floor(x / this.cellSize);
-    const cy = Math.floor(y / this.cellSize);
-    const cells = MOVES.filter(
-      ([cellDx, cellDy]) =>
-        (!cellDx && !cellDy) ||
-        this.cells[cy + cellDy]?.[cx + cellDx]?.walkable,
-    ).map(([cellDx, cellDy]) => this.cells[cy + cellDy][cx + cellDx]);
-    for (const cell of cells) cell.value = 1 / cells.length;
+    for (const { x, y } of positions) {
+      const cx = Math.floor(x / this.cellSize);
+      const cy = Math.floor(y / this.cellSize);
+      const cells = MOVES.filter(
+        ([cellDx, cellDy]) =>
+          (!cellDx && !cellDy) ||
+          this.cells[cy + cellDy]?.[cx + cellDx]?.walkable,
+      ).map(([cellDx, cellDy]) => this.cells[cy + cellDy][cx + cellDx]);
+      for (const cell of cells) cell.value += 1 / cells.length / positions.length;
+    }
     this.lastRecognizedTime = this.time;
   }
 

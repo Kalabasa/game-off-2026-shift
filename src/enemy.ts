@@ -1,5 +1,5 @@
 import type { Sprite } from "pixi.js";
-import type { Player } from "./player";
+import type { Creature } from "./creature";
 import type { Room } from "./room";
 import { forEachVisibleCellPos } from "./vision";
 import { Walker } from "./walker";
@@ -18,7 +18,12 @@ export abstract class Enemy extends Walker {
     [];
   protected faceAngle = 0;
   protected playerDetectedTime = 0;
-  protected lastDetectedPlayerPosition: { x: number; y: number } | null = null;
+  protected readonly lastDetectedCreaturePositions = new Map<
+    Creature,
+    { x: number; y: number }
+  >();
+  protected detectedCreatures: Creature[] = [];
+  protected nearestDetectedCreature: Creature | null = null;
 
   abstract render(room: Room): void;
 
@@ -34,6 +39,10 @@ export abstract class Enemy extends Walker {
     return this.playerDetectedTime > RECOGNIZE_TIME;
   }
 
+  getDetectedCreatures() {
+    return this.detectedCreatures;
+  }
+
   getFaceAngle() {
     return this.faceAngle;
   }
@@ -45,14 +54,35 @@ export abstract class Enemy extends Walker {
   }
 
   protected updateVision(room: Room) {
-    const { player } = room;
     this.renderLineOfSights(room);
-    if (this.detectsPlayer(room, player)) {
+    const detectedCreatures = room.creatures.filter((creature) =>
+      this.detectsCreature(room, creature),
+    );
+    if (detectedCreatures.length) {
+      const creature = detectedCreatures.reduce((a, b) =>
+        Math.hypot(b.x - this.x, b.y - this.y) <
+        Math.hypot(a.x - this.x, a.y - this.y)
+          ? b
+          : a,
+      );
       this.playerDetectedTime++;
-      this.lastDetectedPlayerPosition = { x: player.x, y: player.y };
-    } else if (!room.vision.isPlayerInVision(room, this)) {
+      this.detectedCreatures = detectedCreatures;
+      this.nearestDetectedCreature = creature;
+      for (const detectedCreature of detectedCreatures) {
+        this.lastDetectedCreaturePositions.set(detectedCreature, {
+          x: detectedCreature.x,
+          y: detectedCreature.y,
+        });
+      }
+    } else if (!this.isAnyCreatureInVision(room)) {
       this.playerDetectedTime = 0;
     }
+  }
+
+  protected isAnyCreatureInVision(room: Room) {
+    return room.creatures.some((creature) =>
+      room.vision.isCreatureInVision(room, this, creature),
+    );
   }
 
   isInLos(room: Room, x: number, y: number): boolean {
@@ -65,14 +95,14 @@ export abstract class Enemy extends Walker {
     return this.getFov().some((c) => c.x === cellPos.x && c.y === cellPos.y);
   }
 
-  private detectsPlayer(room: Room, player: Player): boolean {
-    if (player.won) return false;
-    const detectionRadius = player.getDetectionTileRadius() * room.tileSize;
-    if (Math.hypot(player.x - this.x, player.y - this.y) > detectionRadius) {
+  private detectsCreature(room: Room, creature: Creature): boolean {
+    if (!creature.isTargetable()) return false;
+    const detectionRadius = creature.getDetectionTileRadius() * room.tileSize;
+    if (Math.hypot(creature.x - this.x, creature.y - this.y) > detectionRadius) {
       return false;
     }
 
-    return room.vision.isPlayerInVision(room, this);
+    return room.vision.isCreatureInVision(room, this, creature);
   }
 
   private renderLineOfSights(room: Room) {

@@ -17,13 +17,13 @@ import {
   playSoundWithSweepFilter,
 } from "./sound";
 import { deltaAngle, Enemy, getCellPosAt, VIEW_TILE_RADIUS } from "./enemy";
+import type { Creature } from "./creature";
 import { Dart } from "./dart";
 import { debugOverlay, isDebugMode } from "./debug";
 import guardSheetData from "../assets/generated/guard.json";
 import guardSheetUrl from "../assets/generated/guard.png?url";
 import iconsSheetData from "../assets/generated/icons.json";
 import iconsSheetUrl from "../assets/generated/icons.png?url";
-import type { Player } from "./player";
 import type { Room } from "./room";
 import { forEachVisibleCellPos } from "./vision";
 
@@ -126,6 +126,7 @@ export class Guard extends Enemy {
     1 + (Math.random() * 2 - 1) * BEEP_MAX_SPEED_OFFSET;
   private isAiming = false;
   private aimTime = 0;
+  private aimedCreature: Creature | null = null;
 
   constructor(
     x: number,
@@ -146,7 +147,8 @@ export class Guard extends Enemy {
       ALERT_BEHAVIORS[AlertState.Sus].speed,
       FOOTSTEP_SOUNDS,
     );
-    const player = room.player;
+    const creature =
+      this.aimTime > 0 ? this.aimedCreature : this.nearestDetectedCreature;
 
     this.faceAngle += this.faceVelocity;
     this.faceVelocity *= 0.92;
@@ -155,10 +157,10 @@ export class Guard extends Enemy {
     this.updateVision(room);
     this.updateAlertState(room);
     if (this.alertState === AlertState.Alert && this.playerDetectedTime === 1) {
-      const playerProb = room.field.getProbabilityAt(player.x, player.y);
+      const creatureProb = room.field.getProbabilityAt(creature!.x, creature!.y);
       if (
-        playerProb > 0 &&
-        playerProb < room.field.getMaxProbability() * 1e-9
+        creatureProb > 0 &&
+        creatureProb < room.field.getMaxProbability() * 1e-9
       ) {
         this.alertIcon.show(AlertState.Alert, 0);
       }
@@ -167,8 +169,9 @@ export class Guard extends Enemy {
     if (!this.target) this.acquireTarget(room);
 
     const isCloseRange =
-      Math.hypot(this.x - player.x, this.y - player.y) <
-      room.tileSize * AIM_CLOSE_RANGE;
+      !!creature &&
+      Math.hypot(this.x - creature.x, this.y - creature.y) <
+        room.tileSize * AIM_CLOSE_RANGE;
 
     if (this.pause > 0) {
       this.pause--;
@@ -187,20 +190,24 @@ export class Guard extends Enemy {
     }
 
     if (
-      player.alive &&
-      !player.won &&
+      creature &&
+      creature.isTargetable() &&
       this.alertState === AlertState.Alert &&
       this.playerDetectedTime > 0 &&
+      room.vision.isCreatureInVision(room, this, creature) &&
       (this.aimTime > 0 ||
         this.playerDetectedTime > AIM_PLAYER_DETECTED_TIME ||
-        this.playerCantEscapeAim(room, player) ||
+        this.playerCantEscapeAim(room, creature) ||
         isCloseRange)
     ) {
       this.isAiming = true;
-      this.turnTo(player.x, player.y);
-      if (this.aimTime === 0) playSound(CLICK_SOUND);
+      this.turnTo(creature.x, creature.y);
+      if (this.aimTime === 0) {
+        playSound(CLICK_SOUND);
+        this.aimedCreature = creature;
+      }
 
-      const aimDuration = this.calcAimDuration(player, room);
+      const aimDuration = this.calcAimDuration(creature, room);
       const shotImminent = aimDuration - this.aimTime <= 0.2 * FPS;
       if (
         this.aimTime % (shotImminent ? BEEP_INTERVAL >> 2 : BEEP_INTERVAL) ===
@@ -211,8 +218,8 @@ export class Guard extends Enemy {
 
       this.aimTime++;
       if (this.aimTime >= aimDuration) {
-        player.alive = false;
-        this.shoot(room, player.x, player.y, true);
+        creature.alive = false;
+        this.shoot(room, creature.x, creature.y, true);
         playSound(HIT_SOUND);
         this.aimTime = 0;
       }
@@ -221,12 +228,14 @@ export class Guard extends Enemy {
     // player was lost, missed shot
     if (
       this.aimTime > 0 &&
-      this.aimTime >= this.calcAimDuration(player, room) * 0.5
+      this.aimTime >= this.calcAimDuration(this.aimedCreature!, room) * 0.5
     ) {
-      const lastDetected = this.lastDetectedPlayerPosition!;
+      const lastDetected = this.lastDetectedCreaturePositions.get(
+        this.aimedCreature!,
+      )!;
       // point slightly away from player
-      let awayDirX = lastDetected.x - player.x;
-      let awayDirY = lastDetected.y - player.y;
+      let awayDirX = lastDetected.x - this.aimedCreature!.x;
+      let awayDirY = lastDetected.y - this.aimedCreature!.y;
       if (awayDirX === 0 && awayDirY === 0) {
         awayDirX = lastDetected.x - this.x;
         awayDirY = lastDetected.y - this.y;
@@ -265,9 +274,9 @@ export class Guard extends Enemy {
     }
   }
 
-  private calcAimDuration(player: Player, room: Room) {
-    return !player.isMimicking() &&
-      Math.hypot(this.x - player.x, this.y - player.y) <=
+  private calcAimDuration(creature: Creature, room: Room) {
+    return !creature.isMimicking() &&
+      Math.hypot(this.x - creature.x, this.y - creature.y) <=
         AIM_CLOSE_RANGE * room.tileSize
       ? AIM_TIME_CLOSE
       : AIM_TIME_FAR;
@@ -312,9 +321,9 @@ export class Guard extends Enemy {
 
     this.aimLineView.clear();
     if (this.isAiming) {
-      const { player } = room;
-      const dx = player.x - this.x;
-      const dy = player.y - this.y;
+      const creature = this.aimedCreature!;
+      const dx = creature.x - this.x;
+      const dy = creature.y - this.y;
       const pixelCount = Math.round(Math.max(Math.abs(dx), Math.abs(dy)));
       const startT = (0.5 * room.tileSize) / Math.hypot(dx, dy);
       for (let i = 0; i <= pixelCount; i++) {
@@ -354,7 +363,7 @@ export class Guard extends Enemy {
       iconDelay = postTileDist * 10 + Math.random() * 30;
     } else if (
       alertState === AlertState.Sus &&
-      !room.vision.isPlayerInVision(room, this)
+      !this.isAnyCreatureInVision(room)
     ) {
       iconDelay = 5 + Math.random() * 30;
     }
@@ -371,9 +380,12 @@ export class Guard extends Enemy {
     if (
       (this.alertState === AlertState.Alert && maxProb >= 0.03) ||
       (this.isPlayerRecognized() &&
-        (Math.hypot(room.player.x - this.x, room.player.y - this.y) <=
+        (Math.hypot(
+          this.nearestDetectedCreature!.x - this.x,
+          this.nearestDetectedCreature!.y - this.y,
+        ) <=
           room.tileSize * 1.25 ||
-          room.player.isMoving()))
+          this.nearestDetectedCreature!.isMoving()))
     ) {
       return AlertState.Alert;
     } else {
@@ -388,18 +400,18 @@ export class Guard extends Enemy {
     room.particles.addTrail(this.x, this.y, x, y);
   }
 
-  private playerCantEscapeAim(room: Room, player: Player): boolean {
+  private playerCantEscapeAim(room: Room, creature: Creature): boolean {
     const isReachable = createReachableCheck(
       room,
-      player.x,
-      player.y,
+      creature.x,
+      creature.y,
       AIM_REACHABLE_TILE_RANGE,
     );
     const fovCellPositions = new Set(
       this.getFov().map(({ x, y }) => `${x},${y}`),
     );
     const cellSize = room.field.cellSize;
-    const tilePos = room.getTilePos(player.x, player.y);
+    const tilePos = room.getTilePos(creature.x, creature.y);
     const halfSize = (AIM_REACHABLE_TILE_RANGE + 0.5) * room.tileSize;
     for (
       let y = tilePos.y - halfSize + cellSize / 2;

@@ -9,6 +9,7 @@ import {
   VIEW_TILE_RADIUS,
   type Enemy,
 } from "./enemy";
+import type { Creature } from "./creature";
 import type { Room } from "./room";
 
 export const VISION_MIN_BRIGHTNESS = 0.32;
@@ -210,8 +211,7 @@ export class Vision {
     return detectionCells;
   }
 
-  isPlayerInVision(room: Room, enemy: Enemy) {
-    const { player } = room;
+  isCreatureInVision(room: Room, enemy: Enemy, creature: Creature) {
     const faceAngle = enemy.getFaceAngle();
     const apexOffset =
       (CIRCLE_TILE_RADIUS / Math.sin(VIEW_ANGLE / 2)) * room.tileSize;
@@ -228,13 +228,13 @@ export class Vision {
     ];
     return directions.some((direction) => {
       const fovPoint = {
-        x: player.x + direction.x * player.radius,
-        y: player.y + direction.y * player.radius,
+        x: creature.x + direction.x * creature.radius,
+        y: creature.y + direction.y * creature.radius,
       };
       if (!enemy.isInFov(room, fovPoint.x, fovPoint.y)) return false;
 
-      const x = player.x + direction.x * player.radius * 0.5;
-      const y = player.y + direction.y * player.radius * 0.5;
+      const x = creature.x + direction.x * creature.radius * 0.5;
+      const y = creature.y + direction.y * creature.radius * 0.5;
       const distance = Math.hypot(x - enemy.x, y - enemy.y);
       if (distance <= CIRCLE_TILE_RADIUS * room.tileSize) {
         const angle = Math.atan2(y - enemy.y, x - enemy.x);
