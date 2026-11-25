@@ -363,6 +363,10 @@ export class Player extends Creature {
     return this.alive && !this.won;
   }
 
+  onShot() {
+    this.alive = false;
+  }
+
   isMimicking() {
     return this.mimicTarget != null;
   }

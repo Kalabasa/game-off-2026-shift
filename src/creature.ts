@@ -10,4 +10,6 @@ export abstract class Creature extends Walker {
   abstract isMoving(): boolean;
 
   abstract isMimicking(): boolean;
+
+  abstract onShot(): void;
 }

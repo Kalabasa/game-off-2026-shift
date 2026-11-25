@@ -29,7 +29,7 @@ import { forEachVisibleCellPos } from "./vision";
 
 export const MIN_TARGET_P = 1e-4;
 const AIM_REACHABLE_TILE_RANGE = 3;
-const AIM_PLAYER_DETECTED_TIME = 30;
+const AIM_CREATURE_DETECTED_TIME = 30;
 const AIM_TIME_FAR = 50;
 const AIM_TIME_CLOSE = 15;
 const AIM_CLOSE_RANGE = 2;
@@ -156,7 +156,7 @@ export class Guard extends Enemy {
 
     this.updateVision(room);
     this.updateAlertState(room);
-    if (this.alertState === AlertState.Alert && this.playerDetectedTime === 1) {
+    if (this.alertState === AlertState.Alert && this.creatureDetectedTime === 1) {
       const creatureProb = room.field.getProbabilityAt(creature!.x, creature!.y);
       if (
         creatureProb > 0 &&
@@ -193,10 +193,10 @@ export class Guard extends Enemy {
       creature &&
       creature.isTargetable() &&
       this.alertState === AlertState.Alert &&
-      this.playerDetectedTime > 0 &&
+      this.creatureDetectedTime > 0 &&
       room.vision.isCreatureInVision(room, this, creature) &&
       (this.aimTime > 0 ||
-        this.playerDetectedTime > AIM_PLAYER_DETECTED_TIME ||
+        this.creatureDetectedTime > AIM_CREATURE_DETECTED_TIME ||
         this.playerCantEscapeAim(room, creature) ||
         isCloseRange)
     ) {
@@ -218,7 +218,7 @@ export class Guard extends Enemy {
 
       this.aimTime++;
       if (this.aimTime >= aimDuration) {
-        creature.alive = false;
+        creature.onShot();
         this.shoot(room, creature.x, creature.y, true);
         playSound(HIT_SOUND);
         this.aimTime = 0;
@@ -379,7 +379,7 @@ export class Guard extends Enemy {
     if (maxProb < MIN_TARGET_P * 0.9) return AlertState.Idle;
     if (
       (this.alertState === AlertState.Alert && maxProb >= 0.03) ||
-      (this.isPlayerRecognized() &&
+      (this.isCreatureRecognized() &&
         (Math.hypot(
           this.nearestDetectedCreature!.x - this.x,
           this.nearestDetectedCreature!.y - this.y,

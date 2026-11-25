@@ -99,7 +99,7 @@ export class Forklift extends Enemy {
         );
         room.addGuard(this.operator);
         this.los = [];
-        this.playerDetectedTime = 0;
+        this.creatureDetectedTime = 0;
         return;
       }
     }

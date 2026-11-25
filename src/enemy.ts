@@ -17,7 +17,7 @@ export abstract class Enemy extends Walker {
   protected los: { x: number; y: number; exposure: number; fov: boolean }[] =
     [];
   protected faceAngle = 0;
-  protected playerDetectedTime = 0;
+  protected creatureDetectedTime = 0;
   protected readonly lastDetectedCreaturePositions = new Map<
     Creature,
     { x: number; y: number }
@@ -31,12 +31,12 @@ export abstract class Enemy extends Walker {
     return true;
   }
 
-  isDetectingPlayer() {
-    return this.playerDetectedTime > 0;
+  isDetectingCreature() {
+    return this.creatureDetectedTime > 0;
   }
 
-  isPlayerRecognized() {
-    return this.playerDetectedTime > RECOGNIZE_TIME;
+  isCreatureRecognized() {
+    return this.creatureDetectedTime > RECOGNIZE_TIME;
   }
 
   getDetectedCreatures() {
@@ -65,7 +65,7 @@ export abstract class Enemy extends Walker {
           ? b
           : a,
       );
-      this.playerDetectedTime++;
+      this.creatureDetectedTime++;
       this.detectedCreatures = detectedCreatures;
       this.nearestDetectedCreature = creature;
       for (const detectedCreature of detectedCreatures) {
@@ -75,7 +75,7 @@ export abstract class Enemy extends Walker {
         });
       }
     } else if (!this.isAnyCreatureInVision(room)) {
-      this.playerDetectedTime = 0;
+      this.creatureDetectedTime = 0;
     }
   }
 

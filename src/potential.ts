@@ -137,7 +137,7 @@ export class PotentialField {
 
     this.time++;
 
-    if (!player.alive || enemies.some((enemy) => enemy.isPlayerRecognized())) {
+    if (!player.alive || enemies.some((enemy) => enemy.isCreatureRecognized())) {
       this.collapse(creatures);
       return;
     }
@@ -153,7 +153,7 @@ export class PotentialField {
 
     const detectedCreatures = new Set(
       enemies
-        .filter((enemy) => enemy.isDetectingPlayer())
+        .filter((enemy) => enemy.isDetectingCreature())
         .flatMap((enemy) => enemy.getDetectedCreatures()),
     );
     for (const creature of detectedCreatures) {
