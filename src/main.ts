@@ -11,37 +11,20 @@ import {
   Texture,
 } from "pixi.js";
 import m6x11Url from "../assets/m6x11.ttf?url";
-import { findRepeatedFrameAt, getTagFrames, getTagRepeat } from "./animation";
-import { BLACK, RED, WHITE } from "./colors";
-import {
-  EntityName,
-  Facing,
-  FPS,
-  LevelFieldName,
-  PlayerFieldName,
-  TileTagName,
-} from "./constants";
+import { BLACK, WHITE } from "./colors";
+import { EntityName, FPS, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
 import { ALERT_SOUNDS, AlertState } from "./guard";
+import { HUD_STRIP_HEIGHT, HudStrip } from "./hud";
 import { MimicMenu } from "./mimic_menu";
-import {
-  MIMIC_OVERLAY_SHEET,
-  Vignette,
-  getIndicatorIcon,
-} from "./mimic_overlay";
+import { Vignette } from "./mimic_overlay";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
 import { isMusicOn, toggleMusic, updateMusic } from "./music";
 import { Player } from "./player";
 import { PostprocessFilter } from "./postprocess";
-import {
-  findMimicTargetWithTag,
-  findTileIdWithFacing,
-  getTileTexture,
-  hasTileTag,
-  Room,
-} from "./room";
+import { findMimicTargetWithTag, hasTileTag, Room } from "./room";
 import { scenes } from "./scenes";
 import { SettingsMenu } from "./settings_menu";
 import {
@@ -52,10 +35,7 @@ import {
   STAIRS_STEPS_SOUND,
   toggleSounds,
 } from "./sound";
-import { createBitmapText } from "./text";
 import { TitleScreen } from "./title_screen";
-
-const HUD_STRIP_HEIGHT = 16;
 
 const app = new Application();
 await app.init({
@@ -141,26 +121,8 @@ screen.addChild(dimSurface);
 
 screen.addChild(mimicMenu.view, dialog.view, debugOverlay.view);
 
-const hudStrip = new Container();
-const hudStripBackground = new Sprite({ texture: Texture.WHITE, tint: BLACK });
-const roomNameText = createBitmapText("");
-roomNameText.anchor.set(0, 0.5);
-roomNameText.position.set(4, HUD_STRIP_HEIGHT / 2);
-const roomNameMimicTargetSprite = new Sprite({
-  anchor: { x: 0, y: 0.5 },
-  y: HUD_STRIP_HEIGHT / 2,
-});
-const roomNameIcon = new Sprite({
-  anchor: { x: 0, y: 0.5 },
-  y: HUD_STRIP_HEIGHT / 2,
-});
-hudStrip.addChild(
-  hudStripBackground,
-  roomNameText,
-  roomNameMimicTargetSprite,
-  roomNameIcon,
-);
-app.stage.addChild(hudStrip);
+const hudStrip = new HudStrip();
+app.stage.addChild(hudStrip.view);
 
 function fit() {
   const { pxWid, pxHei } = room.level;
@@ -169,10 +131,7 @@ function fit() {
   surfaceMask.resize(pxWid, pxHei);
   transitionSurface.setSize(pxWid, pxHei);
   dimSurface.setSize(pxWid, pxHei);
-  hudStripBackground.setSize(pxWid, HUD_STRIP_HEIGHT);
-  roomNameText.text = room.level.fieldInstances.find(
-    (f) => f.__identifier === LevelFieldName.Name,
-  )!.__value as string;
+  hudStrip.fit(room);
 
   const gameHeight = HUD_STRIP_HEIGHT + pxHei;
   const scale = Math.max(
@@ -188,8 +147,8 @@ function fit() {
       HUD_STRIP_HEIGHT * scale,
   );
   postprocessFilter.setScreenTransform(screen.x, screen.y, scale);
-  hudStrip.scale.set(scale);
-  hudStrip.position.set(screen.x, screen.y - HUD_STRIP_HEIGHT * scale);
+  hudStrip.view.scale.set(scale);
+  hudStrip.view.position.set(screen.x, screen.y - HUD_STRIP_HEIGHT * scale);
   settingsMenu.view.scale.set(scale);
   settingsMenu.view.position.set(screen.x, screen.y);
   vignette.view.position.set(screen.x, screen.y);
@@ -336,8 +295,6 @@ titleScreen.view.destroy({ children: true });
 
 const TICK = 1 / FPS;
 let elapsed = 0;
-let shownRoomNameIconName: string | undefined;
-let roomNameIconStartMs = 0;
 
 app.ticker.add((t) => {
   debugOverlay.clear();
@@ -353,51 +310,7 @@ app.ticker.add((t) => {
   vignette.view.visible = settingsMenu.isVisualFxOn();
   vignette.render();
   postprocessFilter.enabled = settingsMenu.isVisualFxOn();
-
-  const roomNameIndicator =
-    !player.won && player.isMimicking()
-      ? player.mimicEvaluation?.worldIndicator
-      : undefined;
-  const roomIndicator = roomNameIndicator?.room ? roomNameIndicator : undefined;
-  const roomNameIconName = roomIndicator && getIndicatorIcon(roomIndicator);
-  if (roomNameIconName !== shownRoomNameIconName) {
-    shownRoomNameIconName = roomNameIconName;
-    roomNameIconStartMs = performance.now();
-  }
-  const isRoomNameRed =
-    roomIndicator?.type === "block" &&
-    (performance.now() - roomNameIconStartMs) % 1000 < 500;
-  roomNameIcon.visible =
-    !!roomNameIconName && (roomIndicator?.type !== "block" || isRoomNameRed);
-  roomNameMimicTargetSprite.visible = roomIndicator?.type === "block";
-  roomNameText.tint = isRoomNameRed ? RED : WHITE;
-  if (roomNameIconName) {
-    const frames = getTagFrames(
-      MIMIC_OVERLAY_SHEET,
-      roomNameIconName,
-      "overlay",
-    );
-    roomNameIcon.texture = (
-      findRepeatedFrameAt(
-        frames,
-        getTagRepeat(MIMIC_OVERLAY_SHEET, roomNameIconName),
-        performance.now() - roomNameIconStartMs,
-      ) ?? frames.at(-1)!
-    ).texture;
-
-    const roomNameTextRight = roomNameText.x + roomNameText.width;
-    if (roomIndicator?.type === "block") {
-      roomNameIcon.anchor.set(0, 0.5);
-      roomNameIcon.position.set(roomNameTextRight, HUD_STRIP_HEIGHT / 2);
-      roomNameMimicTargetSprite.texture = getTileTexture(
-        findTileIdWithFacing(player.getMimicTarget()!, Facing.South),
-      );
-      roomNameMimicTargetSprite.x = roomNameTextRight;
-    } else {
-      roomNameIcon.anchor.set(1, 0.5);
-      roomNameIcon.position.set(roomNameTextRight, HUD_STRIP_HEIGHT / 2);
-    }
-  }
+  hudStrip.render(room);
 
   renderTransitionSurface();
   dimSurface.visible =
