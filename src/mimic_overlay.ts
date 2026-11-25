@@ -1,4 +1,5 @@
 import {
+  BufferImageSource,
   CanvasSource,
   Color,
   Container,
@@ -308,9 +309,36 @@ export class Vignette {
   }
 }
 
+const DETECTION_RING_COLOR = [
+  ...new Color(STEALTH_DARK).toUint8RgbArray(),
+  255,
+];
+const DETECTION_WARNING_COLOR = [
+  ...new Color(VISION_LIGHT).toUint8RgbArray(),
+  255,
+];
+
 export class DetectionCircle {
-  private readonly filter = new DetectionCircleFilter();
-  readonly view = new Graphics({ blendMode: "lighten", filters: this.filter });
+  private readonly cellColors: Uint8Array;
+  private readonly cellColorsSource: BufferImageSource;
+  private readonly filter: DetectionCircleFilter;
+  readonly view: Graphics;
+
+  constructor(room: Room) {
+    const cellSize = room.field.cellSize;
+    const cols = room.level.pxWid / cellSize;
+    const rows = room.level.pxHei / cellSize;
+    this.cellColors = new Uint8Array(cols * rows * 4);
+    this.cellColorsSource = new BufferImageSource({
+      resource: this.cellColors,
+      width: cols,
+      height: rows,
+      format: "rgba8unorm",
+      scaleMode: "nearest",
+    });
+    this.filter = new DetectionCircleFilter(this.cellColorsSource, cellSize);
+    this.view = new Graphics({ filters: this.filter });
+  }
 
   render(room: Room) {
     this.view.clear();
@@ -320,10 +348,23 @@ export class DetectionCircle {
     this.view
       .rect(center.x - radius, center.y - radius, radius * 2, radius * 2)
       .fill(WHITE);
+
+    const cellSize = room.field.cellSize;
+    const cols = room.level.pxWid / cellSize;
+    this.cellColors.fill(0);
+    for (const { cellPos, isWarning } of room.vision.findDetectionCells(room)) {
+      const cx = Math.floor(cellPos.x / cellSize);
+      const cy = Math.floor(cellPos.y / cellSize);
+      this.cellColors.set(
+        isWarning ? DETECTION_WARNING_COLOR : DETECTION_RING_COLOR,
+        (cy * cols + cx) * 4,
+      );
+    }
+    this.cellColorsSource.update();
+
     this.filter.setDetectionCircle(
       center,
       radius,
-      room.vision.findDetectionWarningAngleRanges(room),
       room.enemies.filter((enemy) => enemy.isProvidingVision()),
       room.tileSize,
     );
@@ -331,9 +372,8 @@ export class DetectionCircle {
 }
 
 class DetectionCircleFilter extends Filter {
-  constructor() {
+  constructor(cellColors: BufferImageSource, cellSize: number) {
     super({
-      blendMode: "max",
       glProgram: GlProgram.from({
         name: "detection-circle-filter",
         vertex: `#version 300 es
@@ -357,12 +397,10 @@ class DetectionCircleFilter extends Filter {
           in vec2 vPosition;
           out vec4 finalColor;
 
+          uniform sampler2D uCellColors;
+          uniform float uCellSize;
           uniform vec2 uCenter;
           uniform float uRadius;
-          uniform vec4 uRingColor;
-          uniform vec4 uWarningColor;
-          uniform vec2 uWarningAngleRanges[32];
-          uniform int uWarningAngleRangeCount;
           uniform vec2 uEnemyPositions[32];
           uniform int uEnemyCount;
           uniform float uEnemyRadius;
@@ -381,41 +419,27 @@ class DetectionCircleFilter extends Filter {
               }
             }
             float ringDistance = abs(length(offset) - round(uRadius));
-            if (ringDistance > 0.625) {
+            ivec2 cell = ivec2(floor(vPosition / uCellSize));
+            ivec2 cellCount = textureSize(uCellColors, 0);
+            if (
+              ringDistance > 0.625 ||
+              cell.x < 0 || cell.y < 0 || cell.x >= cellCount.x || cell.y >= cellCount.y
+            ) {
               finalColor = vec4(0.0);
               return;
             }
 
-            float angle = atan(offset.y, offset.x);
-            vec4 color = uRingColor;
-            for (int i = 0; i < uWarningAngleRangeCount; i++) {
-              vec2 range = uWarningAngleRanges[i];
-              if (mod(angle - range.x, 6.28318530718) <= range.y - range.x) {
-                color = uWarningColor;
-              }
-            }
+            vec4 color = texelFetch(uCellColors, cell, 0);
             finalColor = vec4(color.rgb * color.a, color.a);
           }
         `,
       }),
       resources: {
+        uCellColors: cellColors,
         detectionCircleUniforms: {
+          uCellSize: { value: cellSize, type: "f32" },
           uCenter: { value: [0, 0], type: "vec2<f32>" },
           uRadius: { value: 0, type: "f32" },
-          uRingColor: {
-            value: new Color(STEALTH_DARK).toArray(),
-            type: "vec4<f32>",
-          },
-          uWarningColor: {
-            value: new Color(VISION_LIGHT).toArray(),
-            type: "vec4<f32>",
-          },
-          uWarningAngleRanges: {
-            value: new Float32Array(64),
-            type: "vec2<f32>",
-            size: 32,
-          },
-          uWarningAngleRangeCount: { value: 0, type: "i32" },
           uEnemyPositions: {
             value: new Float32Array(64),
             type: "vec2<f32>",
@@ -431,21 +455,12 @@ class DetectionCircleFilter extends Filter {
   setDetectionCircle(
     center: { x: number; y: number },
     radius: number,
-    warningAngleRanges: { start: number; end: number }[],
     enemyPositions: { x: number; y: number }[],
     enemyRadius: number,
   ) {
     const { uniforms } = this.resources.detectionCircleUniforms;
     uniforms.uCenter = [center.x, center.y];
     uniforms.uRadius = radius;
-
-    const shownWarningAngleRanges = warningAngleRanges.slice(0, 32);
-    const warningAngleRangeValues = new Float32Array(64);
-    warningAngleRangeValues.set(
-      shownWarningAngleRanges.flatMap(({ start, end }) => [start, end]),
-    );
-    uniforms.uWarningAngleRanges = warningAngleRangeValues;
-    uniforms.uWarningAngleRangeCount = shownWarningAngleRanges.length;
 
     const shownEnemyPositions = enemyPositions.slice(0, 32);
     const enemyPositionValues = new Float32Array(64);

@@ -20,12 +20,7 @@ import {
   playSound,
   playSoundWithSweepFilter,
 } from "./sound";
-import {
-  deltaAngle,
-  Enemy,
-  forEachVisibleCellPos,
-  getCellPosAt,
-} from "./enemy";
+import { deltaAngle, Enemy, getCellPosAt, VIEW_TILE_RADIUS } from "./enemy";
 import { Dart } from "./dart";
 import { debugOverlay, isDebugMode } from "./debug";
 import guardSheetData from "../assets/generated/guard.json";
@@ -34,6 +29,7 @@ import iconsSheetData from "../assets/generated/icons.json";
 import iconsSheetUrl from "../assets/generated/icons.png?url";
 import type { Player } from "./player";
 import type { Room } from "./room";
+import { forEachVisibleCellPos } from "./vision";
 
 export const MIN_TARGET_P = 1e-4;
 const AIM_REACHABLE_TILE_RANGE = 3;
@@ -688,8 +684,12 @@ function getVisibleCellPositions(
   y: number,
 ): Set<string> {
   const cellPositions = new Set<string>();
-  forEachVisibleCellPos(room, x, y, (cellPos) =>
-    cellPositions.add(`${cellPos.x},${cellPos.y}`),
+  forEachVisibleCellPos(
+    room,
+    x,
+    y,
+    VIEW_TILE_RADIUS * room.tileSize,
+    (cellPos) => cellPositions.add(`${cellPos.x},${cellPos.y}`),
   );
   return cellPositions;
 }

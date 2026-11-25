@@ -1,7 +1,7 @@
-import { Mrpas } from "mrpas";
 import type { Sprite } from "pixi.js";
 import type { Player } from "./player";
 import type { Room } from "./room";
+import { forEachVisibleCellPos } from "./vision";
 import { Walker } from "./walker";
 
 export const VIEW_TILE_RADIUS = 30;
@@ -10,7 +10,7 @@ export const CIRCLE_TILE_RADIUS = 0.75;
 const NEAR_TILE_RADIUS = 6;
 const NEAR_EXPOSURE = 1.0;
 const FAR_EXPOSURE = 1e-9;
-const RECOGNIZE_TIME = 12;
+const RECOGNIZE_TIME = 24;
 
 export abstract class Enemy extends Walker {
   abstract readonly view: Sprite;
@@ -78,18 +78,25 @@ export abstract class Enemy extends Walker {
   private renderLineOfSights(room: Room) {
     const s = room.tileSize;
     this.los = [];
-    forEachVisibleCellPos(room, this.x, this.y, ({ x, y }) => {
-      const tileDx = (x - this.x) / s;
-      const tileDy = (y - this.y) / s;
-      const tileDist = Math.hypot(tileDx, tileDy);
-      this.los.push({
-        x,
-        y,
-        exposure: getExposure(tileDist),
-        fov:
-          tileDist <= CIRCLE_TILE_RADIUS || this.isInViewCone(tileDx, tileDy),
-      });
-    });
+    forEachVisibleCellPos(
+      room,
+      this.x,
+      this.y,
+      VIEW_TILE_RADIUS * s,
+      ({ x, y }) => {
+        const tileDx = (x - this.x) / s;
+        const tileDy = (y - this.y) / s;
+        const tileDist = Math.hypot(tileDx, tileDy);
+        this.los.push({
+          x,
+          y,
+          exposure: getExposure(tileDist),
+          fov:
+            tileDist <= CIRCLE_TILE_RADIUS ||
+            this.isInViewCone(tileDx, tileDy),
+        });
+      },
+    );
   }
 
   private isInViewCone(tileDx: number, tileDy: number): boolean {
@@ -120,31 +127,6 @@ export function getCellPosAt(room: Room, x: number, y: number) {
     x: (Math.floor(x / cellSize) + 0.5) * cellSize,
     y: (Math.floor(y / cellSize) + 0.5) * cellSize,
   };
-}
-
-export function forEachVisibleCellPos(
-  room: Room,
-  x: number,
-  y: number,
-  callback: (cellPos: { x: number; y: number }) => void,
-) {
-  const cellSize = room.field.cellSize;
-  const isTransparentCell = (cx: number, cy: number) =>
-    room.isTransparent((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
-  const mrpas = new Mrpas(
-    room.level.pxWid / cellSize,
-    room.level.pxHei / cellSize,
-    isTransparentCell,
-  );
-  mrpas.compute(
-    Math.floor(x / cellSize),
-    Math.floor(y / cellSize),
-    (VIEW_TILE_RADIUS * room.tileSize) / cellSize,
-    (cx, cy) => {
-      if (!isTransparentCell(cx, cy)) return;
-      callback({ x: (cx + 0.5) * cellSize, y: (cy + 0.5) * cellSize });
-    },
-  );
 }
 
 function getExposure(tileDist: number): number {

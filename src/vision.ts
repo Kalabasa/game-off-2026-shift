@@ -1,3 +1,4 @@
+import { Mrpas } from "mrpas";
 import { Color, Filter, GlProgram, Graphics, type Texture } from "pixi.js";
 import { VISION, FLOOR, VISION_LIGHT, WHITE } from "./colors";
 import { TileTagName } from "./constants";
@@ -82,6 +83,14 @@ export class Vision {
             };
             if (sign > 0 && (isOuterCorner || isInnerCorner))
               this.wallVertices.push(vertex);
+            if (normal.y > 0 && isOuterCorner) {
+              const spikeTip = {
+                x: vertex.x,
+                y: vertex.y + getWallDepth(normal) - getWallDepth(side),
+              };
+              this.wallEdges.push({ start: vertex, end: spikeTip });
+              this.wallVertices.push(spikeTip);
+            }
             return vertex;
           });
           this.wallEdges.push({ start, end });
@@ -141,53 +150,14 @@ export class Vision {
     return { center: this.detectionCenter, radius: this.detectionRadius! };
   }
 
-  findDetectionWarningAngleRanges(room: Room) {
-    const { detectionCenter, wallEdges, vertices } = this;
+  findDetectionCells(room: Room) {
+    const { detectionCenter } = this;
     const detectionRadius = Math.round(this.detectionRadius!);
-    const playerAngles: number[] = [];
-    for (let i = 0; i < 180; i++) playerAngles.push((i * Math.PI) / 90);
-    const playerPoints = getRayPolygon(
-      detectionCenter,
-      detectionRadius,
-      playerAngles,
-      vertices,
-      (angle) =>
-        castRay(room, detectionCenter, angle, detectionRadius, wallEdges),
-    );
-
     const smallerRadius = Math.max(0, detectionRadius - 1);
     const getPlayerAngle = (point: { x: number; y: number }) =>
       Math.atan2(point.y - detectionCenter.y, point.x - detectionCenter.x);
-    const unblockedAngleRanges: { start: number; size: number }[] = [];
-    let isPreviousPieceUnblocked = false;
-    for (let i = 0; i < playerPoints.length; i++) {
-      const piecePoints = [
-        playerPoints[i],
-        playerPoints[(i + 1) % playerPoints.length],
-      ];
-      const isPieceUnblocked = piecePoints.some(
-        (point) =>
-          Math.hypot(point.x - detectionCenter.x, point.y - detectionCenter.y) >
-          smallerRadius,
-      );
-      if (isPieceUnblocked) {
-        const pieceSize = wrapAngle(
-          getPlayerAngle(piecePoints[1]) - getPlayerAngle(piecePoints[0]),
-        );
-        if (isPreviousPieceUnblocked) {
-          unblockedAngleRanges[unblockedAngleRanges.length - 1].size +=
-            pieceSize;
-        } else {
-          unblockedAngleRanges.push({
-            start: getPlayerAngle(piecePoints[0]),
-            size: pieceSize,
-          });
-        }
-      }
-      isPreviousPieceUnblocked = isPieceUnblocked;
-    }
 
-    const warningAngleRanges: { start: number; end: number }[] = [];
+    const enemyAngleRanges: { start: number; size: number }[] = [];
     for (const enemy of room.enemies) {
       if (!enemy.isProvidingVision()) continue;
       const enemyPosition = { x: Math.round(enemy.x), y: Math.round(enemy.y) };
@@ -212,26 +182,32 @@ export class Vision {
           ),
         ),
       );
-      const enemyStart = getPlayerAngle(enemyPosition) - enemyHalfAngle;
-
-      for (const { start, size } of unblockedAngleRanges) {
-        const relativeStart = wrapAngle(start - enemyStart);
-        for (const enemyRelativeStart of [0, Math.PI * 2]) {
-          const warningStart = Math.max(relativeStart, enemyRelativeStart);
-          const warningEnd = Math.min(
-            relativeStart + size,
-            enemyRelativeStart + enemyHalfAngle * 2,
-          );
-          if (warningStart >= warningEnd) continue;
-
-          warningAngleRanges.push({
-            start: enemyStart + warningStart,
-            end: enemyStart + warningEnd,
-          });
-        }
-      }
+      enemyAngleRanges.push({
+        start: getPlayerAngle(enemyPosition) - enemyHalfAngle,
+        size: enemyHalfAngle * 2,
+      });
     }
-    return warningAngleRanges;
+
+    const detectionCells: {
+      cellPos: { x: number; y: number };
+      isWarning: boolean;
+    }[] = [];
+    forEachVisibleCellPos(
+      room,
+      room.player.x,
+      room.player.y,
+      detectionRadius,
+      (cellPos) => {
+        const angle = getPlayerAngle(cellPos);
+        detectionCells.push({
+          cellPos,
+          isWarning: enemyAngleRanges.some(
+            ({ start, size }) => wrapAngle(angle - start) <= size,
+          ),
+        });
+      },
+    );
+    return detectionCells;
   }
 
   isPlayerInVision(room: Room, enemy: Enemy) {
@@ -287,6 +263,32 @@ export class Vision {
       );
     });
   }
+}
+
+export function forEachVisibleCellPos(
+  room: Room,
+  x: number,
+  y: number,
+  radius: number,
+  callback: (cellPos: { x: number; y: number }) => void,
+) {
+  const cellSize = room.field.cellSize;
+  const isTransparentCell = (cx: number, cy: number) =>
+    room.isTransparent((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
+  const mrpas = new Mrpas(
+    room.level.pxWid / cellSize,
+    room.level.pxHei / cellSize,
+    isTransparentCell,
+  );
+  mrpas.compute(
+    Math.floor(x / cellSize),
+    Math.floor(y / cellSize),
+    Math.ceil(radius / cellSize),
+    (cx, cy) => {
+      if (!isTransparentCell(cx, cy)) return;
+      callback({ x: (cx + 0.5) * cellSize, y: (cy + 0.5) * cellSize });
+    },
+  );
 }
 
 class VisionFilter extends Filter {

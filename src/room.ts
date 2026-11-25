@@ -157,7 +157,7 @@ export class Room {
   private readonly floorMask: Container;
   private readonly wallView: Container;
   readonly vision: Vision;
-  private readonly detectionCircle = new DetectionCircle();
+  private readonly detectionCircle: DetectionCircle;
   private readonly eatableIndicator = new EatableIndicator();
   private readonly mimicIndicators = new MimicIndicators();
   private readonly spriteView = new Container({ sortableChildren: true });
@@ -257,6 +257,7 @@ export class Room {
       }
     }
     this.field = new PotentialField(this);
+    this.detectionCircle = new DetectionCircle(this);
     this.furnitureSprites = [...this.drawTiles(furniture).children];
     this.tripwires = new Tripwires(
       this.furnitureSprites.filter(

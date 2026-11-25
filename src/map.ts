@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
-import { FLOOR, HIGHLIGHT, PLAYER, PLAYER_DARK, ROOM } from "./colors";
+import { FLOOR, HIGHLIGHT, PLAYER, PLAYER_DARK, RED, ROOM } from "./colors";
 import { LayerName, LayoutValue, LevelFieldName, TileTagName } from "./constants";
 import { findLevelAt, project } from "./ldtk";
 import type { Level } from "./LdtkJson";
@@ -13,6 +13,14 @@ const left = Math.min(...levels.map((l) => l.worldX));
 const top = Math.min(...levels.map((l) => l.worldY));
 const right = Math.max(...levels.map((l) => l.worldX));
 const bottom = Math.max(...levels.map((l) => l.worldY));
+
+const exitLevels = new Set(
+  levels.filter(
+    (level) =>
+      level.fieldInstances.find((f) => f.__identifier === LevelFieldName.Exit)!
+        .__value as boolean,
+  ),
+);
 
 const connections: [Level, Level][] = [];
 const levelsWithDepthExit = new Set<Level>();
@@ -93,10 +101,13 @@ export class WorldMap {
   render() {
     const isPlayerDark = performance.now() % 1000 >= 500;
     this.playerSprite.tint = isPlayerDark ? PLAYER_DARK : PLAYER;
+    const mapLevel =
+      this.currentLevel &&
+      findLevelAt(this.currentLevel.worldX, this.currentLevel.worldY, 0);
     this.playerSprite.visible = !(
       isPlayerDark &&
-      this.currentLevel &&
-      levelsWithDepthExit.has(this.currentLevel)
+      mapLevel &&
+      (levelsWithDepthExit.has(mapLevel) || exitLevels.has(mapLevel))
     );
   }
 
@@ -149,6 +160,12 @@ export class WorldMap {
         .rect(center.x, center.y - 1, 1, 1)
         .rect(center.x - 1, center.y, 2, 1)
         .fill(FLOOR);
+    }
+
+    for (const level of exitLevels) {
+      if (this.isLevelHidden(level)) continue;
+      const center = getMapCenter(level);
+      this.graphics.rect(center.x - 1, center.y - 1, 2, 2).fill(RED);
     }
 
     if (!this.currentLevel) return;
