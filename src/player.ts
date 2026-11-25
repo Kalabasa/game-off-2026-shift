@@ -163,7 +163,7 @@ export class Player extends Walker {
       PLAYER_FOOTSTEP_SOUNDS,
     );
 
-    const tierDetectionTileRadius = [24, 5.25, 2.25, 0.75, 0][
+    const tierDetectionTileRadius = [24, 5.25, 2.25, 0.75, 0.125][
       this.mimicEvaluation?.tier ?? 0
     ];
     if (tierDetectionTileRadius < this.detectionTileRadius) {
