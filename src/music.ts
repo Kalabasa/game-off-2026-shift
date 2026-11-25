@@ -20,6 +20,9 @@ import laserGoUrl from "../assets/music/laser-go.wav?url";
 import percChase0Url from "../assets/music/perc-chase0.wav?url";
 import percChase1Url from "../assets/music/perc-chase1.wav?url";
 import percChase2Url from "../assets/music/perc-chase2.wav?url";
+import percChase0EndUrl from "../assets/music/perc-chase0end.wav?url";
+import percChase1EndUrl from "../assets/music/perc-chase1end.wav?url";
+import percChase2EndUrl from "../assets/music/perc-chase2end.wav?url";
 import bassSteady0Url from "../assets/music/bass-steady0.wav?url";
 import bassSteady1Url from "../assets/music/bass-steady1.wav?url";
 import bassSteady2Url from "../assets/music/bass-steady2.wav?url";
@@ -159,14 +162,33 @@ const TRACKS: Track[] = [
     },
   },
   {
-    urls: [percChase0Url, percChase1Url, percChase2Url],
-    evaluate: ({ time, context, urls, lastPlayed }) => {
-      if (!context.isChase) return null;
+    urls: [
+      percChase0Url,
+      percChase1Url,
+      percChase2Url,
+      percChase0EndUrl,
+      percChase1EndUrl,
+      percChase2EndUrl,
+    ],
+    evaluate: ({ time, context, lastPlayed }) => {
+      const percChaseEndUrls: Record<string, string> = {
+        [percChase0Url]: percChase0EndUrl,
+        [percChase1Url]: percChase1EndUrl,
+        [percChase2Url]: percChase2EndUrl,
+      };
+      if (!context.isChase) {
+        const endUrl = lastPlayed && percChaseEndUrls[lastPlayed.url];
+        if (!endUrl) return null;
+        return { play: endUrl };
+      }
+
       return {
         play:
-          lastPlayed && time - lastPlayed.time <= 30
+          lastPlayed &&
+          percChaseEndUrls[lastPlayed.url] &&
+          time - lastPlayed.time <= 10
             ? lastPlayed.url
-            : pickRandom(urls),
+            : pickRandom([percChase0Url, percChase1Url, percChase2Url]),
         playBeat: 0,
       };
     },
