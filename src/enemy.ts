@@ -10,7 +10,7 @@ export const CIRCLE_TILE_RADIUS = 0.75;
 const NEAR_TILE_RADIUS = 6;
 const NEAR_EXPOSURE = 1.0;
 const FAR_EXPOSURE = 1e-9;
-const RECOGNIZE_TIME = 24;
+const RECOGNIZE_TIME = 18;
 
 export abstract class Enemy extends Walker {
   abstract readonly view: Sprite;
@@ -92,8 +92,7 @@ export abstract class Enemy extends Walker {
           y,
           exposure: getExposure(tileDist),
           fov:
-            tileDist <= CIRCLE_TILE_RADIUS ||
-            this.isInViewCone(tileDx, tileDy),
+            tileDist <= CIRCLE_TILE_RADIUS || this.isInViewCone(tileDx, tileDy),
         });
       },
     );

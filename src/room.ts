@@ -607,6 +607,10 @@ export class Room {
     return this.hasTag(x, y, TileTagName.MimicTarget);
   }
 
+  isEatable(x: number, y: number): boolean {
+    return this.isMimicTarget(x, y) || this.hasTag(x, y, TileTagName.EggMap);
+  }
+
   getRegionNameAt(x: number, y: number): string | null {
     const region = this.regions.find(
       (r) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height,

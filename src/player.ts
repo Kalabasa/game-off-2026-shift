@@ -451,14 +451,14 @@ export class Player extends Walker {
 
   private findEatableTilePos(room: Room) {
     let tilePos = room.getTilePos(this.x, this.y);
-    if (!room.isMimicTarget(tilePos.x, tilePos.y)) {
+    if (!room.isEatable(tilePos.x, tilePos.y)) {
       tilePos = room.getTilePosInFront(
         this.x,
         this.y,
         getNearestFacing(this.faceAngle),
       );
     }
-    if (!room.isMimicTarget(tilePos.x, tilePos.y)) return;
+    if (!room.isEatable(tilePos.x, tilePos.y)) return;
     return tilePos;
   }
 
@@ -470,6 +470,12 @@ export class Player extends Walker {
 
     if (progress < 1) return;
     this.eating = undefined;
+    if (room.hasTag(tilePos.x, tilePos.y, TileTagName.EggMap)) {
+      this.hasMap = true;
+      room.removeTile(tilePos.x, tilePos.y);
+      playSound(SWALLOW_SOUND);
+      return;
+    }
     this.eatMimicTarget(room, tilePos);
   }
 
