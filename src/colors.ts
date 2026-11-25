@@ -1,6 +1,8 @@
 export const WHITE = "#FFFFFF";
 export const BLACK = "#000000";
 export const FLOOR = "#0E1029";
+export const ROOM = "#4D4D89";
+export const HIGHLIGHT = "#F8D5FF";
 export const PLAYER_DARK = "#007380";
 export const PLAYER = "#00F9A3";
 export const RED = "#FF008B";

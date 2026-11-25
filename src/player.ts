@@ -342,9 +342,13 @@ export class Player extends Walker {
   shouldShowEatPrompt(room: Room) {
     if (!this.eatableTile) return false;
     const memory = this.mimicMemory.filter((t) => t != null).length;
-    if (this.eatableTile.frames < FPS * (memory - 1)) return false;
-    const { tilePos } = this.eatableTile;
-    return !this.isInMemory(room.getTileIdAt(tilePos.x, tilePos.y));
+    const isInMemory = !this.isInMemory(
+      room.getTileIdAt(this.eatableTile.tilePos.x, this.eatableTile.tilePos.y),
+    );
+    return (
+      this.eatableTile.frames >=
+      FPS * (0.5 * (memory - 1) + (isInMemory ? 1 : 0))
+    );
   }
 
   getMimicMemoryAddCount() {

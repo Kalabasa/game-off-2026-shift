@@ -80,4 +80,5 @@ export enum PlayerFieldName {
 export enum LevelFieldName {
   Name = "name",
   MusicSilent = "music_silent",
+  HideFromMap = "hide_from_map",
 }

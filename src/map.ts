@@ -1,12 +1,12 @@
-import { Graphics } from "pixi.js";
-import { BLACK, DARK_RED, FLOOR, PLAYER, PLAYER_DARK, RED, VISION_LIGHT } from "./colors";
-import { LayerName, LayoutValue, TileTagName } from "./constants";
+import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import { FLOOR, HIGHLIGHT, PLAYER, PLAYER_DARK, ROOM } from "./colors";
+import { LayerName, LayoutValue, LevelFieldName, TileTagName } from "./constants";
 import { findLevelAt, project } from "./ldtk";
 import type { Level } from "./LdtkJson";
 import { hasTileTag } from "./room";
 
-const MAP_SCALE_X = 6 / 320;
-const MAP_SCALE_Y = 4 / 192;
+const MAP_SCALE_X = 7 / 320;
+const MAP_SCALE_Y = 5 / 192;
 
 const levels = project.levels.filter((l) => l.worldDepth === 0);
 const left = Math.min(...levels.map((l) => l.worldX));
@@ -64,11 +64,21 @@ for (const level of levels) {
 }
 
 export class WorldMap {
-  readonly view = new Graphics();
+  readonly view = new Container();
+  private readonly graphics = new Graphics();
+  private readonly playerSprite = new Sprite({
+    texture: Texture.WHITE,
+    width: 2,
+    height: 2,
+  });
   readonly width = (right - left) * MAP_SCALE_X + 6;
   readonly height = (bottom - top) * MAP_SCALE_Y + 4;
   private readonly exploredLevelUids = new Set<number>();
   private currentLevel: Level | undefined;
+
+  constructor() {
+    this.view.addChild(this.graphics, this.playerSprite);
+  }
 
   addExploredLevel(level: Level) {
     this.exploredLevelUids.add(level.uid);
@@ -80,40 +90,77 @@ export class WorldMap {
     this.draw();
   }
 
+  render() {
+    const isPlayerDark = performance.now() % 1000 >= 500;
+    this.playerSprite.tint = isPlayerDark ? PLAYER_DARK : PLAYER;
+    this.playerSprite.visible = !(
+      isPlayerDark &&
+      this.currentLevel &&
+      levelsWithDepthExit.has(this.currentLevel)
+    );
+  }
+
   private draw() {
-    this.view.clear();
+    this.graphics.clear();
 
     for (const level of levels) {
-      this.view
+      if (this.isLevelHidden(level)) continue;
+      this.graphics
         .rect(
           (level.worldX - left) * MAP_SCALE_X,
           (level.worldY - top) * MAP_SCALE_Y,
           6,
           4,
         )
-        .fill(this.exploredLevelUids.has(level.uid) ? PLAYER_DARK : FLOOR)
-        .stroke({ color: BLACK, width: 1, alignment: 1 });
+        .fill(this.exploredLevelUids.has(level.uid) ? HIGHLIGHT : ROOM);
     }
 
     for (const [level, next] of connections) {
+      if (this.isLevelHidden(level) && this.isLevelHidden(next)) continue;
       const levelCenter = getMapCenter(level);
       const nextCenter = getMapCenter(next);
-      this.view
-        .moveTo(levelCenter.x, levelCenter.y)
-        .lineTo(nextCenter.x, nextCenter.y)
-        .stroke({ color: PLAYER, width: 1 });
+      if (levelCenter.y === nextCenter.y) {
+        this.graphics.rect(
+          Math.min(levelCenter.x, nextCenter.x) + 3,
+          levelCenter.y - 1,
+          Math.abs(nextCenter.x - levelCenter.x) - 6,
+          2,
+        );
+      } else {
+        this.graphics.rect(
+          levelCenter.x - 1,
+          Math.min(levelCenter.y, nextCenter.y) + 2,
+          2,
+          Math.abs(nextCenter.y - levelCenter.y) - 4,
+        );
+      }
+      this.graphics.fill(
+        this.exploredLevelUids.has(level.uid) ||
+          this.exploredLevelUids.has(next.uid)
+          ? HIGHLIGHT
+          : ROOM,
+      );
     }
 
     for (const level of levelsWithDepthExit) {
+      if (this.isLevelHidden(level)) continue;
       const center = getMapCenter(level);
-      this.view.rect(center.x - 1.5, center.y - 1.5, 3, 3).fill(VISION_LIGHT);
+      this.graphics
+        .rect(center.x, center.y - 1, 1, 1)
+        .rect(center.x - 1, center.y, 2, 1)
+        .fill(FLOOR);
     }
 
     if (!this.currentLevel) return;
     const center = getMapCenter(this.currentLevel);
-    this.view
-      .rect(center.x - 1.5, center.y - 1.5, 3, 3)
-      .fill(this.currentLevel.worldDepth === 0 ? RED : DARK_RED);
+    this.playerSprite.position.set(center.x - 1, center.y - 1);
+  }
+
+  private isLevelHidden(level: Level) {
+    const isHiddenFromMap = level.fieldInstances.find(
+      (f) => f.__identifier === LevelFieldName.HideFromMap,
+    )!.__value as boolean;
+    return isHiddenFromMap && !this.exploredLevelUids.has(level.uid);
   }
 }
 
