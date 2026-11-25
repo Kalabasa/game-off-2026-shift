@@ -221,7 +221,9 @@ export class Player extends Walker {
         if (selectedSlot != null && !this.isMimicHoldAfterStopMimic) {
           this.startMimic(selectedSlot);
         }
-      } else if (++this.mimicHoldFrames >= 10) {
+      } else if (
+        ++this.mimicHoldFrames >= (this.isMimicHoldAfterStopMimic ? 22 : 10)
+      ) {
         this.mimicHoldFrames = undefined;
         this.mimicMenu.openTransformMenu(
           this.body,
