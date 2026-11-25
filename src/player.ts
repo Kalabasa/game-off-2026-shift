@@ -108,6 +108,7 @@ export class Player extends Walker {
   private eatableTile:
     { tilePos: { x: number; y: number }; frames: number } | undefined;
   private readonly eatenMimicTargets = new Set<number>();
+  private mimicMemoryAddCount = 0;
   private isMemoryFullDialogShown = false;
 
   update(room: Room) {
@@ -346,6 +347,10 @@ export class Player extends Walker {
     return !this.isInMemory(room.getTileIdAt(tilePos.x, tilePos.y));
   }
 
+  getMimicMemoryAddCount() {
+    return this.mimicMemoryAddCount;
+  }
+
   getEatenMimicTargets(): ReadonlySet<number> {
     return this.eatenMimicTargets;
   }
@@ -490,6 +495,7 @@ export class Player extends Walker {
           this.mimicMemory,
           (slot) => {
             this.mimicMemory[slot] = mimicTarget;
+            this.mimicMemoryAddCount++;
             playSound(GET_SOUND);
           },
         );
@@ -507,6 +513,7 @@ export class Player extends Walker {
       return;
     }
     this.mimicMemory[emptySlot] = mimicTarget;
+    this.mimicMemoryAddCount++;
     playSound(GET_SOUND);
   }
 

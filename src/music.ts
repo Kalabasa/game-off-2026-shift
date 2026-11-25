@@ -26,6 +26,11 @@ import percChase2EndUrl from "../assets/music/perc-chase2end.wav?url";
 import brassChase0Url from "../assets/music/brass-chase0.wav?url";
 import brassChase1Url from "../assets/music/brass-chase1.wav?url";
 import stingPrechaseUrl from "../assets/music/sting-prechase.wav?url";
+import guitarChaseUrl from "../assets/music/guitar-chase.wav?url";
+import guitarRiff0Url from "../assets/music/guitar-riff0.wav?url";
+import guitarRiff1Url from "../assets/music/guitar-riff1.wav?url";
+import guitarRiff2Url from "../assets/music/guitar-riff2.wav?url";
+import guitarRiff3Url from "../assets/music/guitar-riff3.wav?url";
 import bassSteady0Url from "../assets/music/bass-steady0.wav?url";
 import bassSteady1Url from "../assets/music/bass-steady1.wav?url";
 import bassSteady2Url from "../assets/music/bass-steady2.wav?url";
@@ -50,6 +55,7 @@ type MusicContext = {
   isTension: boolean;
   hasTensionChanged: boolean;
   hasRoomChanged: boolean;
+  isPlayerInVision: boolean;
   playerLastInVisionTime: number;
   hasPlayerEnteredVision: boolean;
   enemyCount: number;
@@ -62,11 +68,18 @@ type MusicContext = {
   hasTripwire: boolean;
   isTripwireActive: boolean;
   tripwireLastTriggerTime: number;
+  hasEnemyLos: boolean;
+  nearestEnemyDistance: number;
+  playerIndicator: number;
+  playerIndicatorLastUpgradeTime: number;
+  mimicMemoryLastAddTime: number;
+  isPlayerMoving: boolean;
 };
 
 type Track = {
   urls: string[];
   hasSweepFilter?: boolean;
+  allowsOverlap?: boolean;
   evaluate: (params: {
     time: number;
     beatDuration: number;
@@ -211,6 +224,45 @@ const TRACKS: Track[] = [
   },
   {
     urls: [
+      guitarChaseUrl,
+      guitarRiff0Url,
+      guitarRiff1Url,
+      guitarRiff2Url,
+      guitarRiff3Url,
+    ],
+    allowsOverlap: true,
+    evaluate: ({ time, beat, context }) => {
+      if (context.enemyCount === 0) return null;
+      if (context.isChase) {
+        if (beat % 2 !== 0) return null;
+        return { play: guitarChaseUrl };
+      }
+
+      let p = 0;
+      if (context.playerIndicator > 0 && context.isPlayerMoving) p += 0.002;
+      if (context.playerIndicator > 1) p += 0.002;
+      if (context.hasEnemyLos && !context.isPlayerInVision) p += 0.003;
+      if (
+        context.nearestEnemyDistance <= context.room!.tileSize &&
+        !context.isPlayerInVision
+      ) {
+        p += 0.1;
+      }
+      if (time - context.mimicMemoryLastAddTime < 5) p += 0.005;
+      if (time - context.playerIndicatorLastUpgradeTime < 5) p += 0.005;
+      if (Math.random() > p) return null;
+      return {
+        play: pickRandom([
+          guitarRiff0Url,
+          guitarRiff1Url,
+          guitarRiff2Url,
+          guitarRiff3Url,
+        ]),
+      };
+    },
+  },
+  {
+    urls: [
       bassSteady0Url,
       bassSteady1Url,
       bassSteady2Url,
@@ -277,6 +329,7 @@ let lastContext: MusicContext = {
   isTension: false,
   hasTensionChanged: false,
   hasRoomChanged: false,
+  isPlayerInVision: false,
   playerLastInVisionTime: -Infinity,
   hasPlayerEnteredVision: false,
   enemyCount: 0,
@@ -289,9 +342,17 @@ let lastContext: MusicContext = {
   hasTripwire: false,
   isTripwireActive: false,
   tripwireLastTriggerTime: -Infinity,
+  hasEnemyLos: false,
+  nearestEnemyDistance: Infinity,
+  playerIndicator: 0,
+  playerIndicatorLastUpgradeTime: -Infinity,
+  mimicMemoryLastAddTime: -Infinity,
+  isPlayerMoving: false,
 };
 let guardLastAimTime = -Infinity;
 let tripwireLastTriggerTime = -Infinity;
+let mimicMemoryLastAddTime = -Infinity;
+let lastMimicMemoryAddCount = 0;
 let musicGain: GainNode | undefined;
 const trackPlays = new Map<
   Track,
@@ -330,6 +391,10 @@ export function updateMusic(room: Room) {
   if (room.isTripwireActive() && !lastContext.isTripwireActive) {
     tripwireLastTriggerTime = audioContext.currentTime;
   }
+  if (room.player.getMimicMemoryAddCount() > lastMimicMemoryAddCount) {
+    mimicMemoryLastAddTime = audioContext.currentTime;
+  }
+  lastMimicMemoryAddCount = room.player.getMimicMemoryAddCount();
 
   const context = calculateContext(
     room,
@@ -337,6 +402,7 @@ export function updateMusic(room: Room) {
     nextBeat.time,
     guardLastAimTime,
     tripwireLastTriggerTime,
+    mimicMemoryLastAddTime,
   );
   if (
     (context.isTension || context.hasRoomChanged) &&
@@ -389,7 +455,7 @@ export function updateMusic(room: Room) {
       destination = sweepFilter;
     }
 
-    trackPlays.get(track)?.source.stop(startTime);
+    if (!track.allowsOverlap) trackPlays.get(track)?.source.stop(startTime);
     trackPlays.set(track, {
       source: startSource(sound, destination, startTime, offset),
       url: result.play,
@@ -431,6 +497,7 @@ function calculateContext(
   time: number,
   guardLastAimTime: number,
   tripwireLastTriggerTime: number,
+  mimicMemoryLastAddTime: number,
 ): MusicContext {
   const maxAlertState = Math.max(
     AlertState.Idle,
@@ -462,12 +529,16 @@ function calculateContext(
   if (isChaseCondition) chaseConditionLastTime = time;
   const isChase = time - chaseConditionLastTime < 4;
 
+  const { player } = room;
+  const playerIndicator = player.mimicEvaluation?.playerIndicator ?? 0;
+
   return {
     room,
     maxAlertState,
     isTension,
     hasTensionChanged: isTension !== lastContext.isTension,
     hasRoomChanged,
+    isPlayerInVision,
     playerLastInVisionTime: isPlayerInVision
       ? time
       : lastContext.playerLastInVisionTime,
@@ -483,6 +554,21 @@ function calculateContext(
     hasTripwire: room.hasTripwire(),
     isTripwireActive: room.isTripwireActive(),
     tripwireLastTriggerTime,
+    hasEnemyLos: room.enemies.some((enemy) =>
+      enemy.isInLos(room, player.x, player.y),
+    ),
+    nearestEnemyDistance: Math.min(
+      ...room.enemies.map((enemy) =>
+        Math.hypot(enemy.x - player.x, enemy.y - player.y),
+      ),
+    ),
+    playerIndicator,
+    playerIndicatorLastUpgradeTime:
+      playerIndicator > lastContext.playerIndicator
+        ? time
+        : lastContext.playerIndicatorLastUpgradeTime,
+    mimicMemoryLastAddTime,
+    isPlayerMoving: player.isMoving(),
   };
 }
 

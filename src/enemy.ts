@@ -55,6 +55,11 @@ export abstract class Enemy extends Walker {
     }
   }
 
+  isInLos(room: Room, x: number, y: number): boolean {
+    const cellPos = getCellPosAt(room, x, y);
+    return this.los.some((c) => c.x === cellPos.x && c.y === cellPos.y);
+  }
+
   isInFov(room: Room, x: number, y: number): boolean {
     const cellPos = getCellPosAt(room, x, y);
     return this.getFov().some((c) => c.x === cellPos.x && c.y === cellPos.y);
