@@ -158,13 +158,11 @@ export class Guard extends Enemy {
     this.updateVision(room);
     this.updateAlertState(room);
     if (
+      creature &&
       this.alertState === AlertState.Alert &&
       this.creatureDetectedTime === 1
     ) {
-      const creatureProb = room.field.getProbabilityAt(
-        creature!.x,
-        creature!.y,
-      );
+      const creatureProb = room.field.getProbabilityAt(creature.x, creature.y);
       if (
         creatureProb > 0 &&
         creatureProb < room.field.getMaxProbability() * 1e-9

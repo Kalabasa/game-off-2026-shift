@@ -1,14 +1,22 @@
-import { Graphics } from "pixi.js";
-import { PLAYER } from "./colors";
+import { Assets, Sprite, type Texture } from "pixi.js";
+import decoyUrl from "../assets/decoy.png?url";
 import { Creature } from "./creature";
 import type { Room } from "./room";
+
+const DECOY_TEXTURE = await Assets.load<Texture>({
+  src: decoyUrl,
+  data: { scaleMode: "nearest" },
+});
 
 export class Decoy extends Creature {
   protected readonly dampenFactor = 0.4;
   protected readonly moveFactor = 0.7;
   protected readonly mass = 1;
   readonly radius = 6;
-  readonly view = new Graphics().rect(-8, -8, 16, 16).fill(PLAYER);
+  readonly view = new Sprite({
+    texture: DECOY_TEXTURE,
+    anchor: { x: 0.5, y: 0.67 },
+  });
 
   override update(room: Room) {
     super.update(room);
