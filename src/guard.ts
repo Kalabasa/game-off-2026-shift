@@ -1,9 +1,5 @@
 import { Graphics, Sprite, Texture } from "pixi.js";
-import {
-  getDirection,
-  isAngleWestward,
-  loadSpritesheet,
-} from "./animation";
+import { getDirection, isAngleWestward, loadSpritesheet } from "./animation";
 import { RED } from "./colors";
 import { FPS } from "./constants";
 import type { Sound } from "@pixi/sound";
@@ -110,7 +106,7 @@ const ALERT_BEHAVIORS: Record<
 export class Guard extends Enemy {
   protected readonly dampenFactor = 0.8;
   protected readonly moveFactor = 0.1;
-  protected readonly mass = 2;
+  protected readonly mass = 2 + Math.random();
   readonly radius = 4;
   readonly view = new Sprite({
     texture: GUARD_SHEET.textures["idle-south-0"],

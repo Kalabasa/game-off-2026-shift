@@ -224,6 +224,7 @@ function checkExit() {
   player.y += worldY - next.worldY;
   player.view.removeFromParent();
   room.view.destroy({ children: true });
+  player.unlockPendingEggs();
   room = new Room(next, player);
   map.addExploredLevel(room.level);
   map.setCurrentLevel(room.level);
@@ -319,7 +320,7 @@ app.ticker.add((t) => {
   vignette.render();
   postprocessFilter.enabled = settingsMenu.isVisualFxOn();
   hudStrip.render(room);
-  map.view.visible = player.hasMap;
+  map.view.visible = player.getEggs().has(TileTagName.EggMap);
   map.render();
 
   renderTransitionSurface();

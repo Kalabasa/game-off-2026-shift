@@ -44,6 +44,11 @@ export const PLAYER_SPEED = 1.0;
 const EAT_DURATION = 60;
 const LAUNCHER_COOLDOWN = 60;
 
+export enum EggState {
+  Pending,
+  Got,
+}
+
 const PLAYER_SHEET = await loadSpritesheet(playerSheetUrl, playerSheetData);
 const DIE_FRAMES = getTagFrames(PLAYER_SHEET, "die");
 const TRANSFORM_FRAMES = getTagFrames(PLAYER_SHEET, "transform");
@@ -61,7 +66,6 @@ export class Player extends Walker {
   readonly mimicGraphics: MimicGraphics;
   alive = true;
   won = false;
-  hasMap = false;
   private deadFrames = 0;
 
   constructor(
@@ -110,6 +114,7 @@ export class Player extends Walker {
   private interactableTile:
     { tilePos: { x: number; y: number }; frames: number } | undefined;
   private readonly eatenMimicTargets = new Set<number>();
+  private readonly eggs = new Map<TileTagName, EggState>();
   private mimicMemoryAddCount = 0;
   private isMemoryFullDialogShown = false;
 
@@ -173,6 +178,9 @@ export class Player extends Walker {
       this.eating = undefined;
       this.interactableTile = undefined;
       this.stopMimic();
+      for (const [tag, state] of this.eggs) {
+        if (state === EggState.Pending) this.eggs.delete(tag);
+      }
       return;
     }
     this.deadFrames = 0;
@@ -376,6 +384,16 @@ export class Player extends Walker {
     return this.eatenMimicTargets;
   }
 
+  getEggs(): ReadonlyMap<TileTagName, EggState> {
+    return this.eggs;
+  }
+
+  unlockPendingEggs() {
+    for (const [tag, state] of this.eggs) {
+      if (state === EggState.Pending) this.eggs.set(tag, EggState.Got);
+    }
+  }
+
   getMimicTarget() {
     return this.mimicTarget;
   }
@@ -469,7 +487,7 @@ export class Player extends Walker {
     if (progress < 1) return;
     this.eating = undefined;
     if (room.hasTag(tilePos.x, tilePos.y, TileTagName.EggMap)) {
-      this.hasMap = true;
+      this.eggs.set(TileTagName.EggMap, EggState.Pending);
       room.removeTile(tilePos.x, tilePos.y);
       playSound(SWALLOW_SOUND);
       return;

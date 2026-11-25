@@ -23,7 +23,7 @@ import { Guard } from "./guard";
 import { getTilesetTexture, project } from "./ldtk";
 import { Pathfinder } from "./path";
 import type { LayerInstance, Level, TilesetDefinition } from "./LdtkJson";
-import type { Player } from "./player";
+import { EggState, type Player } from "./player";
 import { PotentialField } from "./potential";
 import { Launchers, type Projectile } from "./launcher";
 import type { Dart } from "./dart";
@@ -302,6 +302,12 @@ export class Room {
       lowerHalfSprite.scale.copyFrom(sprite.scale);
       this.tunnelLowerHalfSprites.push(lowerHalfSprite);
       sprite.texture = upperHalfTexturesByTileId.get(tileId)!;
+    }
+
+    for (const [tag, state] of player.getEggs()) {
+      if (state !== EggState.Got) continue;
+      const eggSprites = this.furnitureSprites.filter((sprite) => this.hasTag(sprite.x, sprite.y, tag));
+      for (const sprite of eggSprites) this.removeTile(sprite.x, sprite.y);
     }
 
     this.spriteView.addChild(
