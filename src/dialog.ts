@@ -5,6 +5,7 @@ import {
   Rectangle,
   Texture,
 } from "pixi.js";
+import { Preconditions } from "./preconditions";
 import { DIALOG_OPEN_SOUND, MENU_CONFIRM_SOUND, playSound } from "./sound";
 import dialogSheetData from "../assets/generated/dialog.json";
 import dialogSheetUrl from "../assets/generated/dialog.png?url";
@@ -16,9 +17,9 @@ const DIALOG_SHEET_TEXTURE = await Assets.load<Texture>({
   src: dialogSheetUrl,
   data: { scaleMode: "nearest" },
 });
-const PANEL_SLICE = dialogSheetData.meta.slices.find(
-  (slice) => slice.name === "panel",
-)!.keys[0];
+const PANEL_SLICE = Preconditions.require(
+  dialogSheetData.meta.slices.find((slice) => slice.name === "panel"),
+).keys[0];
 
 export class Dialog {
   readonly view = new Container();

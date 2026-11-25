@@ -3,6 +3,7 @@ import { getDirection, isAngleWestward, loadSpritesheet } from "./animation";
 import { RED } from "./colors";
 import { FPS } from "./constants";
 import type { Sound } from "@pixi/sound";
+import { Preconditions } from "./preconditions";
 import {
   ALERT_SOUND,
   BEEP_SOUND,
@@ -233,14 +234,15 @@ export class Guard extends Enemy {
     // player was lost, missed shot
     if (
       this.aimTime > 0 &&
-      this.aimTime >= this.calcAimDuration(this.aimedCreature!, room) * 0.5
+      this.aimedCreature &&
+      this.aimTime >= this.calcAimDuration(this.aimedCreature, room) * 0.5
     ) {
-      const lastDetected = this.lastDetectedCreaturePositions.get(
-        this.aimedCreature!,
-      )!;
+      const lastDetected = Preconditions.require(
+        this.lastDetectedCreaturePositions.get(this.aimedCreature),
+      );
       // point slightly away from player
-      let awayDirX = lastDetected.x - this.aimedCreature!.x;
-      let awayDirY = lastDetected.y - this.aimedCreature!.y;
+      let awayDirX = lastDetected.x - this.aimedCreature.x;
+      let awayDirY = lastDetected.y - this.aimedCreature.y;
       if (awayDirX === 0 && awayDirY === 0) {
         awayDirX = lastDetected.x - this.x;
         awayDirY = lastDetected.y - this.y;
@@ -328,8 +330,8 @@ export class Guard extends Enemy {
     this.alertIcon.render(this.x, this.y - 16);
 
     this.aimLineView.clear();
-    if (this.isAiming) {
-      const creature = this.aimedCreature!;
+    if (this.isAiming && this.aimedCreature) {
+      const creature = this.aimedCreature;
       const dx = creature.x - this.x;
       const dy = creature.y - this.y;
       const pixelCount = Math.round(Math.max(Math.abs(dx), Math.abs(dy)));
@@ -387,7 +389,8 @@ export class Guard extends Enemy {
     if (maxProb < MIN_TARGET_P * 0.9) return AlertState.Idle;
     if (
       (this.alertState === AlertState.Alert && maxProb >= 0.03) ||
-      this.isCreatureRecognized(room, this.nearestDetectedCreature!)
+      (this.nearestDetectedCreature &&
+        this.isCreatureRecognized(room, this.nearestDetectedCreature))
     ) {
       return AlertState.Alert;
     } else {
@@ -555,8 +558,10 @@ export class Guard extends Enemy {
       this.target = null;
       this.path = null;
       if (this.alertState === AlertState.Idle) {
-        this.patrol.push(this.patrol.shift()!);
-        if (this.facing.length) this.facing.push(this.facing.shift()!);
+        this.patrol.push(Preconditions.require(this.patrol.shift()));
+        if (this.facing.length) {
+          this.facing.push(Preconditions.require(this.facing.shift()));
+        }
       }
       this.startPause("stopPause");
       return;

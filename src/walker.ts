@@ -70,7 +70,7 @@ export abstract class Walker {
   }
 
   protected canWalk(room: Room, x: number, y: number): boolean {
-    return room.isWalkable(x, y);
+    return room.getTileIndex(x, y) != null && room.isWalkable(x, y);
   }
 
   private resolveWalkerCollisions(room: Room) {

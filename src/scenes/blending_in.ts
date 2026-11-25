@@ -7,6 +7,7 @@ import type { Room } from "../room";
 import { getMimicProperties } from "../mimic";
 import { FPS, TileTagName } from "../constants";
 import { getTagFrames } from "../animation";
+import { Preconditions } from "../preconditions";
 
 let playedRoom: Room | null = null;
 
@@ -68,7 +69,7 @@ export const blendingInScene: Scene = {
         ICONS_SHEET,
         `t${playerIndicators[i]}`,
       );
-      playerIndicatorFrames.at(-1)!.time = 500;
+      Preconditions.require(playerIndicatorFrames.at(-1)).time = 500;
       const playerIndicator = new AnimatedSprite({
         textures: playerIndicatorFrames,
         anchor: 0.5,

@@ -44,6 +44,7 @@ import bassTensionUrl from "../assets/music/bass-tension.wav?url";
 import stringAmbienceUrl from "../assets/music/string-ambience.wav?url";
 import { LevelFieldName, TileTagName } from "./constants";
 import { AlertState } from "./guard";
+import { Preconditions } from "./preconditions";
 import { createSweepFilter } from "./sound";
 import type { Room } from "./room";
 
@@ -123,7 +124,8 @@ const TRACKS: Track[] = [
       if (
         context.playerIndicator >= 2 &&
         (context.hasEnemyLos ||
-          context.nearestEnemyDistance <= 1.5 * context.room!.tileSize)
+          context.nearestEnemyDistance <=
+            1.5 * Preconditions.require(context.room).tileSize)
       ) {
         return section === 0 ? { play: beatCoolUrl } : null;
       }
@@ -267,7 +269,10 @@ const TRACKS: Track[] = [
       if (time - context.mimicMemoryLastAddTime < 5) p += 0.006;
       if (time - context.playerIndicatorLastUpgradeTime < 5) p += 0.004;
       if (context.hasEnemyLos) p += 0.01;
-      if (context.nearestEnemyDistance <= 1.5 * context.room!.tileSize) {
+      if (
+        context.nearestEnemyDistance <=
+        1.5 * Preconditions.require(context.room).tileSize
+      ) {
         p += 0.1;
       }
       if (Math.random() > p) return null;
@@ -450,9 +455,11 @@ export function updateMusic(room: Room) {
   }
   lastContext = context;
 
-  const isMusicSilent = room.level.fieldInstances.find(
-    (f) => f.__identifier === LevelFieldName.MusicSilent,
-  )!.__value as boolean;
+  const isMusicSilent = Preconditions.require(
+    room.level.fieldInstances.find(
+      (f) => f.__identifier === LevelFieldName.MusicSilent,
+    ),
+  ).__value as boolean;
   for (const track of TRACKS) {
     if (providedTracks.has(track)) continue;
     if (isMusicSilent && !track.playsInSilentRoom) continue;

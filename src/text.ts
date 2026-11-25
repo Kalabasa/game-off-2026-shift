@@ -6,6 +6,7 @@ import {
 } from "pixi.js";
 import { Facing } from "./constants";
 import { getMimicProperties } from "./mimic";
+import { Preconditions } from "./preconditions";
 import { findTileIdWithFacing, getTileTexture } from "./room";
 
 export function createBitmapText(text: string) {
@@ -30,7 +31,7 @@ export function createTextWithMimicName(
     textBefore.style,
     false,
   );
-  const lastLine = textBeforeLayout.lines.at(-2)!;
+  const lastLine = Preconditions.require(textBeforeLayout.lines.at(-2));
   const lineHeight = textBefore.height / (textBeforeLayout.lines.length - 1);
   const lastLineY = textBefore.height - lineHeight;
   tile.position.set(

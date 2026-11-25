@@ -4,6 +4,7 @@ import type { Creature } from "./creature";
 import { TileTagName } from "./constants";
 import { debugOverlay, isDebugMode } from "./debug";
 import { PLAYER_SPEED, type Player } from "./player";
+import { Preconditions } from "./preconditions";
 import type { Room } from "./room";
 
 const FIELD_SCALE = 2;
@@ -121,7 +122,7 @@ export class PotentialField {
   }
 
   add(x: number, y: number, value: number) {
-    const cell = this.getCellAt(x, y)!;
+    const cell = Preconditions.require(this.getCellAt(x, y));
     cell.value += value;
     cell.error = 0;
   }
@@ -130,7 +131,7 @@ export class PotentialField {
     this.forEachCell((cell) => (cell.exposure = 0));
     for (const enemy of enemies) {
       for (const { x, y, exposure } of enemy.getFov()) {
-        const cell = this.getCellAt(x, y)!;
+        const cell = Preconditions.require(this.getCellAt(x, y));
         cell.exposure = Math.min(cell.exposure + exposure, 1);
       }
     }

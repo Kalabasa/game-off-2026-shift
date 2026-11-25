@@ -8,18 +8,24 @@ import {
   loadSpritesheet,
 } from "./animation";
 import { FPS, TileTagName } from "./constants";
+import { Preconditions } from "./preconditions";
 import type { Room } from "./room";
 
 const DOOR_SHEET = await loadSpritesheet(doorSheetUrl, doorSheetData);
-const doorTags = DOOR_SHEET.data.meta.frameTags!;
-const doorOpenTag = doorTags.find((tag) => tag.name === "open")!;
-const doorLoopTag = doorTags.find((tag) => tag.name === "loop")!;
+const doorTags = Preconditions.require(DOOR_SHEET.data.meta.frameTags);
+const doorOpenTag = Preconditions.require(
+  doorTags.find((tag) => tag.name === "open"),
+);
+const doorLoopTag = Preconditions.require(
+  doorTags.find((tag) => tag.name === "loop"),
+);
 const DOOR_LOOP_FRAMES = getTagFrames(DOOR_SHEET, "loop");
 const DOOR_OPEN_FRAMES: FrameObject[] = [];
 for (let i = 0; i <= doorOpenTag.to - doorOpenTag.from; i++) {
   const frameIndex = doorOpenTag.from + i;
   if (frameIndex === doorLoopTag.from) {
-    for (let repeat = 0; repeat < getTagRepeat(DOOR_SHEET, "loop")!; repeat++) {
+    const loopRepeat = Preconditions.require(getTagRepeat(DOOR_SHEET, "loop"));
+    for (let repeat = 0; repeat < loopRepeat; repeat++) {
       DOOR_OPEN_FRAMES.push(...DOOR_LOOP_FRAMES);
     }
   }
@@ -42,14 +48,16 @@ export class MechSwitches {
   }
 
   toggle(room: Room, x: number, y: number) {
-    room.findFurnitureSprite(x, y)!.scale.x *= -1;
+    Preconditions.require(room.findFurnitureSprite(x, y)).scale.x *= -1;
     this.spent = true;
 
     const { pxWid, pxHei } = room.level;
     this.openingDoors = room
       .getTilePositionsInRect(0, 0, pxWid, pxHei)
       .filter((tilePos) => room.hasTag(tilePos.x, tilePos.y, TileTagName.MechDoor))
-      .map((tilePos) => room.findFurnitureSprite(tilePos.x, tilePos.y)!);
+      .map((tilePos) =>
+        Preconditions.require(room.findFurnitureSprite(tilePos.x, tilePos.y)),
+      );
     this.openingFrames = 0;
   }
 

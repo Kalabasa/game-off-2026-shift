@@ -1,6 +1,7 @@
 import { Container, Sprite } from "pixi.js";
 import { Facing } from "../constants";
 import { getMimicProperties } from "../mimic";
+import { Preconditions } from "../preconditions";
 import { findTileIdWithFacing, getTileTexture } from "../room";
 import { createBitmapText } from "../text";
 import type { Scene } from ".";
@@ -16,7 +17,9 @@ export const firstEatOfTypeScene: Scene = {
     seenMimicTargetCount = eatenMimicTargetCount;
     if (isFirstOrSecondEat) return;
 
-    const mimicTarget = [...room.player.getEatenMimicTargets()].at(-1)!;
+    const mimicTarget = Preconditions.require(
+      [...room.player.getEatenMimicTargets()].at(-1),
+    );
 
     const title = createBitmapText("Form assimilated");
     const tile = new Sprite({

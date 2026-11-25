@@ -10,6 +10,7 @@ import {
   isTileFacing,
 } from "./mimic_rules";
 import type { Player } from "./player";
+import { Preconditions } from "./preconditions";
 import { hasTileTag, type Room } from "./room";
 
 export type IndicatorType = "effect" | "break" | "block";
@@ -519,9 +520,11 @@ function withBreak(evaluate: (room: Room, player: Player) => MimicEvaluation) {
 
 export function getMimicProperties(tileIdOrTagName: number | TileTagName) {
   if (typeof tileIdOrTagName === "string") {
-    return mimicProperties[tileIdOrTagName]!;
+    return Preconditions.require(mimicProperties[tileIdOrTagName]);
   }
-  return Object.entries(mimicProperties).find(([tagName]) =>
-    hasTileTag(tileIdOrTagName, tagName),
-  )![1];
+  return Preconditions.require(
+    Object.entries(mimicProperties).find(([tagName]) =>
+      hasTileTag(tileIdOrTagName, tagName),
+    ),
+  )[1];
 }

@@ -21,6 +21,7 @@ import { Facing, FPS, TileTagName } from "./constants";
 import { Input } from "./input";
 import { getMimicProperties } from "./mimic";
 import { SurfaceFilter } from "./postprocess";
+import { Preconditions } from "./preconditions";
 import { findTileIdWithFacing, getTileTexture, hasTileTag, Room } from "./room";
 import { createBitmapText } from "./text";
 
@@ -114,7 +115,9 @@ export class MimicMenu {
   }
 
   update() {
-    const menu = this.menu!;
+    const menu = this.menu;
+    if (!menu) return;
+
     this.menuFrames++;
     this.moveCursorByDirectionPress();
     this.selectSlotByDirectionPress(menu);
@@ -134,7 +137,8 @@ export class MimicMenu {
     this.view.visible = this.isOpen();
     if (!this.view.visible) return;
 
-    const { avatar, facing, mimicMemory: mimicTargets } = this.menu!;
+    const { avatar, facing, mimicMemory: mimicTargets } =
+      Preconditions.require(this.menu);
     const avatarPosition = avatar.getGlobalPosition();
     const bodyCenterY =
       avatarPosition.y + (0.5 - avatar.anchor.y) * avatar.height;
@@ -165,7 +169,7 @@ export class MimicMenu {
     this.ring.texture = startFrame
       ? startFrame.texture
       : this.selectedSlot == null
-        ? MIMIC_MENU_START_FRAMES.at(-1)!.texture
+        ? Preconditions.require(MIMIC_MENU_START_FRAMES.at(-1)).texture
         : MIMIC_MENU_SHEET.textures[`selected-${this.selectedSlot}`];
 
     const startDurationMs = MIMIC_MENU_START_FRAMES.reduce(
@@ -201,11 +205,12 @@ export class MimicMenu {
     const selectedMimicTarget =
       this.selectedSlot == null ? undefined : mimicTargets[this.selectedSlot];
     this.selectedItemText.visible =
+      this.selectedSlot != null &&
       selectedMimicTarget != null &&
-      this.slotSprites[this.selectedSlot!]!.visible;
+      this.slotSprites[this.selectedSlot].visible;
     if (selectedMimicTarget != null) {
       const name = getMimicProperties(selectedMimicTarget).name.toUpperCase();
-      this.selectedItemText.text = this.menu!.isReplaceMenu
+      this.selectedItemText.text = Preconditions.require(this.menu).isReplaceMenu
         ? `Forget ${name}`
         : name;
     }
@@ -284,7 +289,7 @@ function getOutlinedTexture(texture: Texture, outlineColor: string) {
 
   const { source, frame } = texture;
   const canvas = new OffscreenCanvas(frame.width + 2, frame.height + 2);
-  const context = canvas.getContext("2d")!;
+  const context = Preconditions.require(canvas.getContext("2d"));
   const drawTextureAt = (x: number, y: number) =>
     context.drawImage(
       source.resource as CanvasImageSource,

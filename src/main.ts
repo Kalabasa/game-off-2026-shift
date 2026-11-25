@@ -165,11 +165,16 @@ function fit() {
 }
 
 let lastDepthChange = 0;
-let entry = {
+let entry: {
+  x: number;
+  y: number;
+  lastDepthChange: number;
+  mimicTarget: number | undefined;
+} = {
   x: player.x,
   y: player.y,
   lastDepthChange,
-  mimicTarget: undefined as number | undefined,
+  mimicTarget: undefined,
 };
 let deadFrames = 0;
 let deaths = 0;
@@ -425,6 +430,7 @@ function update() {
     return;
   }
 
+  player.update(room);
   checkExit();
   room.update();
   vignette.update(room);

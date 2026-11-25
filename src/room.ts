@@ -6,6 +6,7 @@ import {
   Texture,
   type Renderer,
 } from "pixi.js";
+import { Preconditions } from "./preconditions";
 import { GLASS_BREAK_SOUND, playSound } from "./sound";
 import {
   EntityName,
@@ -38,12 +39,12 @@ import { DetectionCircle, MimicIndicators } from "./mimic_overlay";
 import { InteractableIndicator } from "./interact";
 import { MechSwitches } from "./switch";
 
-const tilesDef = project.defs.layers.find(
-  (l) => l.identifier === LayerName.Furniture,
-)!;
-const tileset = project.defs.tilesets.find(
-  (t) => t.uid === tilesDef.tilesetDefUid,
-)!;
+const tilesDef = Preconditions.require(
+  project.defs.layers.find((l) => l.identifier === LayerName.Furniture),
+);
+const tileset = Preconditions.require(
+  project.defs.tilesets.find((t) => t.uid === tilesDef.tilesetDefUid),
+);
 const facingsByTileId = new Map<number, Facing>();
 const tileIdsByTagName = new Map(
   tileset.enumTags.map((tag) => [tag.enumValueId, new Set(tag.tileIds)]),
@@ -70,7 +71,7 @@ for (const tag of tileset.enumTags) {
   }
   if (tag.enumValueId === TileTagName.Tunnel || tag.enumValueId === TileTagName.TunnelExit) {
     for (const tileId of tag.tileIds) {
-      const { source, frame } = texturesByTileId.get(tileId)!;
+      const { source, frame } = Preconditions.require(texturesByTileId.get(tileId));
       lowerHalfTexturesByTileId.set(
         tileId,
         new Texture({
@@ -94,7 +95,7 @@ for (const tag of tileset.enumTags) {
 }
 
 export function getTileTexture(tileId: number) {
-  return texturesByTileId.get(tileId)!;
+  return Preconditions.require(texturesByTileId.get(tileId));
 }
 
 export function hasTileTag(tileId: number, tagName: string): boolean {
@@ -102,7 +103,11 @@ export function hasTileTag(tileId: number, tagName: string): boolean {
 }
 
 export function findMimicTargetWithTag(tagName: string): number {
-  return [...tileIdsByTagName.get(tagName)!].find((id) => hasTileTag(id, TileTagName.MimicTarget))!;
+  return Preconditions.require(
+    [...Preconditions.require(tileIdsByTagName.get(tagName))].find((id) =>
+      hasTileTag(id, TileTagName.MimicTarget),
+    ),
+  );
 }
 
 export function getTileFacing(tileId: number): Facing {
@@ -130,9 +135,11 @@ export function findTileIdWithFacing(tileId: number, facing: Facing): number {
 
 export function findLauncherFiringTileId(launcherTileId: number): number {
   const facing = getTileFacing(launcherTileId);
-  return [...tileIdsByTagName.get(TileTagName.LauncherFiring)!].find(
-    (id) => getTileFacing(id) === facing,
-  )!;
+  return Preconditions.require(
+    [...Preconditions.require(tileIdsByTagName.get(TileTagName.LauncherFiring))].find(
+      (id) => getTileFacing(id) === facing,
+    ),
+  );
 }
 
 export class Room {
@@ -175,8 +182,10 @@ export class Room {
   ) {
     this.creatures.push(player);
     const layers = level.layerInstances ?? [];
-    const grid = layers.find((l) => l.__identifier === LayerName.Layout)!;
-    const furniture = layers.find((l) => l.__identifier === LayerName.Furniture)!;
+    const grid = Preconditions.require(layers.find((l) => l.__identifier === LayerName.Layout));
+    const furniture = Preconditions.require(
+      layers.find((l) => l.__identifier === LayerName.Furniture),
+    );
     this.tileSize = grid.__gridSize;
     this.cols = grid.__cWid;
     this.rows = grid.__cHei;
@@ -184,7 +193,7 @@ export class Room {
     this.tileIds = Array.from({ length: this.cols * this.rows }, () => []);
     this.layoutValues = grid.intGridCsv;
     for (const t of furniture.gridTiles) {
-      const i = this.getTileIndex(t.px[0], t.px[1])!;
+      const i = Preconditions.require(this.getTileIndex(t.px[0], t.px[1]));
       this.facings[i].push(flipFacing(facingsByTileId.get(t.t) ?? Facing.East, t.f));
       this.tileIds[i].push(t.t);
     }
@@ -206,17 +215,21 @@ export class Room {
             y: e.px[1],
             width: e.width,
             height: e.height,
-            name: e.fieldInstances.find(
-              (f) => f.__identifier === RectRegionFieldName.Name,
-            )!.__value as string,
+            name: Preconditions.require(
+              e.fieldInstances.find(
+                (f) => f.__identifier === RectRegionFieldName.Name,
+              ),
+            ).__value as string,
           });
           continue;
         }
         if (e.__identifier === EntityName.Forklift) {
           const tilePos = this.getTilePos(e.px[0], e.px[1]);
-          const { cx: tx, cy: ty } = e.fieldInstances.find(
-            (f) => f.__identifier === ForkliftFieldName.Dropoff,
-          )!.__value as { cx: number; cy: number };
+          const { cx: tx, cy: ty } = Preconditions.require(
+            e.fieldInstances.find(
+              (f) => f.__identifier === ForkliftFieldName.Dropoff,
+            ),
+          ).__value as { cx: number; cy: number };
           this.enemies.push(
             new Forklift(
               tilePos.x,
@@ -230,15 +243,19 @@ export class Room {
         const center = { x: e.px[0], y: e.px[1] };
 
         const patrol = (
-          e.fieldInstances.find(
-            (f) => f.__identifier === GuardFieldName.Patrol,
-          )!.__value as { cx: number; cy: number }[]
+          Preconditions.require(
+            e.fieldInstances.find(
+              (f) => f.__identifier === GuardFieldName.Patrol,
+            ),
+          ).__value as { cx: number; cy: number }[]
         ).map(({ cx: tx, cy: ty }) => this.getPosByTile(tx, ty));
 
         let facing = (
-          e.fieldInstances.find(
-            (f) => f.__identifier === GuardFieldName.Facing,
-          )!.__value as { cx: number; cy: number }[]
+          Preconditions.require(
+            e.fieldInstances.find(
+              (f) => f.__identifier === GuardFieldName.Facing,
+            ),
+          ).__value as { cx: number; cy: number }[]
         ).map(({ cx: tx, cy: ty }) => this.getPosByTile(tx, ty));
 
         const hasPatrol = patrol.length > 0;
@@ -300,12 +317,14 @@ export class Room {
     for (const sprite of tunnelSprites) {
       if (this.getFacingAt(sprite.x, sprite.y) !== Facing.South) continue;
       const tileId = this.getTileIdAt(sprite.x, sprite.y);
-      const lowerHalfSprite = new Sprite(lowerHalfTexturesByTileId.get(tileId)!);
+      const lowerHalfSprite = new Sprite(
+        Preconditions.require(lowerHalfTexturesByTileId.get(tileId)),
+      );
       lowerHalfSprite.anchor.set(0.5);
       lowerHalfSprite.position.copyFrom(sprite.position);
       lowerHalfSprite.scale.copyFrom(sprite.scale);
       this.tunnelLowerHalfSprites.push(lowerHalfSprite);
-      sprite.texture = upperHalfTexturesByTileId.get(tileId)!;
+      sprite.texture = Preconditions.require(upperHalfTexturesByTileId.get(tileId));
     }
 
     for (const [tag, state] of player.getEggs()) {
@@ -341,7 +360,9 @@ export class Room {
   }
 
   update() {
-    for (const creature of this.creatures) creature.update(this);
+    for (const creature of this.creatures) {
+      if (creature !== this.player) creature.update(this);
+    }
     for (const enemy of this.enemies) enemy.update(this);
     this.launchers.update(this);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
@@ -554,7 +575,7 @@ export class Room {
   }
 
   removeTile(x: number, y: number) {
-    const i = this.getTileIndex(x, y)!;
+    const i = Preconditions.require(this.getTileIndex(x, y));
     this.tileIds[i].pop();
     this.facings[i].pop();
     const sprite = this.findFurnitureSprite(x, y);
@@ -563,7 +584,7 @@ export class Room {
       sprite.destroy();
     }
     if (this.hasTag(x, y, TileTagName.DrawnUnderObjects)) {
-      this.drawnUnderObjectsSprites.push(this.findFurnitureSprite(x, y)!);
+      this.drawnUnderObjectsSprites.push(Preconditions.require(this.findFurnitureSprite(x, y)));
     }
     this.field.setWalkableAt(x, y, this.isWalkable(x, y));
   }
@@ -575,7 +596,7 @@ export class Room {
   }
 
   breakGlassInTrajectory(fromX: number, fromY: number, toX: number, toY: number) {
-    const brokenGlassTileId = [...tileIdsByTagName.get(TileTagName.BrokenGlass)!][0];
+    const brokenGlassTileId = [...Preconditions.require(tileIdsByTagName.get(TileTagName.BrokenGlass))][0];
     const dx = toX - fromX;
     const dy = toY - fromY;
     const pixelCount = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)));
@@ -585,9 +606,9 @@ export class Room {
       const y = fromY + (dy * i) / pixelCount;
       if (!this.hasTag(x, y, TileTagName.Glass)) continue;
 
-      const tileIds = this.tileIds[this.getTileIndex(x, y)!];
+      const tileIds = this.tileIds[Preconditions.require(this.getTileIndex(x, y))];
       tileIds[tileIds.length - 1] = brokenGlassTileId;
-      const sprite = this.findFurnitureSprite(x, y)!;
+      const sprite = Preconditions.require(this.findFurnitureSprite(x, y));
       sprite.texture = getTileTexture(brokenGlassTileId);
       this.drawnUnderObjectsSprites.push(sprite);
 
@@ -710,7 +731,7 @@ export class Room {
     for (const t of tiles) {
       const sprite = new Sprite(
         getTilesetTexture({
-          tilesetUid: layer.__tilesetDefUid!,
+          tilesetUid: Preconditions.require(layer.__tilesetDefUid),
           x: t.src[0],
           y: t.src[1],
           w: s,

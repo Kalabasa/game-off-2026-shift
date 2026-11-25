@@ -6,6 +6,7 @@ import {
   type SpritesheetFrameData,
   type Texture,
 } from "pixi.js";
+import { Preconditions } from "./preconditions";
 
 const DIRECTIONS = ["south", "southeast", "east", "northeast", "north"];
 
@@ -23,7 +24,11 @@ export function getTagFrames(
   tagName: string,
   layerName?: string,
 ): FrameObject[] {
-  const tag = sheet.data.meta.frameTags!.find((tag) => tag.name === tagName)!;
+  const tag = Preconditions.require(
+    Preconditions.require(sheet.data.meta.frameTags).find(
+      (tag) => tag.name === tagName,
+    ),
+  );
   return Array.from({ length: tag.to - tag.from + 1 }, (_, i) => {
     const name = layerName ? `${layerName}-${tagName}-${i}` : `${tagName}-${i}`;
     const { duration } = sheet.data.frames[name] as SpritesheetFrameData & {
@@ -34,9 +39,11 @@ export function getTagFrames(
 }
 
 export function getTagRepeat(sheet: Spritesheet, tagName: string) {
-  const tag = sheet.data.meta.frameTags!.find(
-    (tag) => tag.name === tagName,
-  )! as { repeat?: string };
+  const tag = Preconditions.require(
+    Preconditions.require(sheet.data.meta.frameTags).find(
+      (tag) => tag.name === tagName,
+    ),
+  ) as { repeat?: string };
   return tag.repeat == null ? undefined : Number(tag.repeat);
 }
 
@@ -61,11 +68,13 @@ export function findFrameAt(frames: FrameObject[], elapsedMs: number) {
 export function findLoopedFrameAt(frames: FrameObject[], elapsedMs: number) {
   const loopMs = frames.reduce((sum, { time }) => sum + time, 0);
   let frameMs = elapsedMs % loopMs;
-  const frame = frames.find(({ time }) => {
-    if (frameMs < time) return true;
-    frameMs -= time;
-    return false;
-  })!;
+  const frame = Preconditions.require(
+    frames.find(({ time }) => {
+      if (frameMs < time) return true;
+      frameMs -= time;
+      return false;
+    }),
+  );
   return { frame, progress: frameMs / frame.time };
 }
 

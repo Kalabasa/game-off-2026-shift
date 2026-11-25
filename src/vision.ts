@@ -10,6 +10,7 @@ import {
   type Enemy,
 } from "./enemy";
 import type { Creature } from "./creature";
+import { Preconditions } from "./preconditions";
 import type { Room } from "./room";
 
 export const VISION_MIN_BRIGHTNESS = 0.32;
@@ -148,12 +149,17 @@ export class Vision {
   }
 
   getDetectionCircle() {
-    return { center: this.detectionCenter, radius: this.detectionRadius! };
+    return {
+      center: this.detectionCenter,
+      radius: Preconditions.require(this.detectionRadius),
+    };
   }
 
   findDetectionCells(room: Room) {
     const { detectionCenter } = this;
-    const detectionRadius = Math.round(this.detectionRadius!);
+    const detectionRadius = Math.round(
+      Preconditions.require(this.detectionRadius),
+    );
     const smallerRadius = Math.max(0, detectionRadius - 1);
     const getPlayerAngle = (point: { x: number; y: number }) =>
       Math.atan2(point.y - detectionCenter.y, point.x - detectionCenter.x);

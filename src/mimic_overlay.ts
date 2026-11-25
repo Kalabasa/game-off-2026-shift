@@ -10,6 +10,7 @@ import {
   Sprite,
   Texture,
 } from "pixi.js";
+import { Preconditions } from "./preconditions";
 import {
   BREAK_INDICATOR_SOUND,
   ERROR_SOUND,
@@ -69,7 +70,11 @@ for (let row = 0; row < 256; row++) {
     );
   }
 }
-vignetteCanvas.getContext("2d")!.putImageData(vignetteImageData, 0, 0);
+Preconditions.require(vignetteCanvas.getContext("2d")).putImageData(
+  vignetteImageData,
+  0,
+  0,
+);
 const VIGNETTE_TEXTURE = new Texture({
   source: new CanvasSource({ resource: vignetteCanvas }),
 });
@@ -176,7 +181,7 @@ export class MimicIndicators {
           findFrameAt(
             playerIndicatorFrames,
             nowMs - this.playerIndicatorStartMs,
-          ) ?? playerIndicatorFrames.at(-1)!
+          ) ?? Preconditions.require(playerIndicatorFrames.at(-1))
         ).texture,
         anchor: 0.5,
         zIndex: 1,
@@ -207,12 +212,12 @@ export class MimicIndicators {
               frames,
               repeat,
               nowMs - playingIndicator.startMs,
-            ) ?? frames.at(-1)!
+            ) ?? Preconditions.require(frames.at(-1))
           );
         }
         return repeat == null
           ? findLoopedFrameAt(frames, nowMs).frame
-          : frames.at(-1)!;
+          : Preconditions.require(frames.at(-1));
       },
     );
     if (tileIndicator.type === "block") {

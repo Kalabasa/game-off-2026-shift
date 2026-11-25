@@ -20,6 +20,7 @@ import {
   VISION_LIGHT,
 } from "./colors";
 import { FPS } from "./constants";
+import { Preconditions } from "./preconditions";
 
 const TICK = { deltaTime: 1 } as Ticker;
 
@@ -115,15 +116,16 @@ export class MimicGraphics {
         );
     const source = this.morphSprite.texture.source as CanvasSource;
     source.resize(imageData.width, imageData.height);
-    (source.resource as OffscreenCanvas)
-      .getContext("2d")!
-      .putImageData(imageData, 0, 0);
+    Preconditions.require(
+      (source.resource as OffscreenCanvas).getContext("2d"),
+    ).putImageData(imageData, 0, 0);
     source.update();
     this.morphSprite.position.set(left, top);
   }
 
   private getMorphProgress() {
-    const elapsedMs = ((this.frames - this.morphStartFrame!) * 1000) / FPS;
+    const morphStartFrame = Preconditions.require(this.morphStartFrame);
+    const elapsedMs = ((this.frames - morphStartFrame) * 1000) / FPS;
     const transformFrame = findFrameAt(this.transformFrames, elapsedMs);
     if (!transformFrame) return 1;
 
@@ -165,7 +167,7 @@ function getRecoloredTexture(srcTexture: Texture, tier: number) {
   }
 
   const canvas = new OffscreenCanvas(imageData.width, imageData.height);
-  canvas.getContext("2d")!.putImageData(imageData, 0, 0);
+  Preconditions.require(canvas.getContext("2d")).putImageData(imageData, 0, 0);
   const texture = new Texture({
     source: new CanvasSource({ resource: canvas, scaleMode: "nearest" }),
   });
@@ -176,7 +178,7 @@ function getRecoloredTexture(srcTexture: Texture, tier: number) {
 function getImageData(texture: Texture) {
   const { source, frame } = texture;
   const canvas = new OffscreenCanvas(frame.width, frame.height);
-  const context = canvas.getContext("2d")!;
+  const context = Preconditions.require(canvas.getContext("2d"));
   context.drawImage(
     source.resource as CanvasImageSource,
     frame.x,
@@ -268,7 +270,7 @@ function drawSpriteImage(
   const rect = getSpriteRect(sprite);
   const isFlipped = sprite.scale.x < 0;
   const canvas = new OffscreenCanvas(bounds.width, bounds.height);
-  const context = canvas.getContext("2d")!;
+  const context = Preconditions.require(canvas.getContext("2d"));
   context.translate(
     rect.left - bounds.left + (isFlipped ? frame.width : 0),
     rect.top - bounds.top,

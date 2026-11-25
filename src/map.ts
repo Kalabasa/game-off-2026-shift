@@ -3,6 +3,7 @@ import { BLACK, FLOOR, HIGHLIGHT, PLAYER, PLAYER_DARK, RED, FURNITURE_DARK } fro
 import { LayerName, LayoutValue, LevelFieldName, TileTagName } from "./constants";
 import { findLevelAt, project } from "./ldtk";
 import type { Level } from "./LdtkJson";
+import { Preconditions } from "./preconditions";
 import { hasTileTag } from "./room";
 
 const MAP_SCALE_X = 7 / 320;
@@ -17,17 +18,22 @@ const bottom = Math.max(...levels.map((l) => l.worldY));
 const exitLevels = new Set(
   levels.filter(
     (level) =>
-      level.fieldInstances.find((f) => f.__identifier === LevelFieldName.Exit)!
-        .__value as boolean,
+      Preconditions.require(
+        level.fieldInstances.find((f) => f.__identifier === LevelFieldName.Exit),
+      ).__value as boolean,
   ),
 );
 
 const connections: [Level, Level][] = [];
 const levelsWithDepthExit = new Set<Level>();
 for (const level of levels) {
-  const layers = level.layerInstances!;
-  const grid = layers.find((l) => l.__identifier === LayerName.Layout)!;
-  const furniture = layers.find((l) => l.__identifier === LayerName.Furniture)!;
+  const layers = Preconditions.require(level.layerInstances);
+  const grid = Preconditions.require(
+    layers.find((l) => l.__identifier === LayerName.Layout),
+  );
+  const furniture = Preconditions.require(
+    layers.find((l) => l.__identifier === LayerName.Furniture),
+  );
   const size = grid.__gridSize;
 
   const tileIds: number[] = [];
@@ -175,9 +181,11 @@ export class WorldMap {
   }
 
   private isLevelHidden(level: Level) {
-    const isHiddenFromMap = level.fieldInstances.find(
-      (f) => f.__identifier === LevelFieldName.HideFromMap,
-    )!.__value as boolean;
+    const isHiddenFromMap = Preconditions.require(
+      level.fieldInstances.find(
+        (f) => f.__identifier === LevelFieldName.HideFromMap,
+      ),
+    ).__value as boolean;
     return isHiddenFromMap && !this.exploredLevelUids.has(level.uid);
   }
 }

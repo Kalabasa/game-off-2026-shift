@@ -1,4 +1,5 @@
 import { Container, Sprite, Texture } from "pixi.js";
+import { Preconditions } from "./preconditions";
 import {
   EAT_PROMPT_SOUND,
   EAT_SOUND,
@@ -80,7 +81,8 @@ export class Player extends Creature {
     this.mimicGraphics = new MimicGraphics(this.body, TRANSFORM_FRAMES);
     this.view.addChild(this.body, this.mimicGraphics.view);
     mimicMemory.forEach((tileId) => {
-      this.mimicMemory[findEmptySlot(this.mimicMemory)!] = tileId;
+      this.mimicMemory[Preconditions.require(findEmptySlot(this.mimicMemory))] =
+        tileId;
       this.eatenMimicTargets.add(findTileIdWithFacing(tileId, Facing.East));
     });
   }
@@ -97,10 +99,15 @@ export class Player extends Creature {
   private walkFrame = { texture: Texture.EMPTY, progress: 0 };
   private isInTunnel = false;
   private detectionTileRadius = 24;
-  private lastState = {
+  private lastState: {
+    x: number;
+    y: number;
+    mimicFacing: Facing | undefined;
+    cooldown: number;
+  } = {
     x: 0,
     y: 0,
-    mimicFacing: undefined as Facing | undefined,
+    mimicFacing: undefined,
     cooldown: 0,
   };
   private eating:
@@ -232,7 +239,9 @@ export class Player extends Creature {
       interactableTilePos.y === this.interactableTile.tilePos.y;
     this.interactableTile = interactableTilePos && {
       tilePos: interactableTilePos,
-      frames: isSameInteractableTile ? this.interactableTile!.frames + 1 : 0,
+      frames: isSameInteractableTile
+        ? Preconditions.require(this.interactableTile).frames + 1
+        : 0,
     };
     if (
       interactableTilePos &&
@@ -325,7 +334,9 @@ export class Player extends Creature {
       const eatFrames = getTagFrames(PLAYER_SHEET, `eat-${eatDirection}`);
       const eatMs = eatFrames.reduce((sum, { time }) => sum + time, 0);
       const progress = this.eating.frames / EAT_DURATION;
-      this.body.texture = findFrameAt(eatFrames, progress * eatMs)!.texture;
+      this.body.texture = Preconditions.require(
+        findFrameAt(eatFrames, progress * eatMs),
+      ).texture;
     } else {
       this.body.texture = this.isWalking
         ? this.walkFrame.texture
@@ -417,10 +428,11 @@ export class Player extends Creature {
   }
 
   getMimicFacing() {
+    const mimicTarget = Preconditions.require(this.mimicTarget);
     const isFlippedEast =
       getNearestFacing(this.faceAngle) === Facing.West &&
-      hasTileTag(this.mimicTarget!, TileTagName.Facing + Facing[Facing.East]);
-    return isFlippedEast ? Facing.West : getTileFacing(this.mimicTarget!);
+      hasTileTag(mimicTarget, TileTagName.Facing + Facing[Facing.East]);
+    return isFlippedEast ? Facing.West : getTileFacing(mimicTarget);
   }
 
   isMoving() {
@@ -428,7 +440,8 @@ export class Player extends Creature {
     const hasFired = this.cooldown > cooldown;
     return (
       Math.hypot(this.x - x, this.y - y) >= 0.15 ||
-      this.getMimicFacing() !== mimicFacing ||
+      (this.mimicTarget == null ? undefined : this.getMimicFacing()) !==
+        mimicFacing ||
       hasFired
     );
   }
@@ -448,6 +461,7 @@ export class Player extends Creature {
   }
 
   protected override canWalk(room: Room, x: number, y: number): boolean {
+    if (room.getTileIndex(x, y) == null) return true;
     if (
       this.mimicTarget == null ||
       !hasTileTag(this.mimicTarget, TileTagName.Foldable)
@@ -481,7 +495,7 @@ export class Player extends Creature {
 
   private startMimic(slot: number) {
     this.mimicTarget = findTileIdWithFacing(
-      this.mimicMemory[slot]!,
+      Preconditions.require(this.mimicMemory[slot]),
       getNearestFacing(this.faceAngle),
     );
     this.mimicGraphics.startMorph();
@@ -499,8 +513,9 @@ export class Player extends Creature {
   }
 
   private updateEating(room: Room) {
-    const { startX, startY, tilePos } = this.eating!;
-    const progress = ++this.eating!.frames / EAT_DURATION;
+    const eating = Preconditions.require(this.eating);
+    const { startX, startY, tilePos } = eating;
+    const progress = ++eating.frames / EAT_DURATION;
     this.x = startX + (tilePos.x - startX) * progress;
     this.y = startY + (tilePos.y - startY) * progress;
 
@@ -516,7 +531,7 @@ export class Player extends Creature {
   }
 
   private stopEating() {
-    const { startX, startY, sound } = this.eating!;
+    const { startX, startY, sound } = Preconditions.require(this.eating);
     this.x = startX;
     this.y = startY;
     if (sound) Promise.resolve(sound).then((instance) => instance.stop());

@@ -3,6 +3,7 @@ import { PLAYER, PLAYER_DARK } from "./colors";
 import { type Facing, FPS } from "./constants";
 import { ICONS_SHEET } from "./guard";
 import type { Player } from "./player";
+import { Preconditions } from "./preconditions";
 import type { Room } from "./room";
 
 const imageDataBySource = new Map<TextureSource, ImageData>();
@@ -28,7 +29,9 @@ export class InteractableIndicator {
     const { tilePos, frames } = interactableTile;
     const left = tilePos.x - tileSize / 2;
     const top = tilePos.y - tileSize / 2;
-    const sprite = room.findFurnitureSprite(tilePos.x, tilePos.y)!;
+    const sprite = Preconditions.require(
+      room.findFurnitureSprite(tilePos.x, tilePos.y),
+    );
     const outlineColor =
       room.isMimicTarget(tilePos.x, tilePos.y) &&
       player.isInMemory(room.getTileIdAt(tilePos.x, tilePos.y))
@@ -104,7 +107,7 @@ function isSpritePixel(sprite: Sprite, column: number, row: number) {
   let imageData = imageDataBySource.get(source);
   if (!imageData) {
     const canvas = new OffscreenCanvas(source.pixelWidth, source.pixelHeight);
-    const context = canvas.getContext("2d")!;
+    const context = Preconditions.require(canvas.getContext("2d"));
     context.drawImage(source.resource as CanvasImageSource, 0, 0);
     imageData = context.getImageData(0, 0, canvas.width, canvas.height);
     imageDataBySource.set(source, imageData);

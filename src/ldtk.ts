@@ -1,6 +1,7 @@
 import { Assets, Rectangle, Texture } from "pixi.js";
 import ldtkText from "../world.ldtk?raw";
 import type { EntityInstance, LdtkJSON, Level, TilesetRectangle } from "./LdtkJson";
+import { Preconditions } from "./preconditions";
 
 export const project: LdtkJSON = JSON.parse(ldtkText);
 
@@ -20,7 +21,7 @@ for (const def of project.defs.tilesets) {
 
 export function getTilesetTexture(rect: TilesetRectangle): Texture {
   return new Texture({
-    source: tilesetTextures.get(rect.tilesetUid)!.source,
+    source: Preconditions.require(tilesetTextures.get(rect.tilesetUid)).source,
     frame: new Rectangle(rect.x, rect.y, rect.w, rect.h),
   });
 }

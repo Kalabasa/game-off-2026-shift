@@ -1,4 +1,5 @@
 import type { Facing } from "./constants";
+import { Preconditions } from "./preconditions";
 import {
   getClockwiseFacing,
   getCounterclockwiseFacing,
@@ -199,7 +200,7 @@ export class Pathfinder {
       if (corner) path.push({ ...corner, facing: moves[i - 1].facing });
       path.push({ x, y, facing });
     }
-    return { path, target: moves.at(-1)!.target! };
+    return { path, target: Preconditions.require(Preconditions.require(moves.at(-1)).target) };
   }
 
   private searchPaths<State>(
@@ -233,8 +234,12 @@ export class Pathfinder {
 
   private getPathTo<State>(reached: Reached<State>, entry: ReachedEntry<State>): State[] {
     const path = [entry.state];
-    for (let parentKey = entry.parentKey; parentKey; parentKey = reached.get(parentKey)!.parentKey) {
-      path.unshift(reached.get(parentKey)!.state);
+    for (
+      let parentKey = entry.parentKey;
+      parentKey;
+      parentKey = Preconditions.require(reached.get(parentKey)).parentKey
+    ) {
+      path.unshift(Preconditions.require(reached.get(parentKey)).state);
     }
     return path;
   }
@@ -252,7 +257,7 @@ export class Pathfinder {
       startIndex = i - 1;
       smoothPath.push(path[startIndex]);
     }
-    smoothPath.push(path.at(-1)!);
+    smoothPath.push(Preconditions.require(path.at(-1)));
     return smoothPath;
   }
 

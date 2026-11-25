@@ -3,6 +3,7 @@ import { findRepeatedFrameAt, getTagFrames, getTagRepeat } from "./animation";
 import { BLACK, RED, WHITE } from "./colors";
 import { Facing, LevelFieldName } from "./constants";
 import { MIMIC_OVERLAY_SHEET, getIndicatorIcon } from "./mimic_overlay";
+import { Preconditions } from "./preconditions";
 import { findTileIdWithFacing, getTileTexture, Room } from "./room";
 import { createBitmapText } from "./text";
 
@@ -39,9 +40,11 @@ export class HudStrip {
 
   fit(room: Room) {
     this.background.setSize(room.level.pxWid, HUD_STRIP_HEIGHT);
-    this.roomNameText.text = room.level.fieldInstances.find(
-      (f) => f.__identifier === LevelFieldName.Name,
-    )!.__value as string;
+    this.roomNameText.text = Preconditions.require(
+      room.level.fieldInstances.find(
+        (f) => f.__identifier === LevelFieldName.Name,
+      ),
+    ).__value as string;
   }
 
   render(room: Room) {
@@ -76,7 +79,7 @@ export class HudStrip {
           frames,
           getTagRepeat(MIMIC_OVERLAY_SHEET, roomNameIconName),
           performance.now() - this.roomNameIconStartMs,
-        ) ?? frames.at(-1)!
+        ) ?? Preconditions.require(frames.at(-1))
       ).texture;
 
       const roomNameTextRight = this.roomNameText.x + this.roomNameText.width;
@@ -84,7 +87,10 @@ export class HudStrip {
         this.roomNameIcon.anchor.set(0, 0.5);
         this.roomNameIcon.position.set(roomNameTextRight, HUD_STRIP_HEIGHT / 2);
         this.roomNameMimicTargetSprite.texture = getTileTexture(
-          findTileIdWithFacing(player.getMimicTarget()!, Facing.South),
+          findTileIdWithFacing(
+            Preconditions.require(player.getMimicTarget()),
+            Facing.South,
+          ),
         );
         this.roomNameMimicTargetSprite.x = roomNameTextRight;
       } else {

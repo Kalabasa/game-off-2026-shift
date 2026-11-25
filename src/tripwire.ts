@@ -1,4 +1,5 @@
 import type { Container } from "pixi.js";
+import { Preconditions } from "./preconditions";
 import {
   TRIPWIRE_OFF_SOUND,
   TRIPWIRE_ON_SOUND,
@@ -69,7 +70,7 @@ function findDisabledTripwires(room: Room, player: Player) {
     }
   }
   while (queue.length) {
-    const { x, y } = queue.pop()!;
+    const { x, y } = Preconditions.require(queue.pop());
     const sprite = room.findFurnitureSprite(x, y);
     if (!sprite || disabled.has(sprite) || !room.isTripwire(x, y)) continue;
     disabled.add(sprite);
