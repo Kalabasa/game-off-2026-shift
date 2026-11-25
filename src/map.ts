@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
-import { FLOOR, HIGHLIGHT, PLAYER, PLAYER_DARK, RED, ROOM } from "./colors";
+import { FLOOR, HIGHLIGHT, PLAYER, PLAYER_DARK, RED, FURNITURE_DARK } from "./colors";
 import { LayerName, LayoutValue, LevelFieldName, TileTagName } from "./constants";
 import { findLevelAt, project } from "./ldtk";
 import type { Level } from "./LdtkJson";
@@ -123,7 +123,7 @@ export class WorldMap {
           6,
           4,
         )
-        .fill(this.exploredLevelUids.has(level.uid) ? HIGHLIGHT : ROOM);
+        .fill(this.exploredLevelUids.has(level.uid) ? HIGHLIGHT : FURNITURE_DARK);
     }
 
     for (const [level, next] of connections) {
@@ -149,7 +149,7 @@ export class WorldMap {
         this.exploredLevelUids.has(level.uid) ||
           this.exploredLevelUids.has(next.uid)
           ? HIGHLIGHT
-          : ROOM,
+          : FURNITURE_DARK,
       );
     }
 
