@@ -628,10 +628,6 @@ function startSource(
   source.buffer = media.buffer;
   source.connect(destination);
   source.start(time, offset);
-  setTimeout(
-    () => console.log("music", time, sound.url),
-    (time - media.context.audioContext.currentTime) * 1000,
-  );
   return source;
 }
 

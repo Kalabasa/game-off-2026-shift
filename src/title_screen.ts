@@ -1,13 +1,22 @@
+import { Sound } from "@pixi/sound";
 import { Assets, Container, Sprite, Texture, type Ticker } from "pixi.js";
 import titleUrl from "../assets/title.png?url";
+import titleMusicUrl from "../assets/music/title.wav?url";
 import { Input } from "./input";
 import { MenuItems } from "./menu_items";
+import { isMusicOn } from "./music";
 import type { Room } from "./room";
 import type { SettingsMenu } from "./settings_menu";
 
 const TITLE_TEXTURE = await Assets.load<Texture>({
   src: titleUrl,
   data: { scaleMode: "nearest" },
+});
+
+const TITLE_MUSIC = Sound.from({
+  url: titleMusicUrl,
+  preload: true,
+  loop: true,
 });
 
 export class TitleScreen {
@@ -52,10 +61,16 @@ export class TitleScreen {
         }
         this.dimSurface.visible = this.settingsMenu.isOpen();
         this.settingsMenu.render(room);
+
+        if (isMusicOn() && TITLE_MUSIC.isLoaded && !TITLE_MUSIC.isPlaying) {
+          TITLE_MUSIC.play();
+        }
+        if (!isMusicOn() && TITLE_MUSIC.isPlaying) TITLE_MUSIC.stop();
       };
       ticker.add(checkInput);
       this.resolveStart = () => {
         ticker.remove(checkInput);
+        TITLE_MUSIC.stop();
         resolve();
       };
     });
