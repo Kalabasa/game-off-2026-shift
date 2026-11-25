@@ -27,6 +27,8 @@ import { createBitmapText } from "./text";
 import playerSheetData from "../assets/generated/player.json";
 import playerSheetUrl from "../assets/generated/player.png?url";
 import { Input } from "./input";
+import { findInteractableTilePos } from "./interact";
+import { toggleMechSwitch } from "./switch";
 import { getMimicProperties, type MimicEvaluation } from "./mimic";
 import { MimicGraphics } from "./mimic_graphics";
 import { LAUNCHER_FIRING_DURATION, Projectile } from "./launcher";
@@ -106,7 +108,7 @@ export class Player extends Walker {
         sound: ReturnType<typeof playSound>;
       }
     | undefined;
-  private eatableTile:
+  private interactableTile:
     { tilePos: { x: number; y: number }; frames: number } | undefined;
   private readonly eatenMimicTargets = new Set<number>();
   private mimicMemoryAddCount = 0;
@@ -170,7 +172,7 @@ export class Player extends Walker {
     if (!this.alive) {
       this.deadFrames++;
       this.eating = undefined;
-      this.eatableTile = undefined;
+      this.interactableTile = undefined;
       this.stopMimic();
       return;
     }
@@ -189,23 +191,46 @@ export class Player extends Walker {
     if (this.eating && (Input.Eat.isJustPressed || isTurned)) this.stopEating();
     if (!this.eating && (d.x || d.y)) this.faceAngle = Math.atan2(d.y, d.x);
     if (Input.Eat.isJustPressed && !wasEating && !this.isMimicking()) {
-      this.startEating(room);
+      const tilePos = findInteractableTilePos(
+        room,
+        this.x,
+        this.y,
+        getNearestFacing(this.faceAngle),
+      );
+      if (!tilePos) {
+        playSound(ERROR_SOUND);
+      } else if (room.hasTag(tilePos.x, tilePos.y, TileTagName.MechSwitch)) {
+        toggleMechSwitch(room, tilePos);
+      } else {
+        this.startEating(tilePos);
+      }
     }
 
-    const eatableTilePos =
+    const interactableTilePos =
       this.eating || this.isMimicking()
         ? undefined
-        : this.findEatableTilePos(room);
-    const isSameEatableTile =
-      eatableTilePos &&
-      this.eatableTile &&
-      eatableTilePos.x === this.eatableTile.tilePos.x &&
-      eatableTilePos.y === this.eatableTile.tilePos.y;
-    this.eatableTile = eatableTilePos && {
-      tilePos: eatableTilePos,
-      frames: isSameEatableTile ? this.eatableTile!.frames + 1 : 0,
+        : findInteractableTilePos(
+            room,
+            this.x,
+            this.y,
+            getNearestFacing(this.faceAngle),
+          );
+    const isSameInteractableTile =
+      interactableTilePos &&
+      this.interactableTile &&
+      interactableTilePos.x === this.interactableTile.tilePos.x &&
+      interactableTilePos.y === this.interactableTile.tilePos.y;
+    this.interactableTile = interactableTilePos && {
+      tilePos: interactableTilePos,
+      frames: isSameInteractableTile ? this.interactableTile!.frames + 1 : 0,
     };
-    if (eatableTilePos && !isSameEatableTile) playSound(EAT_PROMPT_SOUND);
+    if (
+      interactableTilePos &&
+      !isSameInteractableTile &&
+      room.isMimicTarget(interactableTilePos.x, interactableTilePos.y)
+    ) {
+      playSound(EAT_PROMPT_SOUND);
+    }
 
     if (this.eating) {
       this.updateEating(room);
@@ -336,20 +361,12 @@ export class Player extends Walker {
     return !!this.eating;
   }
 
-  getEatableTile() {
-    return this.eatableTile;
+  getInteractableTile() {
+    return this.interactableTile;
   }
 
-  shouldShowEatPrompt(room: Room) {
-    if (!this.eatableTile) return false;
-    const memory = this.mimicMemory.filter((t) => t != null).length;
-    const isInMemory = !this.isInMemory(
-      room.getTileIdAt(this.eatableTile.tilePos.x, this.eatableTile.tilePos.y),
-    );
-    return (
-      this.eatableTile.frames >=
-      FPS * (0.5 * (memory - 1) + (isInMemory ? 1 : 0))
-    );
+  getMimicMemory(): readonly (number | undefined)[] {
+    return this.mimicMemory;
   }
 
   getMimicMemoryAddCount() {
@@ -434,12 +451,7 @@ export class Player extends Walker {
     playSound(MORPH_SOUND);
   }
 
-  private startEating(room: Room) {
-    const tilePos = this.findEatableTilePos(room);
-    if (!tilePos) {
-      playSound(ERROR_SOUND);
-      return;
-    }
+  private startEating(tilePos: { x: number; y: number }) {
     this.eating = {
       startX: this.x,
       startY: this.y,
@@ -447,19 +459,6 @@ export class Player extends Walker {
       frames: 0,
       sound: playSound(EAT_SOUND),
     };
-  }
-
-  private findEatableTilePos(room: Room) {
-    let tilePos = room.getTilePos(this.x, this.y);
-    if (!room.isEatable(tilePos.x, tilePos.y)) {
-      tilePos = room.getTilePosInFront(
-        this.x,
-        this.y,
-        getNearestFacing(this.faceAngle),
-      );
-    }
-    if (!room.isEatable(tilePos.x, tilePos.y)) return;
-    return tilePos;
   }
 
   private updateEating(room: Room) {

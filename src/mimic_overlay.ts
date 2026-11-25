@@ -9,7 +9,6 @@ import {
   Graphics,
   Sprite,
   Texture,
-  type TextureSource,
 } from "pixi.js";
 import {
   BREAK_INDICATOR_SOUND,
@@ -30,8 +29,6 @@ import {
   loadSpritesheet,
 } from "./animation";
 import {
-  PLAYER,
-  PLAYER_DARK,
   STEALTH_DARK,
   VISION_LIGHT,
   WHITE,
@@ -48,7 +45,6 @@ export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
   mimicOverlaySheetUrl,
   mimicOverlaySheetData,
 );
-const imageDataBySource = new Map<TextureSource, ImageData>();
 
 const VIGNETTE_END = 0.3;
 const VIGNETTE_START = -0.4;
@@ -469,85 +465,4 @@ class DetectionCircleFilter extends Filter {
     uniforms.uEnemyCount = shownEnemyPositions.length;
     uniforms.uEnemyRadius = enemyRadius;
   }
-}
-
-export class EatableIndicator {
-  readonly view = new Container();
-  private readonly outlineView = new Graphics();
-  private readonly keyPromptView = new Sprite({
-    texture: ICONS_SHEET.textures["eat-0"],
-    anchor: 0.5,
-  });
-
-  constructor() {
-    this.view.addChild(this.outlineView, this.keyPromptView);
-  }
-
-  render(room: Room) {
-    const { player, tileSize } = room;
-    const eatableTile = player.getEatableTile();
-    this.view.visible = !player.won && !!eatableTile;
-    if (!eatableTile) return;
-
-    const { tilePos, frames } = eatableTile;
-    const left = tilePos.x - tileSize / 2;
-    const top = tilePos.y - tileSize / 2;
-    const sprite = room.findFurnitureSprite(tilePos.x, tilePos.y)!;
-    const outlineColor = player.isInMemory(
-      room.getTileIdAt(tilePos.x, tilePos.y),
-    )
-      ? PLAYER_DARK
-      : PLAYER;
-    this.outlineView.clear();
-    for (const { column, row } of findOutlinePixels(sprite, tileSize)) {
-      this.outlineView.rect(left + column, top + row, 1, 1).fill(outlineColor);
-    }
-
-    this.keyPromptView.visible = player.shouldShowEatPrompt(room);
-    this.keyPromptView.position.set(
-      tilePos.x,
-      top - (Math.floor(frames / 30) % 2),
-    );
-  }
-}
-
-function findOutlinePixels(sprite: Sprite, tileSize: number) {
-  const outlinePixels: { column: number; row: number }[] = [];
-  for (let row = -1; row <= tileSize; row++) {
-    for (let column = -1; column <= tileSize; column++) {
-      const isOutlinePixel =
-        !isSpritePixel(sprite, column, row) &&
-        [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ].some(([columnOffset, rowOffset]) =>
-          isSpritePixel(sprite, column + columnOffset, row + rowOffset),
-        );
-      if (isOutlinePixel) outlinePixels.push({ column, row });
-    }
-  }
-  return outlinePixels;
-}
-
-function isSpritePixel(sprite: Sprite, column: number, row: number) {
-  const { source, frame } = sprite.texture;
-  if (column < 0 || row < 0 || column >= frame.width || row >= frame.height) {
-    return false;
-  }
-
-  let imageData = imageDataBySource.get(source);
-  if (!imageData) {
-    const canvas = new OffscreenCanvas(source.pixelWidth, source.pixelHeight);
-    const context = canvas.getContext("2d")!;
-    context.drawImage(source.resource as CanvasImageSource, 0, 0);
-    imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-    imageDataBySource.set(source, imageData);
-  }
-
-  const imageX =
-    frame.x + (sprite.scale.x < 0 ? frame.width - 1 - column : column);
-  const imageY = frame.y + (sprite.scale.y < 0 ? frame.height - 1 - row : row);
-  return imageData.data[(imageY * imageData.width + imageX) * 4 + 3] > 0;
 }

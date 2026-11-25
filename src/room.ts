@@ -32,11 +32,8 @@ import { Particles } from "./particles";
 import { Ghosts } from "./ghost";
 import { Vision } from "./vision";
 import { SurfaceFilter } from "./postprocess";
-import {
-  DetectionCircle,
-  EatableIndicator,
-  MimicIndicators,
-} from "./mimic_overlay";
+import { DetectionCircle, MimicIndicators } from "./mimic_overlay";
+import { InteractableIndicator } from "./interact";
 
 const tilesDef = project.defs.layers.find(
   (l) => l.identifier === LayerName.Furniture,
@@ -158,7 +155,7 @@ export class Room {
   private readonly wallView: Container;
   readonly vision: Vision;
   private readonly detectionCircle: DetectionCircle;
-  private readonly eatableIndicator = new EatableIndicator();
+  private readonly interactableIndicator = new InteractableIndicator();
   private readonly mimicIndicators = new MimicIndicators();
   private readonly spriteView = new Container({ sortableChildren: true });
   private readonly furnitureSprites: Sprite[];
@@ -166,6 +163,7 @@ export class Room {
   private readonly tunnelLowerHalfSprites: Sprite[] = [];
   private readonly drawnUnderObjectsSprites: Sprite[];
   private readonly surfaceFilters = new Map<Container, SurfaceFilter>();
+  areMechSwitchesSpent = false;
 
   constructor(
     readonly level: Level,
@@ -322,7 +320,7 @@ export class Room {
       this.spriteView,
       this.vision.view,
       this.detectionCircle.view,
-      this.eatableIndicator.view,
+      this.interactableIndicator.view,
       this.mimicIndicators.view,
       ...this.getGuards().map((guard) => guard.aimLineView),
       this.particles.view,
@@ -371,7 +369,7 @@ export class Room {
     this.vision.render(this);
     this.detectionCircle.render(this);
     this.mimicIndicators.render(this);
-    this.eatableIndicator.render(this);
+    this.interactableIndicator.render(this);
     this.tripwires.render();
     this.particles.render();
     for (const dart of this.darts) dart.render();
@@ -607,8 +605,12 @@ export class Room {
     return this.hasTag(x, y, TileTagName.MimicTarget);
   }
 
-  isEatable(x: number, y: number): boolean {
-    return this.isMimicTarget(x, y) || this.hasTag(x, y, TileTagName.EggMap);
+  isInteractable(x: number, y: number): boolean {
+    return (
+      this.isMimicTarget(x, y) ||
+      this.hasTag(x, y, TileTagName.EggMap) ||
+      (this.hasTag(x, y, TileTagName.MechSwitch) && !this.areMechSwitchesSpent)
+    );
   }
 
   getRegionNameAt(x: number, y: number): string | null {

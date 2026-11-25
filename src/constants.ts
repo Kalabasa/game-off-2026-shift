@@ -59,6 +59,8 @@ export enum TileTagName {
   BrokenGlass = "BrokenGlass",
   LowObstacle = "LowObstacle",
   EggMap = "EggMap",
+  MechSwitch = "MechSwitch",
+  MechDoor = "MechDoor",
 }
 
 export enum ForkliftFieldName {
