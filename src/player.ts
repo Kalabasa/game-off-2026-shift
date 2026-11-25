@@ -28,7 +28,6 @@ import playerSheetData from "../assets/generated/player.json";
 import playerSheetUrl from "../assets/generated/player.png?url";
 import { Input } from "./input";
 import { findInteractableTilePos } from "./interact";
-import { toggleMechSwitch } from "./switch";
 import { getMimicProperties, type MimicEvaluation } from "./mimic";
 import { MimicGraphics } from "./mimic_graphics";
 import { LAUNCHER_FIRING_DURATION, Projectile } from "./launcher";
@@ -200,7 +199,7 @@ export class Player extends Walker {
       if (!tilePos) {
         playSound(ERROR_SOUND);
       } else if (room.hasTag(tilePos.x, tilePos.y, TileTagName.MechSwitch)) {
-        toggleMechSwitch(room, tilePos);
+        room.toggleMechSwitch(tilePos.x, tilePos.y);
       } else {
         this.startEating(tilePos);
       }

@@ -34,6 +34,7 @@ import { Vision } from "./vision";
 import { SurfaceFilter } from "./postprocess";
 import { DetectionCircle, MimicIndicators } from "./mimic_overlay";
 import { InteractableIndicator } from "./interact";
+import { MechSwitches } from "./switch";
 
 const tilesDef = project.defs.layers.find(
   (l) => l.identifier === LayerName.Furniture,
@@ -144,6 +145,7 @@ export class Room {
   private readonly launchers: Launchers;
   readonly particles = new Particles();
   private readonly ghosts = new Ghosts();
+  private readonly mechSwitches = new MechSwitches();
   private readonly cols: number;
   private readonly rows: number;
   readonly pathfinder = new Pathfinder(this);
@@ -163,7 +165,6 @@ export class Room {
   private readonly tunnelLowerHalfSprites: Sprite[] = [];
   private readonly drawnUnderObjectsSprites: Sprite[];
   private readonly surfaceFilters = new Map<Container, SurfaceFilter>();
-  areMechSwitchesSpent = false;
 
   constructor(
     readonly level: Level,
@@ -487,6 +488,10 @@ export class Room {
     return this.tripwires.isActive();
   }
 
+  toggleMechSwitch(x: number, y: number) {
+    this.mechSwitches.toggle(this, x, y);
+  }
+
   addGuard(guard: Guard) {
     this.enemies.push(guard);
     this.spriteView.addChild(guard.view);
@@ -609,7 +614,7 @@ export class Room {
     return (
       this.isMimicTarget(x, y) ||
       this.hasTag(x, y, TileTagName.EggMap) ||
-      (this.hasTag(x, y, TileTagName.MechSwitch) && !this.areMechSwitchesSpent)
+      (this.hasTag(x, y, TileTagName.MechSwitch) && !this.mechSwitches.isSpent())
     );
   }
 
