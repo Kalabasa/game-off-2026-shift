@@ -356,7 +356,7 @@ export class Room {
         this.darts.splice(i, 1);
       }
     }
-    this.field.update(this.enemies, this.player, this.creatures);
+    this.field.update(this.enemies, this.player);
     this.tripwires.update(this, this.player);
     this.mechSwitches.update(this);
     this.mimicIndicators.update(this);
@@ -507,6 +507,11 @@ export class Room {
   addDecoy(decoy: Decoy) {
     this.creatures.push(decoy);
     this.spriteView.addChild(decoy.view);
+  }
+
+  removeCreature(creature: Creature) {
+    this.creatures.splice(this.creatures.indexOf(creature), 1);
+    creature.view.destroy();
   }
 
   addGuard(guard: Guard) {

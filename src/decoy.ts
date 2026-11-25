@@ -27,9 +27,7 @@ export class Decoy extends Creature {
     return false;
   }
 
-  isMimicking() {
-    return false;
+  onShot(room: Room) {
+    room.removeCreature(this);
   }
-
-  onShot() {}
 }

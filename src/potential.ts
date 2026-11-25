@@ -126,7 +126,7 @@ export class PotentialField {
     cell.error = 0;
   }
 
-  update(enemies: Enemy[], player: Player, creatures: Creature[]) {
+  update(enemies: Enemy[], player: Player) {
     this.forEachCell((cell) => (cell.exposure = 0));
     for (const enemy of enemies) {
       for (const { x, y, exposure } of enemy.getFov()) {
@@ -137,8 +137,14 @@ export class PotentialField {
 
     this.time++;
 
-    if (!player.alive || enemies.some((enemy) => enemy.isCreatureRecognized())) {
-      this.collapse(creatures);
+    const recognizedCreatures = new Set<Creature>(
+      enemies
+        .filter((enemy) => enemy.isCreatureRecognized())
+        .flatMap((enemy) => enemy.getDetectedCreatures()),
+    );
+    if (!player.alive) recognizedCreatures.add(player);
+    if (recognizedCreatures.size) {
+      this.collapse([...recognizedCreatures]);
       return;
     }
 

@@ -218,7 +218,7 @@ export class Guard extends Enemy {
 
       this.aimTime++;
       if (this.aimTime >= aimDuration) {
-        creature.onShot();
+        creature.onShot(room);
         this.shoot(room, creature.x, creature.y, true);
         playSound(HIT_SOUND);
         this.aimTime = 0;
@@ -275,9 +275,8 @@ export class Guard extends Enemy {
   }
 
   private calcAimDuration(creature: Creature, room: Room) {
-    return !creature.isMimicking() &&
-      Math.hypot(this.x - creature.x, this.y - creature.y) <=
-        AIM_CLOSE_RANGE * room.tileSize
+    return Math.hypot(this.x - creature.x, this.y - creature.y) <=
+      AIM_CLOSE_RANGE * room.tileSize
       ? AIM_TIME_CLOSE
       : AIM_TIME_FAR;
   }
