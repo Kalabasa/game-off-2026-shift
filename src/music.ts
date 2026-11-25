@@ -420,7 +420,7 @@ export function updateMusic(room: Room) {
     section: 0,
     beat: 0,
   };
-  if (room.getGuards().some((guard) => guard.isAimingAtPlayer())) {
+  if (room.getGuards().some((guard) => guard.isAimingAtCreature(room.player))) {
     guardLastAimTime = audioContext.currentTime;
   }
   if (room.isTripwireActive() && !lastContext.isTripwireActive) {

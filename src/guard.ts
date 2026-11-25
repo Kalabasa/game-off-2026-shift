@@ -197,7 +197,7 @@ export class Guard extends Enemy {
       room.vision.isCreatureInVision(room, this, creature) &&
       (this.aimTime > 0 ||
         this.creatureDetectedTime > AIM_CREATURE_DETECTED_TIME ||
-        this.playerCantEscapeAim(room, creature) ||
+        this.creatureCantEscapeAim(room, creature) ||
         isCloseRange)
     ) {
       this.isAiming = true;
@@ -286,8 +286,8 @@ export class Guard extends Enemy {
     return this.alertState;
   }
 
-  isAimingAtPlayer() {
-    return this.isAiming;
+  isAimingAtCreature(creature: Creature) {
+    return this.isAiming && this.aimedCreature === creature;
   }
 
   getTargetAnchor() {
@@ -400,7 +400,7 @@ export class Guard extends Enemy {
     room.particles.addTrail(this.x, this.y, x, y);
   }
 
-  private playerCantEscapeAim(room: Room, creature: Creature): boolean {
+  private creatureCantEscapeAim(room: Room, creature: Creature): boolean {
     const isReachable = createReachableCheck(
       room,
       creature.x,
