@@ -40,6 +40,8 @@ import bassMove1Url from "../assets/music/bass-move1.wav?url";
 import bassMoveB0Url from "../assets/music/bass-moveB0.wav?url";
 import bassMoveB1Url from "../assets/music/bass-moveB1.wav?url";
 import bassTensionUrl from "../assets/music/bass-tension.wav?url";
+import stringAmbienceUrl from "../assets/music/string-ambience.wav?url";
+import { TileTagName } from "./constants";
 import { AlertState } from "./guard";
 import { createSweepFilter } from "./sound";
 import type { Room } from "./room";
@@ -66,6 +68,7 @@ type MusicContext = {
   guardLastAimTime: number;
   hasGuardAimed: boolean;
   hasTripwire: boolean;
+  hasSpecialMimicTarget: boolean;
   isTripwireActive: boolean;
   tripwireLastTriggerTime: number;
   hasEnemyLos: boolean;
@@ -313,6 +316,14 @@ const TRACKS: Track[] = [
       return { play: laserUrl, playBeat: 0, volume: 0.1 };
     },
   },
+  {
+    urls: [stringAmbienceUrl],
+    hasSweepFilter: true,
+    evaluate: ({ context }) => {
+      if (!context.hasSpecialMimicTarget) return null;
+      return { play: stringAmbienceUrl, playBeat: 0 };
+    },
+  },
 ];
 
 const MUSIC_SOUNDS: Record<string, Sound> = Object.fromEntries(
@@ -340,6 +351,7 @@ let lastContext: MusicContext = {
   guardLastAimTime: -Infinity,
   hasGuardAimed: false,
   hasTripwire: false,
+  hasSpecialMimicTarget: false,
   isTripwireActive: false,
   tripwireLastTriggerTime: -Infinity,
   hasEnemyLos: false,
@@ -552,6 +564,12 @@ function calculateContext(
     guardLastAimTime,
     hasGuardAimed: guardLastAimTime > lastContext.guardLastAimTime,
     hasTripwire: room.hasTripwire(),
+    hasSpecialMimicTarget: [
+      TileTagName.Launcher,
+      TileTagName.Foldable,
+      TileTagName.OctoStatue,
+      TileTagName.Suit,
+    ].some((tagName) => room.hadTag(tagName)),
     isTripwireActive: room.isTripwireActive(),
     tripwireLastTriggerTime,
     hasEnemyLos: room.enemies.some((enemy) =>
