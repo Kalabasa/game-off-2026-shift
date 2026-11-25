@@ -1,11 +1,12 @@
-import { Container, Sprite } from "pixi.js";
+import { AnimatedSprite, Container, Sprite, Ticker } from "pixi.js";
 import { createBitmapText } from "../text";
 import { ICONS_SHEET } from "../guard";
 import { createDiorama } from "./diorama";
 import type { Scene } from ".";
 import type { Room } from "../room";
 import { getMimicProperties } from "../mimic";
-import { TileTagName } from "../constants";
+import { FPS, TileTagName } from "../constants";
+import { getTagFrames } from "../animation";
 
 let playedRoom: Room | null = null;
 
@@ -63,11 +64,17 @@ export const blendingInScene: Scene = {
     const iconNames = [null, "sus-0", "alert-0"];
     const playerIndicators = [3, 2, 1];
     dioramas.forEach((diorama, i) => {
-      const playerIndicator = new Sprite({
-        texture: ICONS_SHEET.textures[`t${playerIndicators[i]}-0`],
+      const playerIndicatorFrames = getTagFrames(
+        ICONS_SHEET,
+        `t${playerIndicators[i]}`,
+      );
+      playerIndicatorFrames.at(-1)!.time = 500;
+      const playerIndicator = new AnimatedSprite({
+        textures: playerIndicatorFrames,
         anchor: 0.5,
         position: { x: 1.5 * 16, y: 1.5 * 16 + 16 * 0.75 },
       });
+      playerIndicator.play();
       diorama.addChild(playerIndicator);
 
       diorama.x = i * (diorama.width + 24);
@@ -78,6 +85,33 @@ export const blendingInScene: Scene = {
       icon.anchor.set(0.5);
       icon.position.set(2.5 * 16, 1.5 * 16);
       diorama.addChild(icon);
+
+      let height = 0;
+      let velocity = 1.5;
+      let bounceFrames = 0;
+      let elapsedMs = 0;
+      const bounceIcon = ({ deltaMS }: Ticker) => {
+        elapsedMs += deltaMS;
+        while (elapsedMs >= 1000 / FPS) {
+          elapsedMs -= 1000 / FPS;
+          if (bounceFrames === 60) {
+            height = 0;
+            velocity = 1.5;
+            bounceFrames = 0;
+          }
+          bounceFrames++;
+
+          velocity -= 0.15;
+          height += velocity;
+          if (height < 0) {
+            height = 0;
+            velocity *= -0.4;
+          }
+        }
+        icon.y = 1.5 * 16 - Math.round(height);
+      };
+      Ticker.shared.add(bounceIcon);
+      icon.on("destroyed", () => Ticker.shared.remove(bounceIcon));
     });
     content.addChild(dioramaRow);
 
