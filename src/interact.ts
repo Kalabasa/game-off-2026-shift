@@ -29,11 +29,11 @@ export class InteractableIndicator {
     const left = tilePos.x - tileSize / 2;
     const top = tilePos.y - tileSize / 2;
     const sprite = room.findFurnitureSprite(tilePos.x, tilePos.y)!;
-    const outlineColor = player.isInMemory(
-      room.getTileIdAt(tilePos.x, tilePos.y),
-    )
-      ? PLAYER_DARK
-      : PLAYER;
+    const outlineColor =
+      room.isMimicTarget(tilePos.x, tilePos.y) &&
+      player.isInMemory(room.getTileIdAt(tilePos.x, tilePos.y))
+        ? PLAYER_DARK
+        : PLAYER;
     this.outlineView.clear();
     for (const { column, row } of findOutlinePixels(sprite, tileSize)) {
       this.outlineView.rect(left + column, top + row, 1, 1).fill(outlineColor);
@@ -64,12 +64,13 @@ export function findInteractableTilePos(
 export function shouldShowInteractPrompt(room: Room, player: Player) {
   const interactableTile = player.getInteractableTile();
   if (!interactableTile) return false;
+  const { tilePos, frames } = interactableTile;
+  if (!room.isMimicTarget(tilePos.x, tilePos.y)) return true;
+
   const memory = player.getMimicMemory().filter((t) => t != null).length;
-  const isInMemory = !player.isInMemory(
-    room.getTileIdAt(interactableTile.tilePos.x, interactableTile.tilePos.y),
-  );
+  const isInMemory = !player.isInMemory(room.getTileIdAt(tilePos.x, tilePos.y));
   return (
-    interactableTile.frames >=
+    frames >=
     FPS * (0.5 * (memory - 1) + (isInMemory ? 1 : 0))
   );
 }

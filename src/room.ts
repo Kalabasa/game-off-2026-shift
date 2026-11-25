@@ -610,10 +610,13 @@ export class Room {
     return this.hasTag(x, y, TileTagName.MimicTarget);
   }
 
+  isEatable(x: number, y: number): boolean {
+    return this.isMimicTarget(x, y) || this.hasTag(x, y, TileTagName.EggMap);
+  }
+
   isInteractable(x: number, y: number): boolean {
     return (
-      this.isMimicTarget(x, y) ||
-      this.hasTag(x, y, TileTagName.EggMap) ||
+      this.isEatable(x, y) ||
       (this.hasTag(x, y, TileTagName.MechSwitch) && !this.mechSwitches.isSpent())
     );
   }

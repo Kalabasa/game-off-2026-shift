@@ -198,10 +198,10 @@ export class Player extends Walker {
       );
       if (!tilePos) {
         playSound(ERROR_SOUND);
+      } else if (room.isEatable(tilePos.x, tilePos.y)) {
+        this.startEating(tilePos);
       } else if (room.hasTag(tilePos.x, tilePos.y, TileTagName.MechSwitch)) {
         room.toggleMechSwitch(tilePos.x, tilePos.y);
-      } else {
-        this.startEating(tilePos);
       }
     }
 
