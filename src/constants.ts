@@ -79,6 +79,7 @@ export enum RectRegionFieldName {
 
 export enum PlayerFieldName {
   Memory = "memory",
+  Eggs = "eggs",
 }
 
 export enum LevelFieldName {

@@ -129,5 +129,9 @@ export class Projectile {
 }
 
 function canFlyThrough(room: Room, x: number, y: number): boolean {
-  return room.isWalkable(x, y) || room.hasTag(x, y, TileTagName.LowObstacle);
+  return (
+    room.getTileIndex(x, y) == null ||
+    room.isWalkable(x, y) ||
+    room.hasTag(x, y, TileTagName.LowObstacle)
+  );
 }

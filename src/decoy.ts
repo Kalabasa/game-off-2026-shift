@@ -9,10 +9,10 @@ const DECOY_TEXTURE = await Assets.load<Texture>({
 });
 
 export class Decoy extends Creature {
-  protected readonly dampenFactor = 0.4;
+  protected readonly dampenFactor = 0.8;
   protected readonly moveFactor = 0.7;
-  protected readonly mass = 1;
-  readonly radius = 6;
+  protected readonly mass = 0.1;
+  readonly radius = 4;
   readonly view = new Sprite({
     texture: DECOY_TEXTURE,
     anchor: { x: 0.5, y: 0.67 },

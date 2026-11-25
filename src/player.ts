@@ -74,6 +74,7 @@ export class Player extends Creature {
     x: number,
     y: number,
     mimicMemory: number[],
+    eggs: TileTagName[],
     private readonly mimicMenu: MimicMenu,
     private readonly dialog: Dialog,
   ) {
@@ -85,6 +86,7 @@ export class Player extends Creature {
         tileId;
       this.eatenMimicTargets.add(findTileIdWithFacing(tileId, Facing.East));
     });
+    for (const egg of eggs) this.eggs.set(egg, EggState.Got);
   }
 
   private readonly mimicMemory: (number | undefined)[] = new Array(8).fill(
@@ -195,8 +197,31 @@ export class Player extends Creature {
 
     if (this.cooldown > 0) this.cooldown--;
 
-    if (Input.Decoy.isJustPressed && this.eggs.has(TileTagName.EggDecoy)) {
-      room.addDecoy(new Decoy(this.x, this.y));
+    const isDecoyPressed =
+      Input.Decoy.isJustPressed && this.eggs.has(TileTagName.EggDecoy);
+    if (isDecoyPressed && this.mimicTarget == null) {
+      const decoy = new Decoy(this.x, this.y);
+      decoy.addVelocityForDistance(
+        Math.cos(this.faceAngle) * room.tileSize,
+        Math.sin(this.faceAngle) * room.tileSize,
+      );
+      room.addDecoy(decoy);
+    } else if (isDecoyPressed && this.mimicTarget != null) {
+      const tilePos = room.getTilePosInFront(
+        this.x,
+        this.y,
+        getNearestFacing(this.faceAngle),
+      );
+      if (room.isWalkable(tilePos.x, tilePos.y)) {
+        room.addTile(
+          tilePos.x,
+          tilePos.y,
+          this.mimicTarget,
+          this.getMimicFacing(),
+        );
+      } else {
+        playSound(ERROR_SOUND);
+      }
     }
 
     const facingPressed = Input.getFacingJustPressed();

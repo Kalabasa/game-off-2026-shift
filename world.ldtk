@@ -9266,7 +9266,64 @@
 					"seed": 5006348,
 					"overrideTilesetUid": null,
 					"gridTiles": [],
-					"entityInstances": []
+					"entityInstances": [
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [6,5],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "c8a190f0-e4f0-11f1-8435-f385d4047738",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [104,88],
+							"fieldInstances": [
+								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Suit", "Launcher", "DeskChair" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+									"id": "V_String",
+									"params": ["Suit"]
+								}, {
+									"id": "V_String",
+									"params": ["Launcher"]
+								}, {
+									"id": "V_String",
+									"params": ["DeskChair"]
+								} ] },
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [ "EggMap", "EggReach", "EggDecoy" ], "__tile": null, "defUid": 103, "realEditorValues": [ {
+									"id": "V_String",
+									"params": ["EggMap"]
+								}, {
+									"id": "V_String",
+									"params": ["EggReach"]
+								}, {
+									"id": "V_String",
+									"params": ["EggDecoy"]
+								} ] }
+							],
+							"__worldX": 1384,
+							"__worldY": -296
+						},
+						{
+							"__identifier": "Guard",
+							"__grid": [2,9],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 76, "x": 0, "y": 16, "w": 16, "h": 16 },
+							"__smartColor": "#D04040",
+							"iid": "b3459aa0-e4f0-11f1-8435-a5af4ebabb28",
+							"width": 10,
+							"height": 10,
+							"defUid": 5,
+							"px": [40,152],
+							"fieldInstances": [
+								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 7, "realEditorValues": [] },
+								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 18, "realEditorValues": [] }
+							],
+							"__worldX": 1320,
+							"__worldY": -232
+						}
+					]
 				},
 				{
 					"__identifier": "Furniture",
@@ -9321,7 +9378,7 @@
 						2,2,2,2,1,1,1,1,1,1,1,1,1,2,1,1,1,2,1,2,2,2,2,2,1,2,2,2,1,2,2,2,2,2,1,
 						1,2,2,1,2,1,1,1,2,1,2,2,2,1,2,1,1,1,1,1,1,2,2,1,2,1,1,1,2,1,2,1,2,1,2,
 						1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,1,2,2,2,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,
-						2,1,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+						2,1,2,2,2,1,1,1,1,1,1,1,1,1,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1
 					],
 					"autoLayerTiles": [
 						{ "px": [16,16], "src": [0,0], "f": 0, "t": 0, "d": [50,21], "a": 1 },
@@ -9429,6 +9486,11 @@
 						{ "px": [192,160], "src": [0,0], "f": 0, "t": 0, "d": [50,212], "a": 1 },
 						{ "px": [208,160], "src": [0,0], "f": 0, "t": 0, "d": [50,213], "a": 1 },
 						{ "px": [224,160], "src": [0,0], "f": 0, "t": 0, "d": [50,214], "a": 1 },
+						{ "px": [64,176], "src": [0,0], "f": 0, "t": 0, "d": [50,224], "a": 1 },
+						{ "px": [80,176], "src": [0,0], "f": 0, "t": 0, "d": [50,225], "a": 1 },
+						{ "px": [96,176], "src": [0,0], "f": 0, "t": 0, "d": [50,226], "a": 1 },
+						{ "px": [112,176], "src": [0,0], "f": 0, "t": 0, "d": [50,227], "a": 1 },
+						{ "px": [128,176], "src": [0,0], "f": 0, "t": 0, "d": [50,228], "a": 1 },
 						{ "px": [272,80], "src": [0,96], "f": 1, "t": 48, "d": [49,117], "a": 1 },
 						{ "px": [80,128], "src": [0,96], "f": 0, "t": 48, "d": [49,165], "a": 1 },
 						{ "px": [112,128], "src": [0,96], "f": 1, "t": 48, "d": [49,167], "a": 1 },
@@ -9437,6 +9499,8 @@
 						{ "px": [80,112], "src": [0,64], "f": 0, "t": 32, "d": [48,145], "a": 1 },
 						{ "px": [112,112], "src": [0,64], "f": 1, "t": 32, "d": [48,147], "a": 1 },
 						{ "px": [240,112], "src": [0,64], "f": 0, "t": 32, "d": [48,155], "a": 1 },
+						{ "px": [48,176], "src": [0,64], "f": 1, "t": 32, "d": [48,223], "a": 1 },
+						{ "px": [144,176], "src": [0,64], "f": 0, "t": 32, "d": [48,229], "a": 1 },
 						{ "px": [0,16], "src": [0,80], "f": 1, "t": 40, "d": [47,20], "a": 1 },
 						{ "px": [304,16], "src": [0,80], "f": 0, "t": 40, "d": [47,39], "a": 1 },
 						{ "px": [0,32], "src": [0,80], "f": 1, "t": 40, "d": [47,40], "a": 1 },
@@ -9489,13 +9553,6 @@
 						{ "px": [288,112], "src": [16,64], "f": 0, "t": 33, "d": [45,158], "a": 1 },
 						{ "px": [16,176], "src": [16,64], "f": 0, "t": 33, "d": [45,221], "a": 1 },
 						{ "px": [32,176], "src": [16,64], "f": 0, "t": 33, "d": [45,222], "a": 1 },
-						{ "px": [48,176], "src": [16,64], "f": 0, "t": 33, "d": [45,223], "a": 1 },
-						{ "px": [64,176], "src": [16,64], "f": 0, "t": 33, "d": [45,224], "a": 1 },
-						{ "px": [80,176], "src": [16,64], "f": 0, "t": 33, "d": [45,225], "a": 1 },
-						{ "px": [96,176], "src": [16,64], "f": 0, "t": 33, "d": [45,226], "a": 1 },
-						{ "px": [112,176], "src": [16,64], "f": 0, "t": 33, "d": [45,227], "a": 1 },
-						{ "px": [128,176], "src": [16,64], "f": 0, "t": 33, "d": [45,228], "a": 1 },
-						{ "px": [144,176], "src": [16,64], "f": 0, "t": 33, "d": [45,229], "a": 1 },
 						{ "px": [160,176], "src": [16,64], "f": 0, "t": 33, "d": [45,230], "a": 1 },
 						{ "px": [192,176], "src": [16,64], "f": 0, "t": 33, "d": [45,232], "a": 1 },
 						{ "px": [208,176], "src": [16,64], "f": 0, "t": 33, "d": [45,233], "a": 1 },
@@ -10385,43 +10442,6 @@
 							],
 							"__worldX": 2264,
 							"__worldY": 360
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [17,9],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "c8a190f0-e4f0-11f1-8435-f385d4047738",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [280,152],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Suit", "Launcher", "DeskChair" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-									"id": "V_String",
-									"params": ["Suit"]
-								}, {
-									"id": "V_String",
-									"params": ["Launcher"]
-								}, {
-									"id": "V_String",
-									"params": ["DeskChair"]
-								} ] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [ "EggMap", "EggReach", "EggDecoy" ], "__tile": null, "defUid": 103, "realEditorValues": [ {
-									"id": "V_String",
-									"params": ["EggMap"]
-								}, {
-									"id": "V_String",
-									"params": ["EggReach"]
-								}, {
-									"id": "V_String",
-									"params": ["EggDecoy"]
-								} ] }
-							],
-							"__worldX": 2520,
-							"__worldY": 344
 						},
 						{
 							"__identifier": "Guard",

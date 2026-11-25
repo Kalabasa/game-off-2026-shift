@@ -574,6 +574,23 @@ export class Room {
     return i === undefined ? -1 : (this.tileIds[i].at(-1) ?? -1);
   }
 
+  addTile(x: number, y: number, tileId: number, facing: Facing) {
+    const i = Preconditions.require(this.getTileIndex(x, y));
+    this.tileIds[i].push(tileId);
+    this.facings[i].push(facing);
+    const sprite = new Sprite(getTileTexture(tileId));
+    sprite.anchor.set(0.5);
+    sprite.position.copyFrom(this.getTilePos(x, y));
+    sprite.setSize(this.tileSize, this.tileSize);
+    if (facing === Facing.West) sprite.scale.x = -sprite.scale.x;
+    this.furnitureSprites.push(sprite);
+    this.spriteView.addChild(sprite);
+    if (this.hasTag(x, y, TileTagName.DrawnUnderObjects)) {
+      this.drawnUnderObjectsSprites.push(sprite);
+    }
+    this.field.setWalkableAt(x, y, this.isWalkable(x, y));
+  }
+
   removeTile(x: number, y: number) {
     const i = Preconditions.require(this.getTileIndex(x, y));
     this.tileIds[i].pop();
@@ -680,7 +697,7 @@ export class Room {
   }
 
   isWalkable(x: number, y: number): boolean {
-    if (this.getTileIndex(x, y) === undefined) return true;
+    if (this.getTileIndex(x, y) === undefined) return false;
     if (this.getTileIdAt(x, y) !== -1) {
       return this.hasTag(x, y, TileTagName.Walkable);
     }

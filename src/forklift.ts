@@ -150,6 +150,13 @@ export class Forklift extends Enemy {
     ) {
       this.path.shift();
     }
+    if (
+      this.path.length &&
+      !room.isWalkable(this.path[0].x, this.path[0].y)
+    ) {
+      this.path = [];
+      this.target = null;
+    }
     const next = this.path[0];
     if (next) {
       const dx = next.x - this.x;

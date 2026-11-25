@@ -45,6 +45,11 @@ export abstract class Walker {
     this.walkDistance += distance;
   }
 
+  addVelocityForDistance(dx: number, dy: number) {
+    this.velocity.x += dx * (1 - this.dampenFactor);
+    this.velocity.y += dy * (1 - this.dampenFactor);
+  }
+
   protected updateWalk(
     sheet: Spritesheet,
     tagName: string,
@@ -74,7 +79,7 @@ export abstract class Walker {
   }
 
   private resolveWalkerCollisions(room: Room) {
-    const walkers: Walker[] = [room.player, ...room.enemies];
+    const walkers: Walker[] = [...room.creatures, ...room.enemies];
     for (const other of walkers) {
       if (other === this) continue;
 

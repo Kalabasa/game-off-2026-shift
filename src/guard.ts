@@ -531,6 +531,13 @@ export class Guard extends Enemy {
       this.retarget(room, target);
     }
 
+    if (
+      this.path?.length &&
+      !room.isWalkable(this.path[0].x, this.path[0].y)
+    ) {
+      this.path = null;
+    }
+
     const isNewPath = !this.path;
     this.path ??= room.pathfinder.findPath(
       this.x,

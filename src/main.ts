@@ -81,6 +81,9 @@ const player = new Player(
       (f) => f.__identifier === PlayerFieldName.Memory,
     )?.__value ?? []) as string[]
   ).map(findMimicTargetWithTag),
+  (start.entity.fieldInstances.find(
+    (f) => f.__identifier === PlayerFieldName.Eggs,
+  )?.__value ?? []) as TileTagName[],
   mimicMenu,
   dialog,
 );
