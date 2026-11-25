@@ -1,6 +1,6 @@
 import { Container, Sprite } from "pixi.js";
 import { createBitmapText } from "../text";
-import { GUARD_SHEET, ICONS_SHEET } from "../guard";
+import { ICONS_SHEET } from "../guard";
 import { createDiorama } from "./diorama";
 import type { Scene } from ".";
 import type { Room } from "../room";
@@ -70,24 +70,13 @@ export const blendingInScene: Scene = {
       });
       diorama.addChild(playerIndicator);
 
-      const guard = new Sprite({
-        texture:
-          GUARD_SHEET.textures[
-            iconNames[i] === "alert-0" ? "aim-east-0" : "idle-east-0"
-          ],
-        anchor: { x: 0.5, y: 0.67 },
-      });
-      guard.scale.x = -1;
-      guard.position.set(2.5 * 16, 1.5 * 16);
-      diorama.addChild(guard);
-
       diorama.x = i * (diorama.width + 24);
       dioramaRow.addChild(diorama);
       if (!iconNames[i]) return;
 
       const icon = new Sprite(ICONS_SHEET.textures[iconNames[i]]);
       icon.anchor.set(0.5);
-      icon.position.set(guard.x, guard.y - 16);
+      icon.position.set(2.5 * 16, 1.5 * 16);
       diorama.addChild(icon);
     });
     content.addChild(dioramaRow);

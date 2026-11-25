@@ -262,6 +262,7 @@ const TRACKS: Track[] = [
           guitarRiff2Url,
           guitarRiff3Url,
         ]),
+        volume: Math.min(0.7, 10 * p ** 0.5),
       };
     },
   },

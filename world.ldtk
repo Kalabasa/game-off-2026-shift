@@ -1892,6 +1892,22 @@
 							}] }],
 							"__worldX": 2272,
 							"__worldY": -160
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [4,4],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "63f0eaa0-e4f0-11f1-b74d-87747501704e",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [72,72],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] }],
+							"__worldX": 2312,
+							"__worldY": -120
 						}
 					]
 				},
@@ -7365,25 +7381,6 @@
 							],
 							"__worldX": 1768,
 							"__worldY": 696
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [7,1],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "0113d190-e4f0-11f1-b74d-9d64e3bbe1b1",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [120,24],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": ["Suit"], "__tile": null, "defUid": 78, "realEditorValues": [{
-								"id": "V_String",
-								"params": ["Suit"]
-							}] }],
-							"__worldX": 1720,
-							"__worldY": 600
 						}
 					]
 				},
