@@ -321,9 +321,7 @@ export class Player extends Walker {
     const showsMoveFrame =
       moveTagName && (this.isWalking || !showsTileWhenNotMoving);
     this.mimicGraphics.render({
-      texture: showsMoveFrame
-        ? this.walkFrame.texture
-        : getTileTexture(tileId),
+      texture: showsMoveFrame ? this.walkFrame.texture : getTileTexture(tileId),
       isFlipped: isMimicFlipped,
       tier: this.mimicEvaluation?.tier ?? 0,
     });
@@ -344,7 +342,7 @@ export class Player extends Walker {
   shouldShowEatPrompt(room: Room) {
     if (!this.eatableTile) return false;
     const memory = this.mimicMemory.filter((t) => t != null).length;
-    if (this.eatableTile.frames < FPS * memory) return false;
+    if (this.eatableTile.frames < FPS * (memory - 1)) return false;
     const { tilePos } = this.eatableTile;
     return !this.isInMemory(room.getTileIdAt(tilePos.x, tilePos.y));
   }
