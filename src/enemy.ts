@@ -35,8 +35,14 @@ export abstract class Enemy extends Walker {
     return this.creatureDetectedTime > 0;
   }
 
-  isCreatureRecognized() {
-    return this.creatureDetectedTime > RECOGNIZE_TIME;
+  isCreatureRecognized(room: Room, creature: Creature) {
+    return (
+      this.creatureDetectedTime > RECOGNIZE_TIME &&
+      creature.isRecognizable(
+        room,
+        Math.hypot(creature.x - this.x, creature.y - this.y),
+      )
+    );
   }
 
   getDetectedCreatures() {
@@ -98,7 +104,9 @@ export abstract class Enemy extends Walker {
   private detectsCreature(room: Room, creature: Creature): boolean {
     if (!creature.isTargetable()) return false;
     const detectionRadius = creature.getDetectionTileRadius() * room.tileSize;
-    if (Math.hypot(creature.x - this.x, creature.y - this.y) > detectionRadius) {
+    if (
+      Math.hypot(creature.x - this.x, creature.y - this.y) > detectionRadius
+    ) {
       return false;
     }
 

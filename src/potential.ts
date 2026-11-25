@@ -126,7 +126,7 @@ export class PotentialField {
     cell.error = 0;
   }
 
-  update(enemies: Enemy[], player: Player) {
+  update(room: Room, enemies: Enemy[], player: Player) {
     this.forEachCell((cell) => (cell.exposure = 0));
     for (const enemy of enemies) {
       for (const { x, y, exposure } of enemy.getFov()) {
@@ -138,9 +138,11 @@ export class PotentialField {
     this.time++;
 
     const recognizedCreatures = new Set<Creature>(
-      enemies
-        .filter((enemy) => enemy.isCreatureRecognized())
-        .flatMap((enemy) => enemy.getDetectedCreatures()),
+      enemies.flatMap((enemy) =>
+        enemy
+          .getDetectedCreatures()
+          .filter((creature) => enemy.isCreatureRecognized(room, creature)),
+      ),
     );
     if (!player.alive) recognizedCreatures.add(player);
     if (recognizedCreatures.size) {
@@ -181,7 +183,8 @@ export class PotentialField {
           (!cellDx && !cellDy) ||
           this.cells[cy + cellDy]?.[cx + cellDx]?.walkable,
       ).map(([cellDx, cellDy]) => this.cells[cy + cellDy][cx + cellDx]);
-      for (const cell of cells) cell.value += 1 / cells.length / positions.length;
+      for (const cell of cells)
+        cell.value += 1 / cells.length / positions.length;
     }
     this.lastRecognizedTime = this.time;
   }

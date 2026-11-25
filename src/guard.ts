@@ -156,8 +156,14 @@ export class Guard extends Enemy {
 
     this.updateVision(room);
     this.updateAlertState(room);
-    if (this.alertState === AlertState.Alert && this.creatureDetectedTime === 1) {
-      const creatureProb = room.field.getProbabilityAt(creature!.x, creature!.y);
+    if (
+      this.alertState === AlertState.Alert &&
+      this.creatureDetectedTime === 1
+    ) {
+      const creatureProb = room.field.getProbabilityAt(
+        creature!.x,
+        creature!.y,
+      );
       if (
         creatureProb > 0 &&
         creatureProb < room.field.getMaxProbability() * 1e-9
@@ -275,8 +281,9 @@ export class Guard extends Enemy {
   }
 
   private calcAimDuration(creature: Creature, room: Room) {
-    return Math.hypot(this.x - creature.x, this.y - creature.y) <=
-      AIM_CLOSE_RANGE * room.tileSize
+    const distance = Math.hypot(this.x - creature.x, this.y - creature.y);
+    return distance <= AIM_CLOSE_RANGE * room.tileSize &&
+      creature.isRecognizable(room, distance)
       ? AIM_TIME_CLOSE
       : AIM_TIME_FAR;
   }
@@ -378,13 +385,7 @@ export class Guard extends Enemy {
     if (maxProb < MIN_TARGET_P * 0.9) return AlertState.Idle;
     if (
       (this.alertState === AlertState.Alert && maxProb >= 0.03) ||
-      (this.isCreatureRecognized() &&
-        (Math.hypot(
-          this.nearestDetectedCreature!.x - this.x,
-          this.nearestDetectedCreature!.y - this.y,
-        ) <=
-          room.tileSize * 1.25 ||
-          this.nearestDetectedCreature!.isMoving()))
+      this.isCreatureRecognized(room, this.nearestDetectedCreature!)
     ) {
       return AlertState.Alert;
     } else {

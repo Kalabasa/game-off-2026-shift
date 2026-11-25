@@ -8,9 +8,11 @@ export abstract class Creature extends Walker {
 
   abstract isTargetable(): boolean;
 
+  // detect = notice the creature/something, become suspicious
   abstract getDetectionTileRadius(): number;
 
-  abstract isMoving(): boolean;
+  // recognize = know the creature, confirm suspicion
+  abstract isRecognizable(room: Room, distance: number): boolean;
 
   abstract onShot(room: Room): void;
 }

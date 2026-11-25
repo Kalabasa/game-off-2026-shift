@@ -23,8 +23,8 @@ export class Decoy extends Creature {
     return 24;
   }
 
-  isMoving() {
-    return false;
+  isRecognizable() {
+    return true;
   }
 
   onShot(room: Room) {
