@@ -23,9 +23,10 @@ export function findBlocked(room: Room, x: number, y: number) {
 }
 
 export function arePathsBlocked(room: Room, x: number, y: number) {
-  const ringWalls = getRingPositions(room, x, y, true).map((pos) =>
-    room.isWall(pos.x, pos.y),
-  );
+  const tilePos = room.getTilePos(x, y);
+  const ringWalls = getRingPositions(room, x, y, true)
+    .filter((pos) => pos.x === tilePos.x || pos.y === tilePos.y)
+    .map((pos) => room.isWall(pos.x, pos.y));
 
   const nonWallGroupCount = ringWalls.filter(
     (isWall, i) => !isWall && ringWalls.at(i - 1),

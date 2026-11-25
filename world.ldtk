@@ -4551,22 +4551,6 @@
 							],
 							"__worldX": 1896,
 							"__worldY": 312
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [4,9],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "d4014ac0-e4f0-11f1-b74d-058d4a782f60",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [72,152],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] }],
-							"__worldX": 1672,
-							"__worldY": 344
 						}
 					]
 				},
@@ -9117,23 +9101,26 @@
 					"gridTiles": [],
 					"entityInstances": [
 						{
-							"__identifier": "Guard",
-							"__grid": [1,9],
+							"__identifier": "TestPlayer",
+							"__grid": [6,5],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
-							"__tile": { "tilesetUid": 76, "x": 0, "y": 16, "w": 16, "h": 16 },
-							"__smartColor": "#D04040",
-							"iid": "dabc73d0-e4f0-11f1-b74d-41f2ab1fcc65",
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "d4014ac0-e4f0-11f1-b74d-058d4a782f60",
 							"width": 10,
 							"height": 10,
-							"defUid": 5,
-							"px": [24,152],
-							"fieldInstances": [
-								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 7, "realEditorValues": [] },
-								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 18, "realEditorValues": [] }
-							],
-							"__worldX": 1304,
-							"__worldY": -232
+							"defUid": 77,
+							"px": [104,88],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Crate" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+								"id": "V_String",
+								"params": ["DeskChair"]
+							}, {
+								"id": "V_String",
+								"params": ["Crate"]
+							} ] }],
+							"__worldX": 1384,
+							"__worldY": -296
 						}
 					]
 				},
@@ -9159,7 +9146,10 @@
 					"autoLayerTiles": [],
 					"seed": 3944056,
 					"overrideTilesetUid": null,
-					"gridTiles": [],
+					"gridTiles": [
+						{ "px": [96,48], "src": [16,352], "f": 0, "t": 177, "d": [66], "a": 1 },
+						{ "px": [128,80], "src": [16,176], "f": 0, "t": 89, "d": [108], "a": 1 }
+					],
 					"entityInstances": []
 				},
 				{

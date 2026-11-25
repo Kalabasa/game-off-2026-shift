@@ -21,6 +21,7 @@ import {
 import mimicOverlaySheetData from "../assets/generated/mimic_overlay.json";
 import mimicOverlaySheetUrl from "../assets/generated/mimic_overlay.png?url";
 import {
+  findFrameAt,
   findLoopedFrameAt,
   findRepeatedFrameAt,
   getTagFrames,
@@ -77,7 +78,7 @@ const VIGNETTE_TEXTURE = new Texture({
 });
 
 export class MimicIndicators {
-  readonly view = new Container();
+  readonly view = new Container({ sortableChildren: true });
   private lastEvaluation: MimicEvaluation | undefined;
   private playingIndicator:
     | {
@@ -88,6 +89,7 @@ export class MimicIndicators {
         startMs: number;
       }
     | undefined;
+  private playerIndicatorStartMs = 0;
 
   update(room: Room) {
     const nowMs = performance.now();
@@ -110,6 +112,10 @@ export class MimicIndicators {
     }
 
     const evaluation = room.player.mimicEvaluation;
+    if (evaluation?.playerIndicator !== this.lastEvaluation?.playerIndicator) {
+      this.playerIndicatorStartMs = nowMs;
+    }
+
     const indicator = evaluation?.worldIndicator;
     const lastIndicator = this.lastEvaluation?.worldIndicator;
     if (
@@ -163,13 +169,20 @@ export class MimicIndicators {
     const nowMs = performance.now();
     const { playerIndicator, worldIndicator: indicator } =
       player.mimicEvaluation;
+    const playerIndicatorFrames = getTagFrames(
+      ICONS_SHEET,
+      `t${playerIndicator}`,
+    );
     this.view.addChild(
       new Sprite({
-        texture: findLoopedFrameAt(
-          getTagFrames(ICONS_SHEET, `t${playerIndicator}`),
-          nowMs,
-        ).frame.texture,
+        texture: (
+          findFrameAt(
+            playerIndicatorFrames,
+            nowMs - this.playerIndicatorStartMs,
+          ) ?? playerIndicatorFrames.at(-1)!
+        ).texture,
         anchor: 0.5,
+        zIndex: 1,
         position: {
           x: Math.round(player.x),
           y: Math.round(player.y + room.tileSize * 0.75),

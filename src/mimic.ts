@@ -117,7 +117,7 @@ function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
 
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
-    return { tier: 1, playerIndicator: 1, worldIndicator: blockedIndicator };
+    return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
   }
 
   const posInFront = getPosInFront(room, player);
@@ -175,7 +175,7 @@ function evaluateTableChairMimic(
 
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
-    return { tier: 1, playerIndicator: 1, worldIndicator: blockedIndicator };
+    return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
   }
 
   const posInFront = getPosInFront(room, player);
@@ -277,7 +277,7 @@ function evaluatePlantMimic(room: Room, player: Player): MimicEvaluation {
 
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
-    return { tier: 1, playerIndicator: 1, worldIndicator: blockedIndicator };
+    return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
   }
 
   const playerTilePos = room.getTilePos(x, y);
@@ -313,7 +313,7 @@ function evaluateCrateMimic(room: Room, player: Player): MimicEvaluation {
 
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
-    return { tier: 1, playerIndicator: 1, worldIndicator: blockedIndicator };
+    return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
   }
 
   const adjacentCratePos = getAdjacentPositions(room, x, y).find((pos) =>
@@ -345,7 +345,7 @@ function evaluateLauncherMimic(room: Room, player: Player): MimicEvaluation {
 
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
-    return { tier: 1, playerIndicator: 1, worldIndicator: blockedIndicator };
+    return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
   }
 
   const posInFront = getPosInFront(room, player);
@@ -382,7 +382,7 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
 
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
-    return { tier: 1, playerIndicator: 1, worldIndicator: blockedIndicator };
+    return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
   }
 
   const posInFront = getPosInFront(room, player);
