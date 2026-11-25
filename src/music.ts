@@ -217,12 +217,16 @@ const TRACKS: Track[] = [
   },
   {
     urls: [brassChase0Url, brassChase1Url, stingPrechaseUrl],
-    evaluate: ({ section, beat, context }) => {
+    evaluate: ({ bar, beat, context }) => {
       if (context.hasChaseStarted) {
         return { play: stingPrechaseUrl, playBeat: beat - 1 };
       }
-      if (beat !== 0 || section !== 1 || !context.isChase) return null;
-      return { play: pickRandom([brassChase0Url, brassChase1Url]) };
+      if ((bar % 8 >= 2 && bar % 8 < 6) || beat !== 2 || !context.isChase) {
+        return null;
+      }
+      return {
+        play: [brassChase0Url, brassChase1Url][bar % 2],
+      };
     },
   },
   {
