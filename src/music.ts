@@ -545,7 +545,9 @@ function calculateContext(
 
   let { isTension } = lastContext;
   if (maxAlertState > lastContext.maxAlertState) isTension = true;
-  if (maxAlertState === AlertState.Idle) isTension = false;
+  if (maxAlertState === AlertState.Idle || !room.player.alive) {
+    isTension = false;
+  }
 
   const isPlayerInVision = room.enemies.some(
     (enemy) =>
@@ -566,7 +568,7 @@ function calculateContext(
   let { chaseConditionLastTime } = lastContext;
   if (hasRoomChanged) chaseConditionLastTime = -Infinity;
   if (isChaseCondition) chaseConditionLastTime = time;
-  const isChase = time - chaseConditionLastTime < 4;
+  const isChase = room.player.alive && time - chaseConditionLastTime < 4;
 
   const { player } = room;
   const playerIndicator = player.mimicEvaluation?.playerIndicator ?? 0;
