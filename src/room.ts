@@ -650,7 +650,11 @@ export class Room {
   }
 
   isEatable(x: number, y: number): boolean {
-    return this.isMimicTarget(x, y) || this.hasTag(x, y, TileTagName.EggMap);
+    return (
+      this.isMimicTarget(x, y) ||
+      this.hasTag(x, y, TileTagName.EggMap) ||
+      this.hasTag(x, y, TileTagName.EggDecoy)
+    );
   }
 
   isInteractable(x: number, y: number): boolean {

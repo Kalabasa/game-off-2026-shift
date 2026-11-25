@@ -195,7 +195,9 @@ export class Player extends Creature {
 
     if (this.cooldown > 0) this.cooldown--;
 
-    if (Input.Decoy.isJustPressed) room.addDecoy(new Decoy(this.x, this.y));
+    if (Input.Decoy.isJustPressed && this.eggs.has(TileTagName.EggDecoy)) {
+      room.addDecoy(new Decoy(this.x, this.y));
+    }
 
     const facingPressed = Input.getFacingJustPressed();
     const d = Input.getDirection();
@@ -521,8 +523,11 @@ export class Player extends Creature {
 
     if (progress < 1) return;
     this.eating = undefined;
-    if (room.hasTag(tilePos.x, tilePos.y, TileTagName.EggMap)) {
-      this.eggs.set(TileTagName.EggMap, EggState.Pending);
+    const eggTag = [TileTagName.EggMap, TileTagName.EggDecoy].find((tag) =>
+      room.hasTag(tilePos.x, tilePos.y, tag),
+    );
+    if (eggTag) {
+      this.eggs.set(eggTag, EggState.Pending);
       room.removeTile(tilePos.x, tilePos.y);
       playSound(SWALLOW_SOUND);
       return;
