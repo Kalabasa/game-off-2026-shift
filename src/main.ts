@@ -12,7 +12,7 @@ import {
 } from "pixi.js";
 import m6x11Url from "../assets/m6x11.ttf?url";
 import { findRepeatedFrameAt, getTagFrames, getTagRepeat } from "./animation";
-import { BLACK, WHITE } from "./colors";
+import { BLACK, RED, WHITE } from "./colors";
 import {
   EntityName,
   Facing,
@@ -364,8 +364,13 @@ app.ticker.add((t) => {
     shownRoomNameIconName = roomNameIconName;
     roomNameIconStartMs = performance.now();
   }
-  roomNameIcon.visible = !!roomNameIconName;
+  const isRoomNameRed =
+    roomIndicator?.type === "block" &&
+    (performance.now() - roomNameIconStartMs) % 1000 < 500;
+  roomNameIcon.visible =
+    !!roomNameIconName && (roomIndicator?.type !== "block" || isRoomNameRed);
   roomNameMimicTargetSprite.visible = roomIndicator?.type === "block";
+  roomNameText.tint = isRoomNameRed ? RED : WHITE;
   if (roomNameIconName) {
     const frames = getTagFrames(
       MIMIC_OVERLAY_SHEET,
