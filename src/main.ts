@@ -21,6 +21,7 @@ import { MimicMenu } from "./mimic_menu";
 import { Vignette } from "./mimic_overlay";
 import { Input } from "./input";
 import { findEntity, findLevelAt } from "./ldtk";
+import { WorldMap } from "./map";
 import { isMusicOn, toggleMusic, updateMusic } from "./music";
 import { Player } from "./player";
 import { PostprocessFilter } from "./postprocess";
@@ -83,7 +84,9 @@ const player = new Player(
   mimicMenu,
   dialog,
 );
+const map = new WorldMap();
 let room = new Room(start.level, player);
+map.addExploredLevel(room.level);
 const world = new Container();
 world.addChild(room.view);
 
@@ -219,6 +222,7 @@ function checkExit() {
   player.view.removeFromParent();
   room.view.destroy({ children: true });
   room = new Room(next, player);
+  map.addExploredLevel(room.level);
   postprocessFilter.setSeed(room.level.uid);
   if (depth !== worldDepth) {
     const center = room.getTilePos(player.x, player.y);
