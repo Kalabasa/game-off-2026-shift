@@ -535,8 +535,8 @@ export class Player extends Walker {
 }
 
 function getNearestFacing(angle: number): Facing {
-  const x = Math.cos(angle);
-  const y = Math.sin(angle);
-  if (Math.abs(x) >= Math.abs(y)) return x > 0 ? Facing.East : Facing.West;
-  return y > 0 ? Facing.South : Facing.North;
+  const absAngle = Math.abs(angle);
+  if (absAngle <= Math.PI / 4) return Facing.East;
+  if (absAngle >= (Math.PI * 3) / 4) return Facing.West;
+  return angle > 0 ? Facing.South : Facing.North;
 }
