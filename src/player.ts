@@ -548,7 +548,7 @@ export class Player extends Creature {
 
     if (progress < 1) return;
     this.eating = undefined;
-    const eggTag = [TileTagName.EggMap, TileTagName.EggDecoy].find((tag) =>
+    const eggTag = [TileTagName.EggMap, TileTagName.EggCamo, TileTagName.EggDecoy].find((tag) =>
       room.hasTag(tilePos.x, tilePos.y, tag),
     );
     if (eggTag) {

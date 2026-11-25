@@ -496,7 +496,15 @@ function withBreak(evaluate: (room: Room, player: Player) => MimicEvaluation) {
     player: Player,
     lastEvaluation: MimicEvaluation | undefined,
   ): MimicEvaluation => {
-    const evaluation = evaluate(room, player);
+    let evaluation = evaluate(room, player);
+    if (player.getEggs().has(TileTagName.EggCamo) && evaluation.tier > 0) {
+      evaluation = {
+        ...evaluation,
+        tier: Math.min(evaluation.tier + 1, 4),
+        playerIndicator: Math.min(evaluation.playerIndicator + 1, 4),
+      };
+    }
+
     const lastIndicator = lastEvaluation?.worldIndicator;
     if (
       lastEvaluation &&

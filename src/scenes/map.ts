@@ -10,6 +10,12 @@ export const mapScene: Scene = {
     if (hasEggMap === lastHasEggMap) return;
 
     lastHasEggMap = hasEggMap;
-    dialog.show(createBitmapText(hasEggMap ? "map" : "nomap"));
+    dialog.show(
+      createBitmapText(
+        hasEggMap
+          ? "ability acquired: ECHOLOCATION\nMAP revealed"
+          : "ECHOLOCATION lost",
+      ),
+    );
   },
 };

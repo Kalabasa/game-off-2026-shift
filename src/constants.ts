@@ -59,6 +59,7 @@ export enum TileTagName {
   BrokenGlass = "BrokenGlass",
   LowObstacle = "LowObstacle",
   EggMap = "EggMap",
+  EggCamo = "EggCamo",
   EggDecoy = "EggDecoy",
   MechSwitch = "MechSwitch",
   MechDoor = "MechDoor",

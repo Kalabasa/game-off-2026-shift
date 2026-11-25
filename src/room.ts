@@ -670,6 +670,7 @@ export class Room {
     return (
       this.isMimicTarget(x, y) ||
       this.hasTag(x, y, TileTagName.EggMap) ||
+      this.hasTag(x, y, TileTagName.EggCamo) ||
       this.hasTag(x, y, TileTagName.EggDecoy)
     );
   }
