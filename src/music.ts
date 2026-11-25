@@ -46,7 +46,7 @@ import { AlertState } from "./guard";
 import { createSweepFilter } from "./sound";
 import type { Room } from "./room";
 
-const MUSIC_VOLUME = 2;
+const MUSIC_VOLUME = 1;
 
 type Section = 0 | 1;
 type Beat = 0 | 1 | 2 | 3;
@@ -221,7 +221,7 @@ const TRACKS: Track[] = [
       if (context.hasChaseStarted) {
         return { play: stingPrechaseUrl, playBeat: beat - 1 };
       }
-      if ((bar % 8 >= 2 && bar % 8 < 6) || beat !== 2 || !context.isChase) {
+      if (bar % 8 < 2 || bar % 8 >= 6 || beat !== 2 || !context.isChase) {
         return null;
       }
       return {
@@ -246,17 +246,14 @@ const TRACKS: Track[] = [
       }
 
       let p = 0;
+      if (context.playerIndicator > 1) p += 0.001;
       if (context.playerIndicator > 0 && context.isPlayerMoving) p += 0.002;
-      if (context.playerIndicator > 1) p += 0.002;
-      if (context.hasEnemyLos && !context.isPlayerInVision) p += 0.003;
-      if (
-        context.nearestEnemyDistance <= context.room!.tileSize &&
-        !context.isPlayerInVision
-      ) {
+      if (time - context.mimicMemoryLastAddTime < 5) p += 0.006;
+      if (time - context.playerIndicatorLastUpgradeTime < 5) p += 0.004;
+      if (context.hasEnemyLos) p += 0.01;
+      if (context.nearestEnemyDistance <= 1.5 * context.room!.tileSize) {
         p += 0.1;
       }
-      if (time - context.mimicMemoryLastAddTime < 5) p += 0.005;
-      if (time - context.playerIndicatorLastUpgradeTime < 5) p += 0.005;
       if (Math.random() > p) return null;
       return {
         play: pickRandom([
@@ -284,7 +281,11 @@ const TRACKS: Track[] = [
     evaluate: ({ time, section, beat, bar, context }) => {
       if (beat === 0) {
         if (context.isTension) return { play: bassTensionUrl };
-        if (bar % 4 < 2 && time - context.playerLastInVisionTime < 30) {
+        if (
+          bar % 4 < 2 &&
+          (time - context.playerLastInVisionTime < 30 ||
+            (context.playerIndicator > 0 && context.isPlayerMoving))
+        ) {
           const bassMoveUrls = [
             [bassMove0Url, bassMoveB0Url],
             [bassMove1Url, bassMoveB1Url],

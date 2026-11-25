@@ -7378,7 +7378,10 @@
 							"height": 10,
 							"defUid": 77,
 							"px": [120,24],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] }],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": ["Suit"], "__tile": null, "defUid": 78, "realEditorValues": [{
+								"id": "V_String",
+								"params": ["Suit"]
+							}] }],
 							"__worldX": 1720,
 							"__worldY": 600
 						}
