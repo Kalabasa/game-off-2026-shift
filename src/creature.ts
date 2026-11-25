@@ -14,5 +14,5 @@ export abstract class Creature extends Walker {
   // recognize = know the creature, confirm suspicion
   abstract isRecognizable(room: Room, distance: number): boolean;
 
-  abstract onShot(room: Room): void;
+  abstract onShot(room: Room, fromX: number, fromY: number): void;
 }

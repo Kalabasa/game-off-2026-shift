@@ -21,6 +21,7 @@ import {
 } from "./animation";
 import { Facing, FPS, TileTagName } from "./constants";
 import { Creature } from "./creature";
+import { Dart } from "./dart";
 import { Decoy } from "./decoy";
 import { findEmptySlot, type MimicMenu } from "./mimic_menu";
 import type { Dialog } from "./dialog";
@@ -366,8 +367,11 @@ export class Player extends Creature {
     return this.alive && !this.won;
   }
 
-  onShot() {
+  onShot(room: Room, fromX: number, fromY: number) {
     this.alive = false;
+    const dart = new Dart(this.x, this.y, fromX, fromY, true);
+    room.addDart(dart);
+    this.view.addChild(dart.view);
   }
 
   isMimicking() {

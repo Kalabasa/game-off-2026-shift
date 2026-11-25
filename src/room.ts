@@ -475,11 +475,7 @@ export class Room {
 
   addDart(dart: Dart) {
     this.darts.push(dart);
-    if (dart.isAttached) {
-      this.player.view.addChild(dart.view);
-    } else {
-      this.spriteView.addChild(dart.view);
-    }
+    if (!dart.isAttached) this.spriteView.addChild(dart.view);
   }
 
   destroyAttachedDarts() {

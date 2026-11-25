@@ -225,8 +225,8 @@ export class Guard extends Enemy {
 
       this.aimTime++;
       if (this.aimTime >= aimDuration) {
-        creature.onShot(room);
-        this.shoot(room, creature.x, creature.y, true);
+        creature.onShot(room, this.x, this.y);
+        this.shoot(room, creature.x, creature.y);
         playSound(HIT_SOUND);
         this.aimTime = 0;
       }
@@ -269,7 +269,10 @@ export class Guard extends Enemy {
           x += stepX;
           y += stepY;
         }
-        this.shoot(room, x - aimDirX * 3, y - aimDirY * 3, false);
+        const dartX = x - aimDirX * 3;
+        const dartY = y - aimDirY * 3;
+        this.shoot(room, dartX, dartY);
+        room.addDart(new Dart(dartX, dartY, this.x, this.y, false));
         room.particles.addSparks(x, y);
         playSound(CLATTER_SOUND);
       }
@@ -394,9 +397,8 @@ export class Guard extends Enemy {
     }
   }
 
-  private shoot(room: Room, x: number, y: number, isAttached: boolean) {
+  private shoot(room: Room, x: number, y: number) {
     playSound(GUNSHOT_SOUND);
-    room.addDart(new Dart(x, y, this.x, this.y, isAttached));
     room.breakGlassInTrajectory(this.x, this.y, x, y);
     room.particles.addTrail(this.x, this.y, x, y);
   }
