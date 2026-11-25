@@ -319,6 +319,7 @@ app.ticker.add((t) => {
   vignette.render();
   postprocessFilter.enabled = settingsMenu.isVisualFxOn();
   hudStrip.render(room);
+  map.view.visible = player.hasMap;
   map.render();
 
   renderTransitionSurface();

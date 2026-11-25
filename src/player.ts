@@ -60,6 +60,7 @@ export class Player extends Walker {
   readonly mimicGraphics: MimicGraphics;
   alive = true;
   won = false;
+  hasMap = false;
   private deadFrames = 0;
 
   constructor(
