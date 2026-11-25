@@ -347,6 +347,7 @@ export class Room {
     }
     this.field.update(this.enemies, this.player);
     this.tripwires.update(this, this.player);
+    this.mechSwitches.update(this);
     this.mimicIndicators.update(this);
     this.particles.update();
 
