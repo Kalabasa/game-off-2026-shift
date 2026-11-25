@@ -11,7 +11,7 @@
 	"iid": "7a7d8563-5123-4a6e-a3f3-0fd5b27aa861",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473703,
-	"nextUid": 99,
+	"nextUid": 100,
 	"identifierStyle": "Capitalize",
 	"toc": [],
 	"worldLayout": "GridVania",
@@ -1026,6 +1026,43 @@
 			"allowedRefsEntityUid": null,
 			"allowedRefTags": [],
 			"tilesetUid": null
+		},
+		{
+			"identifier": "music_silent",
+			"doc": null,
+			"__type": "Bool",
+			"uid": 99,
+			"type": "F_Bool",
+			"isArray": false,
+			"canBeNull": false,
+			"arrayMinLength": null,
+			"arrayMaxLength": null,
+			"editorDisplayMode": "Hidden",
+			"editorDisplayScale": 1,
+			"editorDisplayPos": "Above",
+			"editorLinkStyle": "StraightArrow",
+			"editorDisplayColor": null,
+			"editorAlwaysShow": false,
+			"editorShowInWorld": true,
+			"editorCutLongValues": true,
+			"editorTextSuffix": null,
+			"editorTextPrefix": null,
+			"useForSmartColor": false,
+			"exportToToc": false,
+			"searchable": false,
+			"min": null,
+			"max": null,
+			"regex": null,
+			"acceptFileTypes": null,
+			"defaultOverride": null,
+			"textLanguageMode": null,
+			"symmetricalRef": false,
+			"autoChainRef": true,
+			"allowOutOfLevelRef": true,
+			"allowedRefs": "OnlySame",
+			"allowedRefsEntityUid": null,
+			"allowedRefTags": [],
+			"tilesetUid": null
 		}
 	] },
 	"levels": [
@@ -1048,10 +1085,16 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Containment breach", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Containment breach"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Containment breach", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Containment breach"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": true, "__tile": null, "defUid": 99, "realEditorValues": [{
+					"id": "V_Bool",
+					"params": [ true ]
+				}] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -1442,10 +1485,16 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "A chair", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["A chair"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "A chair", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["A chair"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [{
+					"id": "V_Bool",
+					"params": [ false ]
+				}] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -1820,10 +1869,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Laboratory", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Laboratory"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Laboratory", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Laboratory"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -1892,22 +1944,6 @@
 							}] }],
 							"__worldX": 2272,
 							"__worldY": -160
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [4,4],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "63f0eaa0-e4f0-11f1-b74d-87747501704e",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [72,72],
-							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] }],
-							"__worldX": 2312,
-							"__worldY": -120
 						}
 					]
 				},
@@ -2287,10 +2323,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Lab storage", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Lab storage"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Lab storage", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Lab storage"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -2691,10 +2730,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Dining hall", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Dining hall"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Dining hall", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Dining hall"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -3110,10 +3152,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Laser alarms", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Laser alarms"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Laser alarms", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Laser alarms"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -3521,10 +3566,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Automatic lasers", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Automatic lasers"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Automatic lasers", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Automatic lasers"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -3974,10 +4022,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Offices", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Offices"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Offices", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Offices"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -4416,10 +4467,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Office wing", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Office wing"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Office wing", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Office wing"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -4857,10 +4911,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Lounge", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Lounge"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Lounge", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Lounge"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -5258,10 +5315,16 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Dormitories", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Dormitories"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Dormitories", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Dormitories"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": true, "__tile": null, "defUid": 99, "realEditorValues": [{
+					"id": "V_Bool",
+					"params": [ true ]
+				}] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -5593,10 +5656,16 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Hideout", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Hideout"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Hideout", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Hideout"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": true, "__tile": null, "defUid": 99, "realEditorValues": [{
+					"id": "V_Bool",
+					"params": [ true ]
+				}] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -5990,10 +6059,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Server room", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Server room"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Server room", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Server room"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -6397,10 +6469,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Lockers", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Lockers"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Lockers", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Lockers"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -6891,10 +6966,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "VIP room", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["VIP room"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "VIP room", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["VIP room"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -7325,10 +7403,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Specimen storage", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Specimen storage"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Specimen storage", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Specimen storage"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -7714,10 +7795,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Rec room", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Rec room"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Rec room", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Rec room"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -8150,10 +8234,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Collections", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Collections"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Collections", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Collections"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -8541,10 +8628,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Research processing", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Research processing"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Research processing", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Research processing"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -8637,6 +8727,22 @@
 							],
 							"__worldX": 2504,
 							"__worldY": 296
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [4,7],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "c69e0920-e4f0-11f1-b74d-0d12365ca86f",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [72,120],
+							"fieldInstances": [{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] }],
+							"__worldX": 2312,
+							"__worldY": 312
 						}
 					]
 				},
@@ -8978,10 +9084,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "TestRoom", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["TestRoom"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "TestRoom", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["TestRoom"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -9312,10 +9421,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Halls", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Halls"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Halls", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Halls"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -9687,10 +9799,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Secret specimen #2", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Secret specimen #2"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Secret specimen #2", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Secret specimen #2"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -10077,10 +10192,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Secret specimen #1", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Secret specimen #1"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Secret specimen #1", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Secret specimen #1"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -10476,10 +10594,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Grand hall", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Grand hall"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Grand hall", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Grand hall"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -10927,10 +11048,16 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Minor hall", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Minor hall"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Minor hall", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Minor hall"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": true, "__tile": null, "defUid": 99, "realEditorValues": [{
+					"id": "V_Bool",
+					"params": [ true ]
+				}] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -11333,10 +11460,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Outbound", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Outbound"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Outbound", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Outbound"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",
@@ -11770,10 +11900,13 @@
 			"__smartColor": "#9A9CAB",
 			"__bgPos": null,
 			"externalRelPath": null,
-			"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "Secret specimen #3", "__tile": null, "defUid": 98, "realEditorValues": [{
-				"id": "V_String",
-				"params": ["Secret specimen #3"]
-			}] }],
+			"fieldInstances": [
+				{ "__identifier": "name", "__type": "String", "__value": "Secret specimen #3", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Secret specimen #3"]
+				}] },
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] }
+			],
 			"layerInstances": [
 				{
 					"__identifier": "Entities",

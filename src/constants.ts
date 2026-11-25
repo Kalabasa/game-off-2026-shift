@@ -79,4 +79,5 @@ export enum PlayerFieldName {
 
 export enum LevelFieldName {
   Name = "name",
+  MusicSilent = "music_silent",
 }

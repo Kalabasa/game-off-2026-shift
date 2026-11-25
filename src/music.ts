@@ -1,6 +1,7 @@
 import { Sound, webaudio } from "@pixi/sound";
 import beatBaseUrl from "../assets/music/beat-base.wav?url";
 import beatAltUrl from "../assets/music/beat-alt.wav?url";
+import beatCoolUrl from "../assets/music/beat-cool.wav?url";
 import beatTension0Url from "../assets/music/beat-tension0.wav?url";
 import beatTension1Url from "../assets/music/beat-tension1.wav?url";
 import ambienceShortUrl from "../assets/music/ambience-short.wav?url";
@@ -41,7 +42,7 @@ import bassMoveB0Url from "../assets/music/bass-moveB0.wav?url";
 import bassMoveB1Url from "../assets/music/bass-moveB1.wav?url";
 import bassTensionUrl from "../assets/music/bass-tension.wav?url";
 import stringAmbienceUrl from "../assets/music/string-ambience.wav?url";
-import { TileTagName } from "./constants";
+import { LevelFieldName, TileTagName } from "./constants";
 import { AlertState } from "./guard";
 import { createSweepFilter } from "./sound";
 import type { Room } from "./room";
@@ -83,6 +84,7 @@ type Track = {
   urls: string[];
   hasSweepFilter?: boolean;
   allowsOverlap?: boolean;
+  playsInSilentRoom?: boolean;
   evaluate: (params: {
     time: number;
     beatDuration: number;
@@ -97,7 +99,14 @@ type Track = {
 
 const TRACKS: Track[] = [
   {
-    urls: [beatBaseUrl, beatAltUrl, beatTension0Url, beatTension1Url],
+    urls: [
+      beatBaseUrl,
+      beatAltUrl,
+      beatCoolUrl,
+      beatTension0Url,
+      beatTension1Url,
+    ],
+    playsInSilentRoom: true,
     evaluate: ({ time, section, beat, context, lastPlayed }) => {
       if (beat !== 0) return null;
       if (context.isTension) {
@@ -110,6 +119,13 @@ const TRACKS: Track[] = [
               ? lastPlayed.url
               : pickRandom(beatTensionUrls),
         };
+      }
+      if (
+        context.playerIndicator >= 2 &&
+        (context.hasEnemyLos ||
+          context.nearestEnemyDistance <= 1.5 * context.room!.tileSize)
+      ) {
+        return section === 0 ? { play: beatCoolUrl } : null;
       }
       return { play: section === 0 ? beatBaseUrl : beatAltUrl };
     },
@@ -262,7 +278,7 @@ const TRACKS: Track[] = [
           guitarRiff2Url,
           guitarRiff3Url,
         ]),
-        volume: Math.min(0.7, 10 * p ** 0.5),
+        volume: Math.min(0.7, 2 * p ** 0.5),
       };
     },
   },
@@ -325,6 +341,7 @@ const TRACKS: Track[] = [
   {
     urls: [stringAmbienceUrl],
     hasSweepFilter: true,
+    playsInSilentRoom: true,
     evaluate: ({ context }) => {
       if (!context.hasSpecialMimicTarget) return null;
       return { play: stringAmbienceUrl, playBeat: 0 };
@@ -433,8 +450,12 @@ export function updateMusic(room: Room) {
   }
   lastContext = context;
 
+  const isMusicSilent = room.level.fieldInstances.find(
+    (f) => f.__identifier === LevelFieldName.MusicSilent,
+  )!.__value as boolean;
   for (const track of TRACKS) {
     if (providedTracks.has(track)) continue;
+    if (isMusicSilent && !track.playsInSilentRoom) continue;
 
     const result = track.evaluate({
       time: nextBeat.time,
