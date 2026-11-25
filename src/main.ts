@@ -425,8 +425,6 @@ function update() {
     return;
   }
 
-  player.update(room);
-  if (mimicMenu.isOpen()) return;
   checkExit();
   room.update();
   vignette.update(room);

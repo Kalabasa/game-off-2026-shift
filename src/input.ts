@@ -6,6 +6,7 @@ const KEYS = {
   up: ["ArrowUp", "KeyW"],
   down: ["ArrowDown", "KeyS"],
   eat: ["KeyE"],
+  decoy: ["KeyC"],
   action: ["Enter", "Space"],
   back: ["Escape", "KeyM", "Backspace"],
 };
@@ -43,6 +44,7 @@ export const Input = {
   Up: new Command(KEYS.up),
   Down: new Command(KEYS.down),
   Eat: new Command(KEYS.eat),
+  Decoy: new Command(KEYS.decoy),
   Action: new Command(KEYS.action),
   Back: new Command(KEYS.back),
 

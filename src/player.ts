@@ -21,6 +21,7 @@ import {
 } from "./animation";
 import { Facing, FPS, TileTagName } from "./constants";
 import { Creature } from "./creature";
+import { Decoy } from "./decoy";
 import { findEmptySlot, type MimicMenu } from "./mimic_menu";
 import type { Dialog } from "./dialog";
 import { createBitmapText } from "./text";
@@ -185,6 +186,8 @@ export class Player extends Creature {
     this.deadFrames = 0;
 
     if (this.cooldown > 0) this.cooldown--;
+
+    if (Input.Decoy.isJustPressed) room.addDecoy(new Decoy(this.x, this.y));
 
     const facingPressed = Input.getFacingJustPressed();
     const d = Input.getDirection();

@@ -18,6 +18,7 @@ import {
   TileTagName,
 } from "./constants";
 import type { Creature } from "./creature";
+import type { Decoy } from "./decoy";
 import type { Enemy } from "./enemy";
 import { Forklift } from "./forklift";
 import { Guard } from "./guard";
@@ -340,6 +341,7 @@ export class Room {
   }
 
   update() {
+    for (const creature of this.creatures) creature.update(this);
     for (const enemy of this.enemies) enemy.update(this);
     this.launchers.update(this);
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
@@ -500,6 +502,11 @@ export class Room {
 
   toggleMechSwitch(x: number, y: number) {
     this.mechSwitches.toggle(this, x, y);
+  }
+
+  addDecoy(decoy: Decoy) {
+    this.creatures.push(decoy);
+    this.spriteView.addChild(decoy.view);
   }
 
   addGuard(guard: Guard) {
