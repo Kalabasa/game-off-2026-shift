@@ -241,7 +241,7 @@ function checkExit() {
   if (
     room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)
   ) {
-    blackFrames = 72;
+    blackFrames = 102;
     const sounds = ALERT_SOUNDS[AlertState.Idle];
     playSoundWithSweepFilter(
       sounds[Math.floor(Math.random() * sounds.length)],

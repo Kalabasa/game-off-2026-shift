@@ -53,6 +53,11 @@ export class TitleScreen {
   waitForStart(ticker: Ticker, room: Room) {
     return new Promise<void>((resolve) => {
       const checkInput = () => {
+        if (isMusicOn() && TITLE_MUSIC.isLoaded && !TITLE_MUSIC.isPlaying) {
+          TITLE_MUSIC.play();
+        }
+        if (!isMusicOn() && TITLE_MUSIC.isPlaying) TITLE_MUSIC.stop();
+
         Input.update();
         if (this.settingsMenu.isOpen()) {
           this.settingsMenu.update();
@@ -61,11 +66,6 @@ export class TitleScreen {
         }
         this.dimSurface.visible = this.settingsMenu.isOpen();
         this.settingsMenu.render(room);
-
-        if (isMusicOn() && TITLE_MUSIC.isLoaded && !TITLE_MUSIC.isPlaying) {
-          TITLE_MUSIC.play();
-        }
-        if (!isMusicOn() && TITLE_MUSIC.isPlaying) TITLE_MUSIC.stop();
       };
       ticker.add(checkInput);
       this.resolveStart = () => {
