@@ -87,6 +87,7 @@ const player = new Player(
 const map = new WorldMap();
 let room = new Room(start.level, player);
 map.addExploredLevel(room.level);
+map.setCurrentLevel(room.level);
 const world = new Container();
 world.addChild(room.view);
 
@@ -125,6 +126,7 @@ screen.addChild(dimSurface);
 screen.addChild(mimicMenu.view, dialog.view, debugOverlay.view);
 
 const hudStrip = new HudStrip();
+hudStrip.view.addChild(map.view);
 app.stage.addChild(hudStrip.view);
 
 function fit() {
@@ -134,6 +136,7 @@ function fit() {
   surfaceMask.resize(pxWid, pxHei);
   transitionSurface.setSize(pxWid, pxHei);
   dimSurface.setSize(pxWid, pxHei);
+  map.view.position.set(pxWid - map.width, 0);
   hudStrip.fit(room);
 
   const gameHeight = HUD_STRIP_HEIGHT + pxHei;
@@ -223,6 +226,7 @@ function checkExit() {
   room.view.destroy({ children: true });
   room = new Room(next, player);
   map.addExploredLevel(room.level);
+  map.setCurrentLevel(room.level);
   postprocessFilter.setSeed(room.level.uid);
   if (depth !== worldDepth) {
     const center = room.getTilePos(player.x, player.y);

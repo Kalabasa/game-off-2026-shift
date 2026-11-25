@@ -6,7 +6,7 @@ import { MIMIC_OVERLAY_SHEET, getIndicatorIcon } from "./mimic_overlay";
 import { findTileIdWithFacing, getTileTexture, Room } from "./room";
 import { createBitmapText } from "./text";
 
-export const HUD_STRIP_HEIGHT = 16;
+export const HUD_STRIP_HEIGHT = 24;
 
 export class HudStrip {
   readonly view = new Container();
