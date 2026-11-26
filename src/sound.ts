@@ -1,4 +1,4 @@
-import { filters, type PlayOptions, Sound, webaudio } from "@pixi/sound";
+import { type PlayOptions, Sound } from "@pixi/sound";
 import dialogOpenUrl from "../assets/sfx/dialog_open.wav?url";
 import mimicMenuUrl from "../assets/sfx/mimic_menu.wav?url";
 import menuSelectUrl from "../assets/sfx/menu_select.wav?url";
@@ -210,19 +210,6 @@ export function playSound(sound: Sound, options?: PlayOptions) {
   if (!isSoundsOn) return;
 
   return sound.play(options);
-}
-
-export function playSoundWithSweepFilter(sound: Sound, options?: PlayOptions) {
-  const { audioContext } = (sound.media as webaudio.WebAudioMedia).context;
-  const sweepFilter = createSweepFilter(
-    audioContext,
-    audioContext.currentTime,
-    sound.duration,
-  );
-  return playSound(sound, {
-    ...options,
-    filters: [new filters.Filter(sweepFilter)],
-  });
 }
 
 export function createSweepFilter(

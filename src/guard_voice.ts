@@ -1,4 +1,4 @@
-import type { Sound } from "@pixi/sound";
+import { filters, type PlayOptions, type Sound, webaudio } from "@pixi/sound";
 import { AlertState } from "./guard";
 import {
   GUARD_VOX_ALERT_SOUND,
@@ -7,8 +7,8 @@ import {
   GUARD_VOX_SIGH_SOUND,
   GUARD_VOX_SUS0_SOUND,
   GUARD_VOX_SUS1_SOUND,
+  createSweepFilter,
   playSound,
-  playSoundWithSweepFilter,
 } from "./sound";
 
 const playingVoices = new Set<GuardVoice>();
@@ -23,7 +23,7 @@ export class GuardVoice {
     }
 
     const barkSounds = this.getBarkSounds(lastAlertState, alertState);
-    this.sound = playSoundWithSweepFilter(
+    this.sound = playGuardVoice(
       barkSounds[Math.floor(Math.random() * barkSounds.length)],
       {
         volume: 0.3 ** playingVoices.size,
@@ -53,4 +53,17 @@ export class GuardVoice {
         return [GUARD_VOX_CALMING_SOUND, GUARD_VOX_SIGH_SOUND];
     }
   }
+}
+
+export function playGuardVoice(sound: Sound, options?: PlayOptions) {
+  const { audioContext } = (sound.media as webaudio.WebAudioMedia).context;
+  const sweepFilter = createSweepFilter(
+    audioContext,
+    audioContext.currentTime,
+    sound.duration,
+  );
+  return playSound(sound, {
+    ...options,
+    filters: [new filters.Filter(sweepFilter)],
+  });
 }

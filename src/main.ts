@@ -11,11 +11,13 @@ import {
   Texture,
 } from "pixi.js";
 import m6x11Url from "../assets/m6x11.ttf?url";
+import { runDelayedReal, updateGameClock, updateRealClock } from "./clock";
 import { BLACK, WHITE } from "./colors";
 import { EntityName, FPS, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
 import { AlertState, ESCAPE_BARK_SOUNDS } from "./guard";
+import { playGuardVoice } from "./guard_voice";
 import { HUD_STRIP_HEIGHT, HudStrip } from "./hud";
 import { MimicMenu } from "./mimic_menu";
 import { Vignette } from "./mimic_overlay";
@@ -32,7 +34,6 @@ import {
   areSoundsOn,
   LANDING_SOUND,
   playSound,
-  playSoundWithSweepFilter,
   STAIRS_STEPS_SOUND,
   toggleSounds,
 } from "./sound";
@@ -215,10 +216,12 @@ function checkExit() {
     room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)
   ) {
     blackFrames = isMusicOn() ? 102 : 72;
-    playSoundWithSweepFilter(
-      ESCAPE_BARK_SOUNDS[
-        Math.floor(Math.random() * ESCAPE_BARK_SOUNDS.length)
-      ],
+    runDelayedReal(blackFrames - 30, () =>
+      playGuardVoice(
+        ESCAPE_BARK_SOUNDS[
+          Math.floor(Math.random() * ESCAPE_BARK_SOUNDS.length)
+        ],
+      ),
     );
   } else if (depth !== worldDepth) {
     blackFrames = 72;
@@ -382,6 +385,7 @@ function renderTransitionSurface() {
 }
 
 function update() {
+  updateRealClock();
   Input.update();
 
   if (settingsMenu.isOpen()) {
@@ -434,6 +438,7 @@ function update() {
     return;
   }
 
+  updateGameClock();
   player.update(room);
   checkExit();
   room.update();
