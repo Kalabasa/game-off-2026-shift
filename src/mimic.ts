@@ -266,7 +266,7 @@ function evaluateTableMimic(room: Room, player?: Player): MimicEvaluation {
     return {
       tier: 1,
       playerIndicator: 1,
-      worldIndicator: { room: false, x, y, type: "block", tier: 1 },
+      worldIndicator: { room: false, ...room.getTilePos(x, y), type: "block", tier: 1 },
     };
   }
 

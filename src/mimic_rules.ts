@@ -19,7 +19,7 @@ export function findBlocked(room: Room, x: number, y: number) {
   if (blockingChairPos) {
     return blockingChairPos;
   }
-  return arePathsBlocked(room, x, y) ? { x, y } : undefined;
+  return arePathsBlocked(room, x, y) ? room.getTilePos(x, y) : undefined;
 }
 
 export function arePathsBlocked(room: Room, x: number, y: number) {

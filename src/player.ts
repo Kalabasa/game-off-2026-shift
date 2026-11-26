@@ -548,8 +548,9 @@ export class Player extends Creature {
     const { startX, startY, tilePos } = eating;
     const progress = ++eating.frames / EAT_DURATION;
     // 0.95 so T4 is not that easy
-    this.x = startX + (tilePos.x - startX) * progress * 0.95;
-    this.y = startY + (tilePos.y - startY) * progress * 0.95;
+    const posProgress = progress ** 2 * 0.95;
+    this.x = startX + (tilePos.x - startX) * posProgress;
+    this.y = startY + (tilePos.y - startY) * posProgress;
 
     if (progress < 1) return;
     this.eating = undefined;
