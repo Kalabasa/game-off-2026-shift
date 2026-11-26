@@ -179,6 +179,21 @@ export class Guard extends Enemy {
         if (faceTarget && this.pauseType !== "enterPause") {
           this.turnTo(faceTarget.x, faceTarget.y);
         }
+
+        if (this.pauseType === "enterPause") {
+          const enemiesInLos = room.enemies.filter(
+            (enemy) => enemy !== this && this.isInLos(room, enemy.x, enemy.y),
+          );
+          if (enemiesInLos.length) {
+            const nearestEnemy = enemiesInLos.reduce((a, b) =>
+              Math.hypot(b.x - this.x, b.y - this.y) <
+              Math.hypot(a.x - this.x, a.y - this.y)
+                ? b
+                : a,
+            );
+            this.turnTo(nearestEnemy.x, nearestEnemy.y);
+          }
+        }
       } else {
         if (this.pauseType === "enterPause") {
           if (this.target) this.turnTo(this.target.x, this.target.y);
