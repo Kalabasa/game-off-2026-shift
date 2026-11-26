@@ -19,7 +19,7 @@ import {
   TileTagName,
 } from "./constants";
 import type { Creature } from "./creature";
-import type { Decoy } from "./decoy";
+import { Decoy } from "./decoy";
 import type { Enemy } from "./enemy";
 import { Forklift } from "./forklift";
 import { Guard } from "./guard";
@@ -522,6 +522,11 @@ export class Room {
   }
 
   addDecoy(decoy: Decoy) {
+    const existingDecoy = this.creatures.find(
+      (creature): creature is Decoy => creature instanceof Decoy && creature.alive,
+    );
+    if (existingDecoy) existingDecoy.die();
+
     this.creatures.push(decoy);
     this.spriteView.addChild(decoy.view);
   }

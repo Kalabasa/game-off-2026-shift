@@ -1,12 +1,13 @@
-import { Assets, Sprite, type Texture } from "pixi.js";
-import decoyUrl from "../assets/decoy.png?url";
+import { Sprite } from "pixi.js";
+import decoySheetData from "../assets/generated/decoy.json";
+import decoySheetUrl from "../assets/generated/decoy.png?url";
+import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
+import { FPS } from "./constants";
 import { Creature } from "./creature";
 import type { Room } from "./room";
 
-const DECOY_TEXTURE = await Assets.load<Texture>({
-  src: decoyUrl,
-  data: { scaleMode: "nearest" },
-});
+const DECOY_SHEET = await loadSpritesheet(decoySheetUrl, decoySheetData);
+const DEATH_FRAMES = getTagFrames(DECOY_SHEET, "death");
 
 export class Decoy extends Creature {
   protected readonly dampenFactor = 0.8;
@@ -14,13 +15,32 @@ export class Decoy extends Creature {
   protected readonly mass = 0.1;
   readonly radius = 4;
   readonly view = new Sprite({
-    texture: DECOY_TEXTURE,
+    texture: DECOY_SHEET.textures["idle-0"],
     anchor: { x: 0.5, y: 0.67 },
   });
+  private frames = 0;
+  private deadFrames = 0;
 
   override update(room: Room) {
     super.update(room);
     this.view.position.set(Math.round(this.x), Math.round(this.y));
+
+    if (!this.alive) {
+      this.deadFrames++;
+      const deathFrame = findFrameAt(DEATH_FRAMES, (this.deadFrames * 1000) / FPS);
+      if (deathFrame) {
+        this.view.texture = deathFrame.texture;
+      } else {
+        room.removeCreature(this);
+      }
+      return;
+    }
+
+    if (++this.frames >= 20 * FPS) this.die();
+  }
+
+  die() {
+    this.alive = false;
   }
 
   isTargetable() {
@@ -36,8 +56,17 @@ export class Decoy extends Creature {
   }
 
   onShot(room: Room) {
-    this.alive = false;
-    room.field.clearAt(this.x, this.y);
-    room.removeCreature(this);
+    this.die();
+    const { cellSize } = room.field;
+    const halfTileSize = room.tileSize / 2;
+    for (const { path } of room.pathfinder.findPathsWithinSteps(this.x, this.y, 6)) {
+      const tilePos = path[path.length - 1];
+      for (let y = tilePos.y - halfTileSize + cellSize / 2; y < tilePos.y + halfTileSize; y += cellSize) {
+        for (let x = tilePos.x - halfTileSize + cellSize / 2; x < tilePos.x + halfTileSize; x += cellSize) {
+          room.field.add(x, y, 1);
+        }
+      }
+    }
+    room.field.addOutside(3000);
   }
 }

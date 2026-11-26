@@ -127,6 +127,10 @@ export class PotentialField {
     cell.error = 0;
   }
 
+  addOutside(value: number) {
+    this.outside.value += value;
+  }
+
   update(room: Room, enemies: Enemy[], player: Player) {
     this.forEachCell((cell) => (cell.exposure = 0));
     for (const enemy of enemies) {
