@@ -88,7 +88,11 @@ export const T4_INDICATOR_SOUND = Sound.from({
 });
 
 export const EAT_SOUND = Sound.from({ url: eatUrl, preload: true });
-export const SWALLOW_SOUND = Sound.from({ url: swallowUrl, preload: true, volume: 0 });
+export const SWALLOW_SOUND = Sound.from({
+  url: swallowUrl,
+  preload: true,
+  volume: 0.3,
+});
 export const MORPH_SOUND = Sound.from({ url: morphUrl, preload: true });
 export const REVERSE_MORPH_SOUND = Sound.from({
   url: reverseMorphUrl,
@@ -205,10 +209,7 @@ export function playSound(sound: Sound, options?: PlayOptions) {
   return sound.play(options);
 }
 
-export function playSoundWithSweepFilter(
-  sound: Sound,
-  options?: PlayOptions,
-) {
+export function playSoundWithSweepFilter(sound: Sound, options?: PlayOptions) {
   const { audioContext } = (sound.media as webaudio.WebAudioMedia).context;
   const sweepFilter = createSweepFilter(
     audioContext,

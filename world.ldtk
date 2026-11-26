@@ -2076,6 +2076,34 @@
 							}] }],
 							"__worldX": 2272,
 							"__worldY": -176
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [9,9],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "c8a190f0-e4f0-11f1-8435-f385d4047738",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [152,152],
+							"fieldInstances": [
+								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Launcher" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+									"id": "V_String",
+									"params": ["DeskChair"]
+								}, {
+									"id": "V_String",
+									"params": ["Launcher"]
+								} ] },
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": ["EggDecoy"], "__tile": null, "defUid": 103, "realEditorValues": [{
+									"id": "V_String",
+									"params": ["EggDecoy"]
+								}] }
+							],
+							"__worldX": 2392,
+							"__worldY": -40
 						}
 					]
 				},
@@ -9288,34 +9316,6 @@
 							],
 							"__worldX": 1336,
 							"__worldY": -424
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [6,6],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "c8a190f0-e4f0-11f1-8435-f385d4047738",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [104,104],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Launcher" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-									"id": "V_String",
-									"params": ["DeskChair"]
-								}, {
-									"id": "V_String",
-									"params": ["Launcher"]
-								} ] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": ["EggDecoy"], "__tile": null, "defUid": 103, "realEditorValues": [{
-									"id": "V_String",
-									"params": ["EggDecoy"]
-								}] }
-							],
-							"__worldX": 1384,
-							"__worldY": -472
 						}
 					]
 				},
