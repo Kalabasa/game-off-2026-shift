@@ -15,11 +15,17 @@ import {
 } from "./sound";
 import mimicMenuSheetData from "../assets/generated/mimic_menu.json";
 import mimicMenuSheetUrl from "../assets/generated/mimic_menu.png?url";
-import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
+import {
+  findFrameAt,
+  findLoopedFrameAt,
+  getTagFrames,
+  loadSpritesheet,
+} from "./animation";
 import { BLACK, STEALTH } from "./colors";
 import { Facing, FPS, TileTagName } from "./constants";
 import { Input } from "./input";
-import { getMimicProperties } from "./mimic";
+import { getMimicProperties, type MimicEvaluation } from "./mimic";
+import { getIndicatorIcon, MIMIC_OVERLAY_SHEET } from "./mimic_overlay";
 import { SurfaceFilter } from "./postprocess";
 import { Preconditions } from "./preconditions";
 import { findTileIdWithFacing, getTileTexture, hasTileTag, Room } from "./room";
@@ -36,6 +42,7 @@ type Menu = {
   avatar: Sprite;
   facing: Facing;
   mimicMemory: readonly (number | undefined)[];
+  evaluations: (MimicEvaluation | undefined)[];
   isReplaceMenu: boolean;
   onSelect: (slot: number) => void;
 };
@@ -46,6 +53,10 @@ export class MimicMenu {
     { length: 8 },
     () => new Sprite({ anchor: 0.5 }),
   );
+  private readonly slotIndicatorSprites = Array.from({ length: 8 }, () => ({
+    masked: new Sprite({ anchor: 0.5 }),
+    overlay: new Sprite({ anchor: 0.5 }),
+  }));
   private readonly ring = new Sprite({ anchor: 0.5 });
   private readonly avatar = new Sprite();
   private readonly selectedItemText = createBitmapText("");
@@ -64,12 +75,17 @@ export class MimicMenu {
     this.view.addChild(
       this.ring,
       ...this.slotSprites,
+      ...this.slotIndicatorSprites.flatMap(({ masked, overlay }) => [
+        masked,
+        overlay,
+      ]),
       this.avatar,
       this.selectedItemText,
     );
   }
 
   openTransformMenu(
+    room: Room,
     body: Sprite,
     facing: Facing,
     mimicMemory: readonly (number | undefined)[],
@@ -79,6 +95,7 @@ export class MimicMenu {
       avatar: body,
       facing,
       mimicMemory,
+      evaluations: evaluateMimics(room, mimicMemory),
       isReplaceMenu: false,
       onSelect,
     });
@@ -94,6 +111,7 @@ export class MimicMenu {
       avatar: body,
       facing,
       mimicMemory,
+      evaluations: [],
       isReplaceMenu: true,
       onSelect,
     });
@@ -137,8 +155,12 @@ export class MimicMenu {
     this.view.visible = this.isOpen();
     if (!this.view.visible) return;
 
-    const { avatar, facing, mimicMemory: mimicTargets } =
-      Preconditions.require(this.menu);
+    const {
+      avatar,
+      facing,
+      mimicMemory: mimicTargets,
+      evaluations,
+    } = Preconditions.require(this.menu);
     const avatarPosition = avatar.getGlobalPosition();
     const bodyCenterY =
       avatarPosition.y + (0.5 - avatar.anchor.y) * avatar.height;
@@ -200,6 +222,26 @@ export class MimicMenu {
         Math.round(Math.cos(angle) * 28),
         Math.round(Math.sin(angle) * 28),
       );
+
+      const indicator = evaluations[i]?.worldIndicator;
+      const isRoomBlockShown =
+        sprite.visible && indicator?.room && indicator.type === "block";
+      for (const [layerName, indicatorSprite] of Object.entries(
+        this.slotIndicatorSprites[i],
+      )) {
+        indicatorSprite.visible = !!isRoomBlockShown;
+        indicatorSprite.position.copyFrom(sprite.position);
+        if (indicator && isRoomBlockShown) {
+          indicatorSprite.texture = findLoopedFrameAt(
+            getTagFrames(
+              MIMIC_OVERLAY_SHEET,
+              getIndicatorIcon(indicator),
+              layerName,
+            ),
+            (this.menuFrames * 1000) / FPS,
+          ).frame.texture;
+        }
+      }
     });
 
     const selectedMimicTarget =
@@ -319,6 +361,17 @@ function getOutlinedTexture(texture: Texture, outlineColor: string) {
   });
   outlinedTexturesByKey.set(key, newOutlinedTexture);
   return newOutlinedTexture;
+}
+
+function evaluateMimics(
+  room: Room,
+  mimicMemory: readonly (number | undefined)[],
+) {
+  return mimicMemory.map((mimicTarget) =>
+    mimicTarget == null
+      ? undefined
+      : getMimicProperties(mimicTarget).evaluate(room, undefined, undefined),
+  );
 }
 
 export function findEmptySlot(mimicMemory: readonly (number | undefined)[]) {

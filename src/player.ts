@@ -157,14 +157,15 @@ export class Player extends Creature {
     const direction = getDirection(this.faceAngle);
     let walkTagName = `walk-${direction}`;
     if (this.mimicTarget != null) {
-      const { moveTagName } = getMimicProperties(this.mimicTarget);
+      const { moveAnimationName } = getMimicProperties(this.mimicTarget);
       const mimicFacing = this.getMimicFacing();
       const mimicDirection = hasTileTag(this.mimicTarget, TileTagName.Suit)
         ? direction
         : mimicFacing === Facing.West
           ? "east"
           : Facing[mimicFacing].toLowerCase();
-      if (moveTagName) walkTagName = `${moveTagName}-${mimicDirection}`;
+      if (moveAnimationName)
+        walkTagName = `${moveAnimationName}-${mimicDirection}`;
     }
     this.walkFrame = this.updateWalk(
       PLAYER_SHEET,
@@ -298,6 +299,7 @@ export class Player extends Creature {
       ) {
         this.mimicHoldFrames = undefined;
         this.mimicMenu.openTransformMenu(
+          room,
           this.body,
           facing,
           this.mimicMemory,
@@ -389,11 +391,11 @@ export class Player extends Creature {
     const isSuit = hasTileTag(this.mimicTarget, TileTagName.Suit);
     const mimicFacing = this.getMimicFacing();
     const isMimicFlipped = isSuit ? isWestward : mimicFacing === Facing.West;
-    const { moveTagName, showsTileWhenNotMoving } = getMimicProperties(
+    const { moveAnimationName, showsTileWhenNotMoving } = getMimicProperties(
       this.mimicTarget,
     );
     const showsMoveFrame =
-      moveTagName && (this.isWalking || !showsTileWhenNotMoving);
+      moveAnimationName && (this.isWalking || !showsTileWhenNotMoving);
     this.mimicGraphics.render({
       texture: showsMoveFrame ? this.walkFrame.texture : getTileTexture(tileId),
       isFlipped: isMimicFlipped,
@@ -548,9 +550,11 @@ export class Player extends Creature {
 
     if (progress < 1) return;
     this.eating = undefined;
-    const eggTag = [TileTagName.EggMap, TileTagName.EggCamo, TileTagName.EggDecoy].find((tag) =>
-      room.hasTag(tilePos.x, tilePos.y, tag),
-    );
+    const eggTag = [
+      TileTagName.EggMap,
+      TileTagName.EggCamo,
+      TileTagName.EggDecoy,
+    ].find((tag) => room.hasTag(tilePos.x, tilePos.y, tag));
     if (eggTag) {
       this.eggs.set(eggTag, EggState.Pending);
       room.removeTile(tilePos.x, tilePos.y);

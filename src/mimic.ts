@@ -31,11 +31,11 @@ const mimicProperties: Partial<
     {
       name: string;
       moveSpeedFactor: number;
-      moveTagName?: string;
+      moveAnimationName?: string;
       showsTileWhenNotMoving?: boolean;
       evaluate: (
         room: Room,
-        player: Player,
+        player: Player | undefined,
         lastEvaluation: MimicEvaluation | undefined,
       ) => MimicEvaluation;
     }
@@ -58,10 +58,10 @@ const mimicProperties: Partial<
   [TileTagName.Foldable]: {
     name: "folding chair",
     moveSpeedFactor: 0.6,
-    moveTagName: "foldable-walk",
+    moveAnimationName: "foldable-walk",
     showsTileWhenNotMoving: true,
     evaluate: withBreak((room, player) =>
-      room.isTunnel(player.x, player.y)
+      player && room.isTunnel(player.x, player.y)
         ? { tier: 3, playerIndicator: 3 }
         : withMoveableCheck((room, player) =>
             evaluateTableChairMimic(room, player, TileTagName.Foldable),
@@ -101,13 +101,12 @@ const mimicProperties: Partial<
   [TileTagName.Suit]: {
     name: "guard suit",
     moveSpeedFactor: 0.5,
-    moveTagName: "suit-walk",
+    moveAnimationName: "suit-walk",
     evaluate: withBreak(() => ({ tier: 1, playerIndicator: 1 })),
   },
 };
 
-function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
-  const { x, y } = player;
+function evaluateDeskChairMimic(room: Room, player?: Player): MimicEvaluation {
   if (!room.hadTag(TileTagName.Desk) && !room.hadTag(TileTagName.DeskChair)) {
     return {
       tier: 0,
@@ -116,6 +115,15 @@ function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
+  if (!player) {
+    return {
+      tier: 1,
+      playerIndicator: 1,
+      worldIndicator: { room: true, type: "effect", tier: 1 },
+    };
+  }
+
+  const { x, y } = player;
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
     return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
@@ -163,10 +171,9 @@ function evaluateDeskChairMimic(room: Room, player: Player): MimicEvaluation {
 
 function evaluateTableChairMimic(
   room: Room,
-  player: Player,
+  player: Player | undefined,
   chairTagName: TileTagName,
 ): MimicEvaluation {
-  const { x, y } = player;
   if (!room.hadTag(chairTagName) && !room.hadTag(TileTagName.Table)) {
     return {
       tier: 0,
@@ -175,6 +182,15 @@ function evaluateTableChairMimic(
     };
   }
 
+  if (!player) {
+    return {
+      tier: 1,
+      playerIndicator: 1,
+      worldIndicator: { room: true, type: "effect", tier: 1 },
+    };
+  }
+
+  const { x, y } = player;
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
     return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
@@ -224,8 +240,7 @@ function evaluateTableChairMimic(
   };
 }
 
-function evaluateTableMimic(room: Room, player: Player): MimicEvaluation {
-  const { x, y } = player;
+function evaluateTableMimic(room: Room, player?: Player): MimicEvaluation {
   if (
     !room.hadTag(TileTagName.Table) &&
     !room.hadTag(TileTagName.DiningChair) &&
@@ -238,6 +253,15 @@ function evaluateTableMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
+  if (!player) {
+    return {
+      tier: 1,
+      playerIndicator: 1,
+      worldIndicator: { room: true, type: "effect", tier: 1 },
+    };
+  }
+
+  const { x, y } = player;
   if (arePathsBlocked(room, x, y)) {
     return {
       tier: 1,
@@ -268,8 +292,7 @@ function evaluateTableMimic(room: Room, player: Player): MimicEvaluation {
   };
 }
 
-function evaluatePlantMimic(room: Room, player: Player): MimicEvaluation {
-  const { x, y } = player;
+function evaluatePlantMimic(room: Room, player?: Player): MimicEvaluation {
   if (!room.hadTag(TileTagName.Plant)) {
     return {
       tier: 0,
@@ -278,6 +301,15 @@ function evaluatePlantMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
+  if (!player) {
+    return {
+      tier: 1,
+      playerIndicator: 1,
+      worldIndicator: { room: true, type: "effect", tier: 1 },
+    };
+  }
+
+  const { x, y } = player;
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
     return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
@@ -304,8 +336,7 @@ function evaluatePlantMimic(room: Room, player: Player): MimicEvaluation {
   };
 }
 
-function evaluateCrateMimic(room: Room, player: Player): MimicEvaluation {
-  const { x, y } = player;
+function evaluateCrateMimic(room: Room, player?: Player): MimicEvaluation {
   if (!room.hadTag(TileTagName.Crate)) {
     return {
       tier: 0,
@@ -314,6 +345,15 @@ function evaluateCrateMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
+  if (!player) {
+    return {
+      tier: 1,
+      playerIndicator: 1,
+      worldIndicator: { room: true, type: "effect", tier: 1 },
+    };
+  }
+
+  const { x, y } = player;
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
     return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
@@ -336,8 +376,7 @@ function evaluateCrateMimic(room: Room, player: Player): MimicEvaluation {
   };
 }
 
-function evaluateLauncherMimic(room: Room, player: Player): MimicEvaluation {
-  const { x, y } = player;
+function evaluateLauncherMimic(room: Room, player?: Player): MimicEvaluation {
   if (!room.hadTag(TileTagName.Launcher)) {
     return {
       tier: 0,
@@ -346,6 +385,15 @@ function evaluateLauncherMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
+  if (!player) {
+    return {
+      tier: 1,
+      playerIndicator: 1,
+      worldIndicator: { room: true, type: "effect", tier: 1 },
+    };
+  }
+
+  const { x, y } = player;
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
     return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
@@ -373,8 +421,10 @@ function evaluateLauncherMimic(room: Room, player: Player): MimicEvaluation {
   };
 }
 
-function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
-  const { x, y } = player;
+function evaluateLoungeChairMimic(
+  room: Room,
+  player?: Player,
+): MimicEvaluation {
   if (!room.hadTag(TileTagName.LoungeChair) && !room.hadTag(TileTagName.TV)) {
     return {
       tier: 0,
@@ -383,6 +433,15 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
     };
   }
 
+  if (!player) {
+    return {
+      tier: 1,
+      playerIndicator: 1,
+      worldIndicator: { room: true, type: "effect", tier: 1 },
+    };
+  }
+
+  const { x, y } = player;
   const blockedIndicator = findBlockedIndicator(room, player);
   if (blockedIndicator) {
     return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
@@ -441,13 +500,12 @@ function evaluateLoungeChairMimic(room: Room, player: Player): MimicEvaluation {
   };
 }
 
-function evaluateStatueMimic(room: Room, player: Player): MimicEvaluation {
-  const { x, y } = player;
-  if (!room.hasTag(x, y, TileTagName.OctoPedestal)) {
+function evaluateStatueMimic(room: Room, player?: Player): MimicEvaluation {
+  if (!player || !room.hasTag(player.x, player.y, TileTagName.OctoPedestal)) {
     return { tier: 0, playerIndicator: 0 };
   }
 
-  return makeEvaluation(3, room.getTilePos(x, y));
+  return makeEvaluation(3, room.getTilePos(player.x, player.y));
 }
 
 function findBlockedIndicator(
@@ -472,10 +530,11 @@ function makeEvaluation(
 }
 
 function withMoveableCheck(
-  evaluate: (room: Room, player: Player) => MimicEvaluation,
+  evaluate: (room: Room, player?: Player) => MimicEvaluation,
 ) {
-  return (room: Room, player: Player): MimicEvaluation => {
+  return (room: Room, player?: Player): MimicEvaluation => {
     const evaluation = evaluate(room, player);
+    if (!player) return evaluation;
     if (player.isMoving()) return { ...evaluation, tier: 0 };
     if (evaluation.tier === 3) {
       const tilePos = room.getTilePos(player.x, player.y);
@@ -490,14 +549,14 @@ function withMoveableCheck(
   };
 }
 
-function withBreak(evaluate: (room: Room, player: Player) => MimicEvaluation) {
+function withBreak(evaluate: (room: Room, player?: Player) => MimicEvaluation) {
   return (
     room: Room,
-    player: Player,
+    player: Player | undefined,
     lastEvaluation: MimicEvaluation | undefined,
   ): MimicEvaluation => {
     let evaluation = evaluate(room, player);
-    if (player.getEggs().has(TileTagName.EggCamo) && evaluation.tier > 0) {
+    if (player?.getEggs().has(TileTagName.EggCamo) && evaluation.tier > 0) {
       evaluation = {
         ...evaluation,
         tier: Math.min(evaluation.tier + 1, 4),
