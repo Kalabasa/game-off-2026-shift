@@ -22,6 +22,15 @@ export function findBlocked(room: Room, x: number, y: number) {
   return arePathsBlocked(room, x, y) ? room.getTilePos(x, y) : undefined;
 }
 
+export function findBlockedInFront(room: Room, player: Player) {
+  const posInFront = getPosInFront(room, player);
+  const isBlocked =
+    !room.isTransparent(posInFront.x, posInFront.y) ||
+    (room.getTileIndex(posInFront.x, posInFront.y) != null &&
+      !room.isWalkable(posInFront.x, posInFront.y));
+  return isBlocked ? posInFront : undefined;
+}
+
 export function arePathsBlocked(room: Room, x: number, y: number) {
   const tilePos = room.getTilePos(x, y);
   const ringWalls = getRingPositions(room, x, y, true)
