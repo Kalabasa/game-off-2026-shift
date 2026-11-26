@@ -386,7 +386,9 @@ export class Guard extends Enemy {
 
   private getNextAlertState(room: Room): AlertState {
     const maxProb = room.field.getMaxProbability();
-    if (maxProb < MIN_TARGET_P * 0.9) return AlertState.Idle;
+    const minProb =
+      this.alertState === AlertState.Idle ? MIN_TARGET_P * 10 : MIN_TARGET_P;
+    if (maxProb < minProb) return AlertState.Idle;
     if (
       (this.alertState === AlertState.Alert && maxProb >= 0.03) ||
       (this.nearestDetectedCreature &&

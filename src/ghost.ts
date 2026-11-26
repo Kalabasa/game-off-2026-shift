@@ -1,4 +1,4 @@
-import { Color, Graphics } from "pixi.js";
+import { Color, Graphics, type Texture } from "pixi.js";
 import { AlertState, ICONS_SHEET, MIN_TARGET_P } from "./guard";
 import type { Room } from "./room";
 
@@ -13,12 +13,22 @@ interface Footstep {
   steps: number;
 }
 
+interface Icon {
+  texture: Texture;
+  x: number;
+  y: number;
+  angle: number;
+  steps: number;
+  lastShownSeconds: number;
+}
+
 export class Ghosts {
   readonly view = new Graphics({ blendMode: "add" });
   private readonly footsteps = new WeakMap<
     { x: number; y: number },
     Footstep[]
   >();
+  private readonly lastShownIcons = new Map<string, Icon>();
 
   render(room: Room) {
     if (!room.player.alive || room.player.won) {
@@ -68,26 +78,37 @@ export class Ghosts {
       })),
     ];
 
-    this.view.clear();
     const seconds = performance.now() / 1000;
     const occupiedTiles = new Set<string>();
     const playerTilePos = room.getTilePos(room.player.x, room.player.y);
-    for (const { texture, x, y, angle, steps } of icons) {
-      const tilePos = room.getTilePos(x, y);
+    for (const icon of icons) {
+      const tilePos = room.getTilePos(icon.x, icon.y);
       const tileKey = `${tilePos.x},${tilePos.y}`;
       if (
         occupiedTiles.has(tileKey) ||
         (tilePos.x === playerTilePos.x &&
           tilePos.y === playerTilePos.y) ||
-        room.field.getMaxProbabilityInTile(x, y) <= MIN_TARGET_P / 2
+        room.field.getMaxProbabilityInTile(icon.x, icon.y) <= MIN_TARGET_P / 2
       ) {
         continue;
       }
       occupiedTiles.add(tileKey);
+      this.lastShownIcons.set(tileKey, { ...icon, lastShownSeconds: seconds });
+    }
 
+    this.view.clear();
+    for (const [tileKey, icon] of this.lastShownIcons) {
+      const lingerSeconds = seconds - icon.lastShownSeconds;
+      if (lingerSeconds > 0.5) {
+        this.lastShownIcons.delete(tileKey);
+        continue;
+      }
+
+      const { texture, x, y, angle, steps } = icon;
       const wave =
         0.6 - 0.4 * Math.cos(Math.PI * seconds - (2 * Math.PI * steps) / 8);
-      const brightness = Math.round(wave * 5) / 5;
+      const fade = 1 - lingerSeconds / 0.5;
+      const brightness = Math.round(wave * fade * 5) / 5;
       const tint = new Color([brightness, brightness, brightness]);
       this.view
         .save()

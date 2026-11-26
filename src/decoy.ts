@@ -67,6 +67,6 @@ export class Decoy extends Creature {
         }
       }
     }
-    room.field.addOutside(3000);
+    room.field.addOutside(10_000);
   }
 }
