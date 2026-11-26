@@ -3818,10 +3818,7 @@
 										"params": ["Plant"]
 									}
 								] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": ["EggCamo"], "__tile": null, "defUid": 103, "realEditorValues": [{
-									"id": "V_String",
-									"params": ["EggCamo"]
-								}] }
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
 							],
 							"__worldX": 2232,
 							"__worldY": 40
