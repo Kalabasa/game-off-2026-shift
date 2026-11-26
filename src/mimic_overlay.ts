@@ -125,19 +125,17 @@ export class MimicIndicators {
       !isSameIndicator(indicator, lastIndicator, room.tileSize)
     ) {
       const { playingIndicator } = this;
-      const isHiddenByNegative =
+      const isHidden =
         !indicator.room &&
         playingIndicator &&
-        playingIndicator.type !== "effect" &&
-        indicator.type === "effect" &&
-        (playingIndicator.type === "block" ||
-          playingIndicator.tier >= indicator.tier);
-      const isBreakHiddenByEffect =
-        !indicator.room &&
-        playingIndicator?.type === "effect" &&
-        indicator.type === "break" &&
-        indicator.tier < playingIndicator.tier;
-      if (!isHiddenByNegative && !isBreakHiddenByEffect) {
+        (playingIndicator.type === "block"
+          ? indicator.type === "effect"
+          : playingIndicator.type === "break"
+            ? indicator.type === "effect" &&
+              playingIndicator.tier >= indicator.tier
+            : indicator.type === "break" &&
+              indicator.tier < playingIndicator.tier);
+      if (!isHidden) {
         if (!indicator.room) {
           if (indicator.type === "break") {
             playSound(BREAK_INDICATOR_SOUND);
