@@ -331,14 +331,15 @@ const TRACKS: Track[] = [
   {
     urls: [laserUrl, laserGoUrl],
     hasSweepFilter: true,
-    evaluate: ({ time, beatDuration, context, lastPlayed }) => {
+    evaluate: ({ time, beatDuration, context }) => {
       if (!context.hasTripwire) return null;
-      const isTriggerPlayed =
-        lastPlayed?.url === laserGoUrl &&
-        context.tripwireLastTriggerTime < lastPlayed.time;
-      if (isTriggerPlayed) return null;
-      if (context.tripwireLastTriggerTime > time - 2 * beatDuration) {
-        return { play: laserGoUrl };
+      const triggerTimeAgo = time - context.tripwireLastTriggerTime;
+      if (triggerTimeAgo < 16 * beatDuration) {
+        return {
+          play: laserGoUrl,
+          playBeat: 0,
+          volume: 1 - triggerTimeAgo * 0.1,
+        };
       }
       return { play: laserUrl, playBeat: 0, volume: 0.1 };
     },
