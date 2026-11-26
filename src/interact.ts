@@ -71,8 +71,8 @@ export function shouldShowInteractPrompt(room: Room, player: Player) {
   if (!room.isMimicTarget(tilePos.x, tilePos.y)) return true;
 
   const memory = player.getMimicMemory().filter((t) => t != null).length;
-  const isInMemory = !player.isInMemory(room.getTileIdAt(tilePos.x, tilePos.y));
-  return frames >= FPS * (0.5 * (memory - 2) + (isInMemory ? 1 : 0));
+  const isInMemory = player.isInMemory(room.getTileIdAt(tilePos.x, tilePos.y));
+  return frames >= FPS * (0.5 * (memory - 1) + (isInMemory ? 2 : 0));
 }
 
 function findOutlinePixels(sprite: Sprite, tileSize: number) {
