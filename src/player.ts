@@ -547,8 +547,8 @@ export class Player extends Creature {
     const eating = Preconditions.require(this.eating);
     const { startX, startY, tilePos } = eating;
     const progress = ++eating.frames / EAT_DURATION;
-    // 0.95 so T4 is not that easy
-    const posProgress = progress ** 2 * 0.95;
+    // don't end at exact tile so T4 is not easy
+    const posProgress = progress ** 2 * 1.1;
     this.x = startX + (tilePos.x - startX) * posProgress;
     this.y = startY + (tilePos.y - startY) * posProgress;
 

@@ -85,8 +85,11 @@ export class HudStrip {
 
       const roomNameTextRight = this.roomNameText.x + this.roomNameText.width;
       if (roomIndicator?.type === "block") {
-        this.roomNameIcon.anchor.set(0, 0.5);
-        this.roomNameIcon.position.set(roomNameTextRight, HUD_STRIP_HEIGHT / 2);
+        this.roomNameIcon.anchor.set(0.5, 0.5);
+        this.roomNameIcon.position.set(
+          this.roomNameText.x + this.roomNameText.width / 2,
+          HUD_STRIP_HEIGHT / 2,
+        );
         this.roomNameMimicTargetSprite.texture = getTileTexture(
           findTileIdWithFacing(
             Preconditions.require(player.getMimicTarget()),

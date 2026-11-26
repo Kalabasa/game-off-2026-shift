@@ -25,6 +25,7 @@ import { BLACK, STEALTH } from "./colors";
 import { Facing, FPS, TileTagName } from "./constants";
 import { Input } from "./input";
 import { getMimicProperties, type MimicEvaluation } from "./mimic";
+import { getRecoloredTexture } from "./mimic_graphics";
 import { getIndicatorIcon, MIMIC_OVERLAY_SHEET } from "./mimic_overlay";
 import { SurfaceFilter } from "./postprocess";
 import { Preconditions } from "./preconditions";
@@ -206,10 +207,17 @@ export class MimicMenu {
         .slice(0, i)
         .filter((target) => target != null).length;
       sprite.visible = mimicTarget != null && itemIndex < revealedItemCount;
+      const evaluation = evaluations[i];
+      const indicator = evaluation?.worldIndicator;
+      const isRoomBlockShown =
+        sprite.visible && indicator?.room && indicator.type === "block";
       if (mimicTarget != null) {
         const tileId = findTileIdWithFacing(mimicTarget, facing);
+        const tileTexture = getTileTexture(tileId);
         sprite.texture = getOutlinedTexture(
-          getTileTexture(tileId),
+          evaluation && isRoomBlockShown
+            ? getRecoloredTexture(tileTexture, evaluation.tier)
+            : tileTexture,
           i === this.selectedSlot ? STEALTH : BLACK,
         );
         const isFlippedEast =
@@ -223,9 +231,6 @@ export class MimicMenu {
         Math.round(Math.sin(angle) * 28),
       );
 
-      const indicator = evaluations[i]?.worldIndicator;
-      const isRoomBlockShown =
-        sprite.visible && indicator?.room && indicator.type === "block";
       for (const [layerName, indicatorSprite] of Object.entries(
         this.slotIndicatorSprites[i],
       )) {

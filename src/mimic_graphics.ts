@@ -141,7 +141,7 @@ export class MimicGraphics {
   }
 }
 
-function getRecoloredTexture(srcTexture: Texture, tier: number) {
+export function getRecoloredTexture(srcTexture: Texture, tier: number) {
   const key = `${srcTexture.uid}-${tier}`;
   const cached = recoloredTexturesByKey.get(key);
   if (cached) return cached;
