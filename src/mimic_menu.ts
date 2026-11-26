@@ -16,7 +16,7 @@ import {
 import mimicMenuSheetData from "../assets/generated/mimic_menu.json";
 import mimicMenuSheetUrl from "../assets/generated/mimic_menu.png?url";
 import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
-import { BLACK, STEALTH } from "./colors";
+import { BLACK, RED, STEALTH } from "./colors";
 import { Facing, FPS, TileTagName } from "./constants";
 import { Input } from "./input";
 import { getMimicProperties } from "./mimic";
@@ -141,6 +141,7 @@ export class MimicMenu {
       avatar,
       facing,
       mimicMemory: mimicTargets,
+      isReplaceMenu,
     } = Preconditions.require(this.menu);
     const avatarPosition = avatar.getGlobalPosition();
     const bodyCenterY =
@@ -191,7 +192,11 @@ export class MimicMenu {
         const tileId = findTileIdWithFacing(mimicTarget, facing);
         sprite.texture = getOutlinedTexture(
           getTileTexture(tileId),
-          i === this.selectedSlot ? STEALTH : BLACK,
+          i === this.selectedSlot
+            ? isReplaceMenu
+              ? RED
+              : STEALTH
+            : BLACK,
         );
         const isFlippedEast =
           facing === Facing.West &&

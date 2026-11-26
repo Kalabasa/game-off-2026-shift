@@ -89,6 +89,11 @@ const mimicProperties: Partial<
     moveSpeedFactor: 0.05,
     evaluate: withBreak(withMoveableCheck(evaluateBinMimic)),
   },
+  [TileTagName.Cabinet]: {
+    name: "cabinet",
+    moveSpeedFactor: 0.05,
+    evaluate: withBreak(withMoveableCheck(evaluateCabinetMimic)),
+  },
   [TileTagName.BarStool]: {
     name: "tall stool",
     moveSpeedFactor: 0.5,
@@ -349,6 +354,7 @@ function evaluateCrateMimic(room: Room, player?: Player): MimicEvaluation {
 
 function evaluateBinMimic(room: Room, player?: Player): MimicEvaluation {
   if (
+    !room.hadTag(TileTagName.Bin) &&
     !room.hadTag(TileTagName.DiningChair) &&
     !room.hadTag(TileTagName.DiningTable) &&
     !room.hadTag(TileTagName.Bar) &&
@@ -387,8 +393,70 @@ function evaluateBinMimic(room: Room, player?: Player): MimicEvaluation {
   };
 }
 
+function evaluateCabinetMimic(room: Room, player?: Player): MimicEvaluation {
+  if (
+    !room.hadTag(TileTagName.Cabinet) &&
+    !room.hadTag(TileTagName.DeskChair) &&
+    !room.hadTag(TileTagName.OfficeDesk) &&
+    !room.hadTag(TileTagName.Bed)
+  ) {
+    return { tier: 1, playerIndicator: 1 };
+  }
+
+  if (!player) {
+    return {
+      tier: 2,
+      playerIndicator: 2,
+      worldIndicator: { room: true, type: "effect", tier: 2 },
+    };
+  }
+
+  const { x, y } = player;
+  const blockedIndicator = findBlockedIndicator(room, player);
+  if (blockedIndicator) {
+    return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
+  }
+
+  const posInFront = getPosInFront(room, player);
+  if (
+    posInFront &&
+    (!room.isTransparent(posInFront.x, posInFront.y) ||
+      (room.getTileIndex(posInFront.x, posInFront.y) != null &&
+        !room.isWalkable(posInFront.x, posInFront.y)))
+  ) {
+    return {
+      tier: 0,
+      playerIndicator: 0,
+      worldIndicator: {
+        room: false,
+        x: posInFront.x,
+        y: posInFront.y,
+        type: "block",
+        tier: 1,
+      },
+    };
+  }
+
+  const facing = player.getMimicFacing();
+  const backPositions = getRingPositions(room, x, y).filter((pos) =>
+    isInDirection(room, "back", facing, pos.x - x, pos.y - y),
+  );
+  const posBehind = backPositions.find((pos) =>
+    isInDirection(room, "backStraight", facing, pos.x - x, pos.y - y),
+  );
+  if (posBehind && backPositions.every((pos) => room.isWall(pos.x, pos.y))) {
+    return makeEvaluation(3, posBehind);
+  }
+
+  return {
+    tier: 2,
+    playerIndicator: 2,
+    worldIndicator: { room: true, type: "effect", tier: 2 },
+  };
+}
+
 function evaluateBarStoolMimic(room: Room, player?: Player): MimicEvaluation {
-  if (!room.hadTag(TileTagName.Bar)) {
+  if (!room.hadTag(TileTagName.BarStool) && !room.hadTag(TileTagName.Bar)) {
     return { tier: 1, playerIndicator: 1 };
   }
 
