@@ -300,7 +300,6 @@ export class Player extends Creature {
       ) {
         this.mimicHoldFrames = undefined;
         this.mimicMenu.openTransformMenu(
-          room,
           this.body,
           facing,
           this.mimicMemory,

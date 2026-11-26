@@ -1,10 +1,11 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { findRepeatedFrameAt, getTagFrames, getTagRepeat } from "./animation";
-import { BLACK, RED, WHITE } from "./colors";
-import { Facing, LevelFieldName } from "./constants";
+import { BLACK } from "./colors";
+import { LevelFieldName } from "./constants";
+import { getMimicProperties } from "./mimic";
 import { MIMIC_OVERLAY_SHEET, getIndicatorIcon } from "./mimic_overlay";
 import { Preconditions } from "./preconditions";
-import { findTileIdWithFacing, getTileTexture, Room } from "./room";
+import { Room } from "./room";
 import { createBitmapText } from "./text";
 
 export const HUD_STRIP_HEIGHT = 24;
@@ -16,10 +17,6 @@ export class HudStrip {
     tint: BLACK,
   });
   private readonly roomNameText = createBitmapText("");
-  private readonly roomNameMimicTargetSprite = new Sprite({
-    anchor: { x: 0, y: 0.5 },
-    y: HUD_STRIP_HEIGHT / 2,
-  });
   private readonly roomNameIcon = new Sprite({
     anchor: { x: 0, y: 0.5 },
     y: HUD_STRIP_HEIGHT / 2,
@@ -33,7 +30,6 @@ export class HudStrip {
     this.view.addChild(
       this.background,
       this.roomNameText,
-      this.roomNameMimicTargetSprite,
       this.roomNameIcon,
     );
   }
@@ -49,9 +45,11 @@ export class HudStrip {
 
   render(room: Room) {
     const { player } = room;
+    const mimicTarget = player.getMimicTarget();
     const roomNameIndicator =
-      !player.won && player.isMimicking()
-        ? player.mimicEvaluation?.worldIndicator
+      !player.won && mimicTarget != null
+        ? getMimicProperties(mimicTarget).evaluate(room, undefined, undefined)
+            .worldIndicator
         : undefined;
     const roomIndicator = roomNameIndicator?.room
       ? roomNameIndicator
@@ -61,14 +59,7 @@ export class HudStrip {
       this.shownRoomNameIconName = roomNameIconName;
       this.roomNameIconStartMs = performance.now();
     }
-    const showRoomIndicator =
-      roomIndicator?.type === "block" &&
-      (performance.now() - this.roomNameIconStartMs) % 2000 < 1700;
-    this.roomNameIcon.visible =
-      !!roomNameIconName &&
-      (roomIndicator?.type !== "block" || showRoomIndicator);
-    this.roomNameMimicTargetSprite.visible = roomIndicator?.type === "block";
-    this.roomNameText.tint = showRoomIndicator ? RED : WHITE;
+    this.roomNameIcon.visible = !!roomNameIconName;
     if (roomNameIconName) {
       const frames = getTagFrames(
         MIMIC_OVERLAY_SHEET,
@@ -84,23 +75,8 @@ export class HudStrip {
       ).texture;
 
       const roomNameTextRight = this.roomNameText.x + this.roomNameText.width;
-      if (roomIndicator?.type === "block") {
-        this.roomNameIcon.anchor.set(0.5, 0.5);
-        this.roomNameIcon.position.set(
-          this.roomNameText.x + this.roomNameText.width / 2,
-          HUD_STRIP_HEIGHT / 2,
-        );
-        this.roomNameMimicTargetSprite.texture = getTileTexture(
-          findTileIdWithFacing(
-            Preconditions.require(player.getMimicTarget()),
-            Facing.South,
-          ),
-        );
-        this.roomNameMimicTargetSprite.x = roomNameTextRight;
-      } else {
-        this.roomNameIcon.anchor.set(0.5, 0.5);
-        this.roomNameIcon.position.set(roomNameTextRight, HUD_STRIP_HEIGHT / 2);
-      }
+      this.roomNameIcon.anchor.set(0.5, 0.5);
+      this.roomNameIcon.position.set(roomNameTextRight, HUD_STRIP_HEIGHT / 2);
     }
   }
 }

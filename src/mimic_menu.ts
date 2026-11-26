@@ -15,18 +15,11 @@ import {
 } from "./sound";
 import mimicMenuSheetData from "../assets/generated/mimic_menu.json";
 import mimicMenuSheetUrl from "../assets/generated/mimic_menu.png?url";
-import {
-  findFrameAt,
-  findLoopedFrameAt,
-  getTagFrames,
-  loadSpritesheet,
-} from "./animation";
+import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
 import { BLACK, STEALTH } from "./colors";
 import { Facing, FPS, TileTagName } from "./constants";
 import { Input } from "./input";
-import { getMimicProperties, type MimicEvaluation } from "./mimic";
-import { getRecoloredTexture } from "./mimic_graphics";
-import { getIndicatorIcon, MIMIC_OVERLAY_SHEET } from "./mimic_overlay";
+import { getMimicProperties } from "./mimic";
 import { SurfaceFilter } from "./postprocess";
 import { Preconditions } from "./preconditions";
 import { findTileIdWithFacing, getTileTexture, hasTileTag, Room } from "./room";
@@ -43,7 +36,6 @@ type Menu = {
   avatar: Sprite;
   facing: Facing;
   mimicMemory: readonly (number | undefined)[];
-  evaluations: (MimicEvaluation | undefined)[];
   isReplaceMenu: boolean;
   onSelect: (slot: number) => void;
 };
@@ -54,10 +46,6 @@ export class MimicMenu {
     { length: 8 },
     () => new Sprite({ anchor: 0.5 }),
   );
-  private readonly slotIndicatorSprites = Array.from({ length: 8 }, () => ({
-    masked: new Sprite({ anchor: 0.5 }),
-    overlay: new Sprite({ anchor: 0.5 }),
-  }));
   private readonly ring = new Sprite({ anchor: 0.5 });
   private readonly avatar = new Sprite();
   private readonly selectedItemText = createBitmapText("");
@@ -76,17 +64,12 @@ export class MimicMenu {
     this.view.addChild(
       this.ring,
       ...this.slotSprites,
-      ...this.slotIndicatorSprites.flatMap(({ masked, overlay }) => [
-        masked,
-        overlay,
-      ]),
       this.avatar,
       this.selectedItemText,
     );
   }
 
   openTransformMenu(
-    room: Room,
     body: Sprite,
     facing: Facing,
     mimicMemory: readonly (number | undefined)[],
@@ -96,7 +79,6 @@ export class MimicMenu {
       avatar: body,
       facing,
       mimicMemory,
-      evaluations: evaluateMimics(room, mimicMemory),
       isReplaceMenu: false,
       onSelect,
     });
@@ -112,7 +94,6 @@ export class MimicMenu {
       avatar: body,
       facing,
       mimicMemory,
-      evaluations: [],
       isReplaceMenu: true,
       onSelect,
     });
@@ -160,7 +141,6 @@ export class MimicMenu {
       avatar,
       facing,
       mimicMemory: mimicTargets,
-      evaluations,
     } = Preconditions.require(this.menu);
     const avatarPosition = avatar.getGlobalPosition();
     const bodyCenterY =
@@ -207,17 +187,10 @@ export class MimicMenu {
         .slice(0, i)
         .filter((target) => target != null).length;
       sprite.visible = mimicTarget != null && itemIndex < revealedItemCount;
-      const evaluation = evaluations[i];
-      const indicator = evaluation?.worldIndicator;
-      const isRoomBlockShown =
-        sprite.visible && indicator?.room && indicator.type === "block";
       if (mimicTarget != null) {
         const tileId = findTileIdWithFacing(mimicTarget, facing);
-        const tileTexture = getTileTexture(tileId);
         sprite.texture = getOutlinedTexture(
-          evaluation && isRoomBlockShown
-            ? getRecoloredTexture(tileTexture, evaluation.tier)
-            : tileTexture,
+          getTileTexture(tileId),
           i === this.selectedSlot ? STEALTH : BLACK,
         );
         const isFlippedEast =
@@ -230,23 +203,6 @@ export class MimicMenu {
         Math.round(Math.cos(angle) * 28),
         Math.round(Math.sin(angle) * 28),
       );
-
-      for (const [layerName, indicatorSprite] of Object.entries(
-        this.slotIndicatorSprites[i],
-      )) {
-        indicatorSprite.visible = !!isRoomBlockShown;
-        indicatorSprite.position.copyFrom(sprite.position);
-        if (indicator && isRoomBlockShown) {
-          indicatorSprite.texture = findLoopedFrameAt(
-            getTagFrames(
-              MIMIC_OVERLAY_SHEET,
-              getIndicatorIcon(indicator),
-              layerName,
-            ),
-            (this.menuFrames * 1000) / FPS,
-          ).frame.texture;
-        }
-      }
     });
 
     const selectedMimicTarget =
@@ -366,17 +322,6 @@ function getOutlinedTexture(texture: Texture, outlineColor: string) {
   });
   outlinedTexturesByKey.set(key, newOutlinedTexture);
   return newOutlinedTexture;
-}
-
-function evaluateMimics(
-  room: Room,
-  mimicMemory: readonly (number | undefined)[],
-) {
-  return mimicMemory.map((mimicTarget) =>
-    mimicTarget == null
-      ? undefined
-      : getMimicProperties(mimicTarget).evaluate(room, undefined, undefined),
-  );
 }
 
 export function findEmptySlot(mimicMemory: readonly (number | undefined)[]) {

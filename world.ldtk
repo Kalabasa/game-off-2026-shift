@@ -3796,11 +3796,32 @@
 							"defUid": 77,
 							"px": [312,40],
 							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": ["DeskChair"], "__tile": null, "defUid": 78, "realEditorValues": [{
+								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Crate", "DiningChair", "Table", "Plant" ], "__tile": null, "defUid": 78, "realEditorValues": [
+									{
+										"id": "V_String",
+										"params": ["DeskChair"]
+									},
+									{
+										"id": "V_String",
+										"params": ["Crate"]
+									},
+									{
+										"id": "V_String",
+										"params": ["DiningChair"]
+									},
+									{
+										"id": "V_String",
+										"params": ["Table"]
+									},
+									{
+										"id": "V_String",
+										"params": ["Plant"]
+									}
+								] },
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": ["EggCamo"], "__tile": null, "defUid": 103, "realEditorValues": [{
 									"id": "V_String",
-									"params": ["DeskChair"]
-								}] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
+									"params": ["EggCamo"]
+								}] }
 							],
 							"__worldX": 2232,
 							"__worldY": 40
@@ -3858,8 +3879,10 @@
 						{ "px": [160,64], "src": [32,320], "f": 0, "t": 162, "d": [90], "a": 1 },
 						{ "px": [192,64], "src": [16,192], "f": 0, "t": 97, "d": [92], "a": 1 },
 						{ "px": [208,64], "src": [16,192], "f": 1, "t": 97, "d": [93], "a": 1 },
+						{ "px": [256,64], "src": [16,176], "f": 0, "t": 89, "d": [96], "a": 1 },
 						{ "px": [96,80], "src": [32,320], "f": 0, "t": 162, "d": [106], "a": 1 },
 						{ "px": [160,80], "src": [32,320], "f": 0, "t": 162, "d": [110], "a": 1 },
+						{ "px": [256,80], "src": [32,192], "f": 0, "t": 98, "d": [116], "a": 1 },
 						{ "px": [64,96], "src": [48,176], "f": 1, "t": 91, "d": [124], "a": 1 },
 						{ "px": [80,96], "src": [48,160], "f": 1, "t": 83, "d": [125], "a": 1 },
 						{ "px": [96,96], "src": [32,320], "f": 0, "t": 162, "d": [126], "a": 1 },
