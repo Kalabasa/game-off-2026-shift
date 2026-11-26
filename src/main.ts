@@ -216,11 +216,14 @@ function checkExit() {
     room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)
   ) {
     blackFrames = isMusicOn() ? 102 : 72;
-    runDelayedReal(blackFrames - 60, () =>
+    runDelayedReal(blackFrames * 0.2, () =>
       playGuardVoice(
         ESCAPE_BARK_SOUNDS[
           Math.floor(Math.random() * ESCAPE_BARK_SOUNDS.length)
         ],
+        {
+          volume: 0.4,
+        },
       ),
     );
   } else if (depth !== worldDepth) {
