@@ -33,6 +33,7 @@ const mimicProperties: Partial<
       moveSpeedFactor: number;
       moveAnimationName?: string;
       showsTileWhenNotMoving?: boolean;
+      // if player not passed, evaluate as if player is in an empty room
       evaluate: (
         room: Room,
         player: Player | undefined,
@@ -266,7 +267,12 @@ function evaluateTableMimic(room: Room, player?: Player): MimicEvaluation {
     return {
       tier: 1,
       playerIndicator: 1,
-      worldIndicator: { room: false, ...room.getTilePos(x, y), type: "block", tier: 1 },
+      worldIndicator: {
+        room: false,
+        ...room.getTilePos(x, y),
+        type: "block",
+        tier: 1,
+      },
     };
   }
 
