@@ -216,7 +216,7 @@ function checkExit() {
     room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)
   ) {
     blackFrames = isMusicOn() ? 102 : 72;
-    runDelayedReal(blackFrames - 30, () =>
+    runDelayedReal(blackFrames - 45, () =>
       playGuardVoice(
         ESCAPE_BARK_SOUNDS[
           Math.floor(Math.random() * ESCAPE_BARK_SOUNDS.length)
