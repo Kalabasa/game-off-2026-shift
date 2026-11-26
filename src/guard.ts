@@ -527,7 +527,7 @@ export class Guard extends Enemy {
     const { stopTileRange } = ALERT_BEHAVIORS[this.alertState];
 
     const isTargetStale =
-      room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P;
+      room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P * 0.05;
 
     if (this.alertState > AlertState.Idle) {
       this.retarget(room, target);
