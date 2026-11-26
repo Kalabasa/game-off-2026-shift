@@ -58,15 +58,17 @@ export const MIMIC_MENU_SOUND = Sound.from({
 export const MENU_SELECT_SOUND = Sound.from({
   url: menuSelectUrl,
   preload: true,
+  volume: 0.1,
 });
 export const MENU_CONFIRM_SOUND = Sound.from({
   url: menuConfirmUrl,
   preload: true,
+  volume: 0.5,
 });
 export const ERROR_SOUND = Sound.from({
   url: errorUrl,
   preload: true,
-  volume: 0.07,
+  volume: 0.03,
 });
 export const BREAK_INDICATOR_SOUND = Sound.from({
   url: breakIndicatorUrl,
@@ -106,7 +108,11 @@ export const PLAYER_FOOTSTEP_SOUNDS = [
 ].map((url) => Sound.from({ url, preload: true, volume: 0.1 }));
 
 export const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
-export const CLICK_SOUND = Sound.from({ url: clickUrl, preload: true });
+export const CLICK_SOUND = Sound.from({
+  url: clickUrl,
+  preload: true,
+  volume: 2,
+});
 export const CLATTER_SOUND = Sound.from({ url: clatterUrl, preload: true });
 export const HIT_SOUND = Sound.from({ url: hitUrl, preload: true });
 export const BEEP_SOUND = Sound.from({

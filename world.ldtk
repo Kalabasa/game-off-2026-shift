@@ -9283,26 +9283,33 @@
 							"defUid": 77,
 							"px": [104,88],
 							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Suit", "Launcher", "DeskChair" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-									"id": "V_String",
-									"params": ["Suit"]
-								}, {
-									"id": "V_String",
-									"params": ["Launcher"]
-								}, {
+								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": ["DeskChair"], "__tile": null, "defUid": 78, "realEditorValues": [{
 									"id": "V_String",
 									"params": ["DeskChair"]
-								} ] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [ "EggMap", "EggDecoy" ], "__tile": null, "defUid": 103, "realEditorValues": [ {
-									"id": "V_String",
-									"params": ["EggMap"]
-								}, {
-									"id": "V_String",
-									"params": ["EggDecoy"]
-								} ] }
+								}] },
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
 							],
 							"__worldX": 1384,
 							"__worldY": -296
+						},
+						{
+							"__identifier": "Guard",
+							"__grid": [3,9],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 76, "x": 0, "y": 16, "w": 16, "h": 16 },
+							"__smartColor": "#D04040",
+							"iid": "19f6eb90-e4f0-11f1-be6e-bb4a059b0446",
+							"width": 10,
+							"height": 10,
+							"defUid": 5,
+							"px": [56,152],
+							"fieldInstances": [
+								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 7, "realEditorValues": [] },
+								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 18, "realEditorValues": [] }
+							],
+							"__worldX": 1336,
+							"__worldY": -232
 						}
 					]
 				},
@@ -9329,6 +9336,8 @@
 					"seed": 3944056,
 					"overrideTilesetUid": null,
 					"gridTiles": [
+						{ "px": [64,48], "src": [16,352], "f": 0, "t": 177, "d": [64], "a": 1 },
+						{ "px": [80,48], "src": [16,352], "f": 0, "t": 177, "d": [65], "a": 1 },
 						{ "px": [96,48], "src": [16,352], "f": 0, "t": 177, "d": [66], "a": 1 },
 						{ "px": [128,80], "src": [16,176], "f": 0, "t": 89, "d": [108], "a": 1 }
 					],
