@@ -45,6 +45,7 @@ import glassBreakUrl from "../assets/sfx/glass_break.wav?url";
 import stairsStepsUrl from "../assets/sfx/stairs_steps.wav?url";
 import landingUrl from "../assets/sfx/landing.wav?url";
 import getUrl from "../assets/sfx/get.wav?url";
+import doorUrl from "../assets/sfx/door.wav?url";
 
 export const DIALOG_OPEN_SOUND = Sound.from({
   url: dialogOpenUrl,
@@ -203,6 +204,7 @@ export const STAIRS_STEPS_SOUND = Sound.from({
 });
 export const LANDING_SOUND = Sound.from({ url: landingUrl, preload: true });
 export const GET_SOUND = Sound.from({ url: getUrl, preload: true });
+export const DOOR_SOUND = Sound.from({ url: doorUrl, preload: true });
 
 let isSoundsOn = true;
 

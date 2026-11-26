@@ -10,6 +10,7 @@ import {
 import { FPS, TileTagName } from "./constants";
 import { Preconditions } from "./preconditions";
 import type { Room } from "./room";
+import { DOOR_SOUND, playSound } from "./sound";
 
 const DOOR_SHEET = await loadSpritesheet(doorSheetUrl, doorSheetData);
 const doorTags = Preconditions.require(DOOR_SHEET.data.meta.frameTags);
@@ -52,13 +53,36 @@ export class MechSwitches {
     this.spent = true;
 
     const { pxWid, pxHei } = room.level;
-    this.openingDoors = room
-      .getTilePositionsInRect(0, 0, pxWid, pxHei)
+    const tilePositions = room.getTilePositionsInRect(0, 0, pxWid, pxHei);
+    this.openingDoors = tilePositions
       .filter((tilePos) => room.hasTag(tilePos.x, tilePos.y, TileTagName.MechDoor))
       .map((tilePos) =>
         Preconditions.require(room.findFurnitureSprite(tilePos.x, tilePos.y)),
       );
     this.openingFrames = 0;
+
+    const surroundingCellPositions = [
+      ...this.openingDoors.flatMap((door) =>
+        getSurroundingCellPositions(room, door),
+      ),
+      ...tilePositions
+        .filter((tilePos) => room.hasTag(tilePos.x, tilePos.y, TileTagName.MechSwitch))
+        .flatMap((tilePos) =>
+          getSurroundingCellPositions(room, tilePos).filter(
+            (cellPos) => cellPos.y > tilePos.y + room.tileSize / 2,
+          ),
+        ),
+    ];
+    const uniqueCellPositions = surroundingCellPositions.filter(
+      (cellPos, i) =>
+        surroundingCellPositions.findIndex(
+          (other) => other.x === cellPos.x && other.y === cellPos.y,
+        ) === i,
+    );
+    for (const cellPos of uniqueCellPositions) {
+      if (room.isWalkable(cellPos.x, cellPos.y)) room.field.add(cellPos.x, cellPos.y, 0.05);
+    }
+    playSound(DOOR_SOUND);
   }
 
   update(room: Room) {
@@ -74,4 +98,14 @@ export class MechSwitches {
     for (const door of this.openingDoors) room.removeTile(door.x, door.y);
     this.openingDoors = [];
   }
+}
+
+function getSurroundingCellPositions(room: Room, tilePos: { x: number; y: number }) {
+  const { cellSize } = room.field;
+  const ringOffsets = [-1.5, -0.5, 0.5, 1.5].map((offset) => offset * cellSize);
+  const outerOffset = 1.5 * cellSize;
+  return ringOffsets
+    .flatMap((dy) => ringOffsets.map((dx) => ({ dx, dy })))
+    .filter(({ dx, dy }) => Math.abs(dx) === outerOffset || Math.abs(dy) === outerOffset)
+    .map(({ dx, dy }) => ({ x: tilePos.x + dx, y: tilePos.y + dy }));
 }

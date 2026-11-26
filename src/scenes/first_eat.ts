@@ -1,22 +1,18 @@
 import { createTextWithMimicName } from "../text";
 import type { Scene } from ".";
 
-let shownDialogCount = 0;
+let isPlayed = false;
 
 export const firstEatScene: Scene = {
   update(room, dialog) {
+    if (isPlayed) return;
     if (room.player.getEatenMimicTargets().size === 0) return;
 
+    isPlayed = true;
     const mimicTarget = [...room.player.getEatenMimicTargets()][0];
-    const dialogTexts = [
-      "i have assimilated the ",
-      "press SPACE to MORPH into ",
-    ];
-    if (shownDialogCount === dialogTexts.length) return;
-
-    dialog.show(
-      createTextWithMimicName(dialogTexts[shownDialogCount], mimicTarget),
-    );
-    shownDialogCount++;
+    dialog.show([
+      createTextWithMimicName("i have assimilated the ", mimicTarget),
+      createTextWithMimicName("press SPACE to MORPH into ", mimicTarget),
+    ]);
   },
 };

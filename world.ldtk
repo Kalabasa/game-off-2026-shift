@@ -8480,7 +8480,7 @@
 						},
 						{
 							"__identifier": "TestPlayer",
-							"__grid": [2,4],
+							"__grid": [8,5],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
 							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
@@ -8489,7 +8489,7 @@
 							"width": 10,
 							"height": 10,
 							"defUid": 77,
-							"px": [40,72],
+							"px": [136,88],
 							"fieldInstances": [
 								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": ["Launcher"], "__tile": null, "defUid": 78, "realEditorValues": [{
 									"id": "V_String",
@@ -8497,8 +8497,8 @@
 								}] },
 								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
 							],
-							"__worldX": 2280,
-							"__worldY": 456
+							"__worldX": 2376,
+							"__worldY": 472
 						}
 					]
 				},

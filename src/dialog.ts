@@ -41,6 +41,7 @@ export class Dialog {
       PANEL_SLICE.bounds.h - PANEL_SLICE.center.y - PANEL_SLICE.center.h,
   });
   private content: Container | undefined;
+  private nextPages: Container[] = [];
   private open = false;
   private shownTime = 0;
   private onClose: (() => void) | undefined;
@@ -49,13 +50,12 @@ export class Dialog {
     this.view.addChild(this.panel);
   }
 
-  show(content: Container, onClose?: () => void) {
-    this.content?.destroy({ children: true });
-    this.content = content;
+  show(pages: Container | Container[], onClose?: () => void) {
+    const [content, ...nextPages] = [pages].flat();
+    this.nextPages = nextPages;
     this.onClose = onClose;
     this.open = true;
-    this.shownTime = performance.now();
-    this.view.addChild(content);
+    this.setContent(content);
     playSound(DIALOG_OPEN_SOUND);
   }
 
@@ -71,13 +71,27 @@ export class Dialog {
     if (performance.now() - this.shownTime < 400) return;
 
     if (!Input.Action.isJustPressed && !Input.Back.isJustPressed) return;
-    this.close();
+
+    const nextPage = this.nextPages.shift();
+    if (!nextPage) {
+      this.close();
+      return;
+    }
+    playSound(MENU_CONFIRM_SOUND);
+    this.setContent(nextPage);
   }
 
   close() {
     this.open = false;
     playSound(MENU_CONFIRM_SOUND);
     this.onClose?.();
+  }
+
+  private setContent(content: Container) {
+    this.content?.destroy({ children: true });
+    this.content = content;
+    this.shownTime = performance.now();
+    this.view.addChild(content);
   }
 
   removeClosedContent() {
