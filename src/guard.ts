@@ -2,21 +2,17 @@ import { Graphics, Sprite, Texture } from "pixi.js";
 import { getDirection, isAngleWestward, loadSpritesheet } from "./animation";
 import { RED } from "./colors";
 import { FPS } from "./constants";
-import type { Sound } from "@pixi/sound";
 import { Preconditions } from "./preconditions";
 import {
-  ALERT_SOUND,
   BEEP_SOUND,
   CLATTER_SOUND,
   CLICK_SOUND,
   FOOTSTEP_SOUNDS,
+  GUARD_VOX_SIGH_SOUND,
   GUNSHOT_SOUND,
-  HIT_SOUND,
-  IDLE_SOUNDS,
-  SUS_SOUNDS,
   playSound,
-  playSoundWithSweepFilter,
 } from "./sound";
+import { GuardVoice } from "./guard_voice";
 import { deltaAngle, Enemy, getCellPosAt, VIEW_TILE_RADIUS } from "./enemy";
 import type { Creature } from "./creature";
 import { Dart } from "./dart";
@@ -54,11 +50,7 @@ const ALERT_ICONS: Record<AlertState, Texture> = {
   [AlertState.Alert]: ICONS_SHEET.textures["alert-0"],
 };
 
-export const ALERT_SOUNDS: Record<AlertState, Sound[]> = {
-  [AlertState.Idle]: IDLE_SOUNDS,
-  [AlertState.Sus]: SUS_SOUNDS,
-  [AlertState.Alert]: [ALERT_SOUND],
-};
+export const ESCAPE_BARK_SOUNDS = [GUARD_VOX_SIGH_SOUND];
 
 interface Target {
   x: number;
@@ -114,7 +106,8 @@ export class Guard extends Enemy {
     anchor: { x: 0.5, y: 0.67 },
   });
   readonly aimLineView = new Graphics();
-  readonly alertIcon = new AlertIcon();
+  private readonly voice = new GuardVoice();
+  readonly alertIcon = new AlertIcon(this.voice);
   private alertState = AlertState.Idle;
   private framesSinceAlertStateSwitch = Infinity;
   private target: Target | null = null;
@@ -168,7 +161,7 @@ export class Guard extends Enemy {
         creatureProb > 0 &&
         creatureProb < room.field.getMaxProbability() * 1e-9
       ) {
-        this.alertIcon.show(AlertState.Alert, 0);
+        this.alertIcon.show(AlertState.Alert, this.alertState, 0);
       }
     }
     this.alertIcon.update();
@@ -226,7 +219,6 @@ export class Guard extends Enemy {
       if (this.aimTime >= aimDuration) {
         creature.onShot(room, this.x, this.y);
         this.shoot(room, creature.x, creature.y);
-        playSound(HIT_SOUND);
         this.aimTime = 0;
       }
       return;
@@ -361,6 +353,7 @@ export class Guard extends Enemy {
         : ALERT_STATE_DOWN_COOLDOWN;
     if (this.framesSinceAlertStateSwitch < cooldown) return;
 
+    const lastAlertState = this.alertState;
     this.alertState = alertState;
     this.framesSinceAlertStateSwitch = 0;
     this.startPause("enterPause");
@@ -377,7 +370,7 @@ export class Guard extends Enemy {
     ) {
       iconDelay = 5 + Math.random() * 30;
     }
-    this.alertIcon.show(alertState, iconDelay);
+    this.alertIcon.show(alertState, lastAlertState, iconDelay);
 
     // recalculate next frame
     this.target = null;
@@ -720,14 +713,18 @@ function getVisibleCellPositions(
 class AlertIcon {
   readonly view = new Sprite({ anchor: 0.5, visible: false });
   private alertState = AlertState.Idle;
+  private lastAlertState = AlertState.Idle;
   private height = 0;
   private velocity = 0;
   private timeout = 0;
   private delay = 0;
 
-  show(alertState: AlertState, delay: number) {
+  constructor(private readonly voice: GuardVoice) {}
+
+  show(alertState: AlertState, lastAlertState: AlertState, delay: number) {
     this.view.texture = ALERT_ICONS[alertState];
     this.alertState = alertState;
+    this.lastAlertState = lastAlertState;
     this.height = 0;
     this.velocity = 1.5;
     this.timeout = 60;
@@ -740,10 +737,7 @@ class AlertIcon {
       return;
     }
     if (this.timeout === 60) {
-      const sounds = ALERT_SOUNDS[this.alertState];
-      playSoundWithSweepFilter(
-        sounds[Math.floor(Math.random() * sounds.length)],
-      );
+      this.voice.bark(this.lastAlertState, this.alertState);
     }
     if (this.timeout > 0) this.timeout--;
 

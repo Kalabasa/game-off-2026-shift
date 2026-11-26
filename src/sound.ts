@@ -22,13 +22,12 @@ import clickUrl from "../assets/sfx/click.wav?url";
 import clatterUrl from "../assets/sfx/clatter.wav?url";
 import hitUrl from "../assets/sfx/hit.wav?url";
 import beepUrl from "../assets/sfx/beep.wav?url";
-import idle1Url from "../assets/sfx/idle_1.wav?url";
-import idle2Url from "../assets/sfx/idle_2.wav?url";
-import idle3Url from "../assets/sfx/idle_3.wav?url";
-import sus1Url from "../assets/sfx/sus_1.wav?url";
-import sus2Url from "../assets/sfx/sus_2.wav?url";
-import sus3Url from "../assets/sfx/sus_3.wav?url";
-import alertUrl from "../assets/sfx/alert.wav?url";
+import guardVoxSus0Url from "../assets/sfx/voice/guard_vox_sus0.wav?url";
+import guardVoxSus1Url from "../assets/sfx/voice/guard_vox_sus1.wav?url";
+import guardVoxAlertUrl from "../assets/sfx/voice/guard_vox_alert.wav?url";
+import guardVoxCalmingUrl from "../assets/sfx/voice/guard_vox_calming.wav?url";
+import guardVoxAngryUrl from "../assets/sfx/voice/guard_vox_angry.wav?url";
+import guardVoxSighUrl from "../assets/sfx/voice/guard_vox_sigh.wav?url";
 import guardFootstep1Url from "../assets/sfx/guard_footstep_1.wav?url";
 import guardFootstep2Url from "../assets/sfx/guard_footstep_2.wav?url";
 import guardFootstep3Url from "../assets/sfx/guard_footstep_3.wav?url";
@@ -45,7 +44,7 @@ import tripwireOffUrl from "../assets/sfx/tripwire_off.wav?url";
 import glassBreakUrl from "../assets/sfx/glass_break.wav?url";
 import stairsStepsUrl from "../assets/sfx/stairs_steps.wav?url";
 import landingUrl from "../assets/sfx/landing.wav?url";
-import getUrl from "../assets/sfx/get.mp3?url";
+import getUrl from "../assets/sfx/get.wav?url";
 
 export const DIALOG_OPEN_SOUND = Sound.from({
   url: dialogOpenUrl,
@@ -89,7 +88,7 @@ export const T4_INDICATOR_SOUND = Sound.from({
 });
 
 export const EAT_SOUND = Sound.from({ url: eatUrl, preload: true });
-export const SWALLOW_SOUND = Sound.from({ url: swallowUrl, preload: true });
+export const SWALLOW_SOUND = Sound.from({ url: swallowUrl, preload: true, volume: 0 });
 export const MORPH_SOUND = Sound.from({ url: morphUrl, preload: true });
 export const REVERSE_MORPH_SOUND = Sound.from({
   url: reverseMorphUrl,
@@ -120,13 +119,30 @@ export const BEEP_SOUND = Sound.from({
   preload: true,
   volume: 0.08,
 });
-export const IDLE_SOUNDS = [idle1Url, idle2Url, idle3Url].map((url) =>
-  Sound.from({ url, preload: true }),
-);
-export const SUS_SOUNDS = [sus1Url, sus2Url, sus3Url].map((url) =>
-  Sound.from({ url, preload: true }),
-);
-export const ALERT_SOUND = Sound.from({ url: alertUrl, preload: true });
+export const GUARD_VOX_SUS0_SOUND = Sound.from({
+  url: guardVoxSus0Url,
+  preload: true,
+});
+export const GUARD_VOX_SUS1_SOUND = Sound.from({
+  url: guardVoxSus1Url,
+  preload: true,
+});
+export const GUARD_VOX_ALERT_SOUND = Sound.from({
+  url: guardVoxAlertUrl,
+  preload: true,
+});
+export const GUARD_VOX_CALMING_SOUND = Sound.from({
+  url: guardVoxCalmingUrl,
+  preload: true,
+});
+export const GUARD_VOX_ANGRY_SOUND = Sound.from({
+  url: guardVoxAngryUrl,
+  preload: true,
+});
+export const GUARD_VOX_SIGH_SOUND = Sound.from({
+  url: guardVoxSighUrl,
+  preload: true,
+});
 export const FOOTSTEP_SOUNDS = [
   guardFootstep1Url,
   guardFootstep2Url,
@@ -189,14 +205,20 @@ export function playSound(sound: Sound, options?: PlayOptions) {
   return sound.play(options);
 }
 
-export function playSoundWithSweepFilter(sound: Sound) {
+export function playSoundWithSweepFilter(
+  sound: Sound,
+  options?: PlayOptions,
+) {
   const { audioContext } = (sound.media as webaudio.WebAudioMedia).context;
   const sweepFilter = createSweepFilter(
     audioContext,
     audioContext.currentTime,
     sound.duration,
   );
-  return playSound(sound, { filters: [new filters.Filter(sweepFilter)] });
+  return playSound(sound, {
+    ...options,
+    filters: [new filters.Filter(sweepFilter)],
+  });
 }
 
 export function createSweepFilter(

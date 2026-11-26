@@ -15,7 +15,7 @@ import { BLACK, WHITE } from "./colors";
 import { EntityName, FPS, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
-import { ALERT_SOUNDS, AlertState } from "./guard";
+import { AlertState, ESCAPE_BARK_SOUNDS } from "./guard";
 import { HUD_STRIP_HEIGHT, HudStrip } from "./hud";
 import { MimicMenu } from "./mimic_menu";
 import { Vignette } from "./mimic_overlay";
@@ -215,9 +215,10 @@ function checkExit() {
     room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)
   ) {
     blackFrames = isMusicOn() ? 102 : 72;
-    const sounds = ALERT_SOUNDS[AlertState.Idle];
     playSoundWithSweepFilter(
-      sounds[Math.floor(Math.random() * sounds.length)],
+      ESCAPE_BARK_SOUNDS[
+        Math.floor(Math.random() * ESCAPE_BARK_SOUNDS.length)
+      ],
     );
   } else if (depth !== worldDepth) {
     blackFrames = 72;

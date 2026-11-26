@@ -5,6 +5,7 @@ import {
   EAT_SOUND,
   ERROR_SOUND,
   GET_SOUND,
+  HIT_SOUND,
   LAUNCHER_SOUND,
   MORPH_SOUND,
   PLAYER_FOOTSTEP_SOUNDS,
@@ -412,6 +413,7 @@ export class Player extends Creature {
     const dart = new Dart(this.x, this.y, fromX, fromY, true);
     room.addDart(dart);
     this.view.addChild(dart.view);
+    playSound(HIT_SOUND);
   }
 
   isMimicking() {
