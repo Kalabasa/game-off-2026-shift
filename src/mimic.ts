@@ -583,17 +583,17 @@ function evaluateBarStoolMimic(room: Room, player?: Player): MimicEvaluation {
     return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
   }
 
-  const adjacentPositions = getAdjacentPositions(room, x, y);
-  const adjacentBarPos = adjacentPositions.find((pos) =>
+  const playerTilePos = room.getTilePos(x, y);
+  const adjacentBarPositions = getAdjacentPositions(room, x, y).filter((pos) =>
     room.hasTag(pos.x, pos.y, TileTagName.Bar),
   );
-  const isWallAdjacent = adjacentPositions.some((pos) =>
-    room.isWall(pos.x, pos.y),
+  const eastOrWestBarPos = adjacentBarPositions.find(
+    (pos) => pos.y === playerTilePos.y,
   );
-  if (adjacentBarPos && isWallAdjacent) {
-    return makeEvaluation(3, adjacentBarPos);
+  if (eastOrWestBarPos) return makeEvaluation(3, eastOrWestBarPos);
+  if (adjacentBarPositions.length > 0) {
+    return makeEvaluation(2, adjacentBarPositions[0]);
   }
-  if (adjacentBarPos) return makeEvaluation(2, adjacentBarPos);
 
   return {
     tier: 1,
