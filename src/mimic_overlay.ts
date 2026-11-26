@@ -221,6 +221,8 @@ export class MimicIndicators {
       },
     );
     if (tileIndicator.type === "block") {
+      maskedSprite.zIndex = 2;
+      overlaySprite.zIndex = 2;
       this.view.addChild(maskedSprite, overlaySprite);
       return;
     }

@@ -61,13 +61,14 @@ export class HudStrip {
       this.shownRoomNameIconName = roomNameIconName;
       this.roomNameIconStartMs = performance.now();
     }
-    const isRoomNameRed =
+    const showRoomIndicator =
       roomIndicator?.type === "block" &&
-      (performance.now() - this.roomNameIconStartMs) % 1000 < 500;
+      (performance.now() - this.roomNameIconStartMs) % 2000 < 1700;
     this.roomNameIcon.visible =
-      !!roomNameIconName && (roomIndicator?.type !== "block" || isRoomNameRed);
+      !!roomNameIconName &&
+      (roomIndicator?.type !== "block" || showRoomIndicator);
     this.roomNameMimicTargetSprite.visible = roomIndicator?.type === "block";
-    this.roomNameText.tint = isRoomNameRed ? RED : WHITE;
+    this.roomNameText.tint = showRoomIndicator ? RED : WHITE;
     if (roomNameIconName) {
       const frames = getTagFrames(
         MIMIC_OVERLAY_SHEET,
