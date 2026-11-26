@@ -13,7 +13,7 @@ export const camoScene: Scene = {
     dialog.show(
       hasEggCamo
         ? [
-            createBitmapText("[ability acquired IRIDOPHORE]"),
+            createBitmapText("i have acquired IRIDOPHORE"),
             createBitmapText("[MORPHS are more convincing]"),
           ]
         : createBitmapText("[IRIDOPHORE lost]"),

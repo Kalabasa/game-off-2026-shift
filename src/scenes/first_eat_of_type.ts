@@ -21,7 +21,7 @@ export const firstEatOfTypeScene: Scene = {
       [...room.player.getEatenMimicTargets()].at(-1),
     );
 
-    const title = createBitmapText("Form assimilated");
+    const title = createBitmapText("i have learned");
     const tile = new Sprite({
       texture: getTileTexture(findTileIdWithFacing(mimicTarget, Facing.South)),
       anchor: { x: 0, y: 0.5 },

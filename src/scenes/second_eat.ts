@@ -11,8 +11,8 @@ export const secondEatScene: Scene = {
     isPlayed = true;
     const mimicTarget = [...room.player.getEatenMimicTargets()][1];
     dialog.show([
-      createTextWithMimicName("assimilated another form\n", mimicTarget),
-      createBitmapText("HOLD down SPACE to CHOOSE a form"),
+      createTextWithMimicName("i have learned ", mimicTarget),
+      createBitmapText("[HOLD down SPACE to CHOOSE]"),
     ]);
   },
 };

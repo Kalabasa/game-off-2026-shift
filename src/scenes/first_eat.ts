@@ -1,4 +1,4 @@
-import { createTextWithMimicName } from "../text";
+import { createBitmapText, createTextWithMimicName } from "../text";
 import type { Scene } from ".";
 
 let isPlayed = false;
@@ -11,8 +11,8 @@ export const firstEatScene: Scene = {
     isPlayed = true;
     const mimicTarget = [...room.player.getEatenMimicTargets()][0];
     dialog.show([
-      createTextWithMimicName("i have assimilated the ", mimicTarget),
-      createTextWithMimicName("press SPACE to MORPH into ", mimicTarget),
+      createTextWithMimicName("i have learned ", mimicTarget),
+      createBitmapText("[press SPACE to MORPH]"),
     ]);
   },
 };

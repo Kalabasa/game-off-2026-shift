@@ -13,7 +13,7 @@ export const mapScene: Scene = {
     dialog.show(
       hasEggMap
         ? [
-            createBitmapText("[ability acquired ECHOLOCATION]"),
+            createBitmapText("i have acquired ECHOLOCATION"),
             createBitmapText("[MAP revealed]"),
           ]
         : createBitmapText("[ECHOLOCATION lost]"),
