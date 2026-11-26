@@ -2099,62 +2099,6 @@
 							}] }],
 							"__worldX": 2272,
 							"__worldY": -176
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [1,7],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "99aecc70-e4f0-11f1-be6e-27919755b8dc",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [24,120],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [
-									"DeskChair",
-									"Crate",
-									"DiningChair",
-									"Plant",
-									"Bin",
-									"GasTank",
-									"Suit"
-								], "__tile": null, "defUid": 78, "realEditorValues": [
-									{
-										"id": "V_String",
-										"params": ["DeskChair"]
-									},
-									{
-										"id": "V_String",
-										"params": ["Crate"]
-									},
-									{
-										"id": "V_String",
-										"params": ["DiningChair"]
-									},
-									{
-										"id": "V_String",
-										"params": ["Plant"]
-									},
-									{
-										"id": "V_String",
-										"params": ["Bin"]
-									},
-									{
-										"id": "V_String",
-										"params": ["GasTank"]
-									},
-									{
-										"id": "V_String",
-										"params": ["Suit"]
-									}
-								] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
-							],
-							"__worldX": 2264,
-							"__worldY": -72
 						}
 					]
 				},

@@ -135,6 +135,9 @@ export const blendingInScene: Scene = {
     });
     content.addChild(dioramaRow);
 
+    textAbove.anchor.set(0.5, 0);
+    textAbove.x = dioramaRow.width / 2;
+
     const textBelow = createBitmapText(
       getMimicProperties(TileTagName.DeskChair).name.toUpperCase() +
         "S normally face the CONSOLES",
