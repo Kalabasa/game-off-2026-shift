@@ -296,6 +296,10 @@ export class Guard extends Enemy {
     return this.target?.anchor ?? null;
   }
 
+  clearPath() {
+    this.path = null;
+  }
+
   render(room: Room) {
     const spriteAngle = this.faceAngle + this.faceVelocity * 15;
     const direction = getDirection(spriteAngle);

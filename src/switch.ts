@@ -55,24 +55,25 @@ export class MechSwitches {
     const { pxWid, pxHei } = room.level;
     const tilePositions = room.getTilePositionsInRect(0, 0, pxWid, pxHei);
     this.openingDoors = tilePositions
-      .filter((tilePos) => room.hasTag(tilePos.x, tilePos.y, TileTagName.MechDoor))
+      .filter((tilePos) =>
+        room.hasTag(tilePos.x, tilePos.y, TileTagName.MechDoor),
+      )
       .map((tilePos) =>
         Preconditions.require(room.findFurnitureSprite(tilePos.x, tilePos.y)),
       );
     this.openingFrames = 0;
 
-    const surroundingCellPositions = [
-      ...this.openingDoors.flatMap((door) =>
-        getSurroundingCellPositions(room, door),
-      ),
-      ...tilePositions
-        .filter((tilePos) => room.hasTag(tilePos.x, tilePos.y, TileTagName.MechSwitch))
-        .flatMap((tilePos) =>
-          getSurroundingCellPositions(room, tilePos).filter(
-            (cellPos) => cellPos.y > tilePos.y + room.tileSize / 2,
-          ),
-        ),
-    ];
+    const { cellSize } = room.field;
+    const surroundingCellPositions = tilePositions
+      .filter((tilePos) =>
+        room.hasTag(tilePos.x, tilePos.y, TileTagName.MechSwitch),
+      )
+      .flatMap((tilePos) =>
+        [-1.5, -0.5, 0.5, 1.5].map((offset) => ({
+          x: tilePos.x + offset * cellSize,
+          y: tilePos.y + 1.5 * cellSize,
+        })),
+      );
     const uniqueCellPositions = surroundingCellPositions.filter(
       (cellPos, i) =>
         surroundingCellPositions.findIndex(
@@ -80,7 +81,8 @@ export class MechSwitches {
         ) === i,
     );
     for (const cellPos of uniqueCellPositions) {
-      if (room.isWalkable(cellPos.x, cellPos.y)) room.field.add(cellPos.x, cellPos.y, 0.05);
+      if (room.isWalkable(cellPos.x, cellPos.y))
+        room.field.add(cellPos.x, cellPos.y, 0.05);
     }
     playSound(DOOR_SOUND);
   }
@@ -89,7 +91,10 @@ export class MechSwitches {
     if (this.openingDoors.length === 0) return;
 
     this.openingFrames++;
-    const frame = findFrameAt(DOOR_OPEN_FRAMES, (this.openingFrames * 1000) / FPS);
+    const frame = findFrameAt(
+      DOOR_OPEN_FRAMES,
+      (this.openingFrames * 1000) / FPS,
+    );
     if (frame) {
       for (const door of this.openingDoors) door.texture = frame.texture;
       return;
@@ -98,14 +103,4 @@ export class MechSwitches {
     for (const door of this.openingDoors) room.removeTile(door.x, door.y);
     this.openingDoors = [];
   }
-}
-
-function getSurroundingCellPositions(room: Room, tilePos: { x: number; y: number }) {
-  const { cellSize } = room.field;
-  const ringOffsets = [-1.5, -0.5, 0.5, 1.5].map((offset) => offset * cellSize);
-  const outerOffset = 1.5 * cellSize;
-  return ringOffsets
-    .flatMap((dy) => ringOffsets.map((dx) => ({ dx, dy })))
-    .filter(({ dx, dy }) => Math.abs(dx) === outerOffset || Math.abs(dy) === outerOffset)
-    .map(({ dx, dy }) => ({ x: tilePos.x + dx, y: tilePos.y + dy }));
 }

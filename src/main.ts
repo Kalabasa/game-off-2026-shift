@@ -222,7 +222,7 @@ function checkExit() {
           Math.floor(Math.random() * ESCAPE_BARK_SOUNDS.length)
         ],
         {
-          volume: 0.4,
+          volume: 0.3,
         },
       ),
     );

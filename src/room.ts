@@ -609,6 +609,8 @@ export class Room {
       this.drawnUnderObjectsSprites.push(Preconditions.require(this.findFurnitureSprite(x, y)));
     }
     this.field.setWalkableAt(x, y, this.isWalkable(x, y));
+    // quick fix
+    for (const guard of this.getGuards()) guard.clearPath();
   }
 
   removeUnwalkableTiles(x: number, y: number) {
