@@ -353,16 +353,21 @@ function evaluateCrateMimic(room: Room, player?: Player): MimicEvaluation {
   }
 
   const adjacentPositions = getAdjacentPositions(room, x, y);
-  const adjacentCratePos = adjacentPositions.find((pos) =>
+  const adjacentCratePositions = adjacentPositions.filter((pos) =>
     room.hasTag(pos.x, pos.y, TileTagName.Crate),
   );
   const isWallAdjacent = adjacentPositions.some((pos) =>
     room.isWall(pos.x, pos.y),
   );
-  if (adjacentCratePos && isWallAdjacent) {
-    return makeEvaluation(3, adjacentCratePos);
+  if (
+    (adjacentCratePositions.length > 0 && isWallAdjacent) ||
+    adjacentCratePositions.length >= 2
+  ) {
+    return makeEvaluation(3, adjacentCratePositions[0]);
   }
-  if (adjacentCratePos) return makeEvaluation(2, adjacentCratePos);
+  if (adjacentCratePositions.length > 0) {
+    return makeEvaluation(2, adjacentCratePositions[0]);
+  }
 
   return {
     tier: 1,
