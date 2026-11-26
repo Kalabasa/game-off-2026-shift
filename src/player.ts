@@ -364,6 +364,7 @@ export class Player extends Creature {
       const eatFrames = getTagFrames(PLAYER_SHEET, `eat-${eatDirection}`);
       const eatMs = eatFrames.reduce((sum, { time }) => sum + time, 0);
       const progress = this.eating.frames / EAT_DURATION;
+      console.log(this.eating.frames);
       this.body.texture = Preconditions.require(
         findFrameAt(eatFrames, progress * eatMs),
       ).texture;
@@ -547,8 +548,9 @@ export class Player extends Creature {
     const eating = Preconditions.require(this.eating);
     const { startX, startY, tilePos } = eating;
     const progress = ++eating.frames / EAT_DURATION;
-    this.x = startX + (tilePos.x - startX) * progress;
-    this.y = startY + (tilePos.y - startY) * progress;
+    // 0.95 so T4 is not that easy
+    this.x = startX + (tilePos.x - startX) * progress * 0.95;
+    this.y = startY + (tilePos.y - startY) * progress * 0.95;
 
     if (progress < 1) return;
     this.eating = undefined;

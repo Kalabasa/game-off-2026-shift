@@ -2076,34 +2076,6 @@
 							}] }],
 							"__worldX": 2272,
 							"__worldY": -176
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [9,9],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "c8a190f0-e4f0-11f1-8435-f385d4047738",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [152,152],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Launcher" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-									"id": "V_String",
-									"params": ["DeskChair"]
-								}, {
-									"id": "V_String",
-									"params": ["Launcher"]
-								} ] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": ["EggDecoy"], "__tile": null, "defUid": 103, "realEditorValues": [{
-									"id": "V_String",
-									"params": ["EggDecoy"]
-								}] }
-							],
-							"__worldX": 2392,
-							"__worldY": -40
 						}
 					]
 				},
@@ -9263,9 +9235,9 @@
 					"id": "V_String",
 					"params": ["TestRoom"]
 				}] },
-				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [{
+				{ "__identifier": "music_silent", "__type": "Bool", "__value": true, "__tile": null, "defUid": 99, "realEditorValues": [{
 					"id": "V_Bool",
-					"params": [ false ]
+					"params": [ true ]
 				}] },
 				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": true, "__tile": null, "defUid": 101, "realEditorValues": [{
 					"id": "V_Bool",
@@ -9316,6 +9288,34 @@
 							],
 							"__worldX": 1336,
 							"__worldY": -424
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [5,5],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "c8a190f0-e4f0-11f1-8435-f385d4047738",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [88,88],
+							"fieldInstances": [
+								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "DeskChair", "Launcher" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+									"id": "V_String",
+									"params": ["DeskChair"]
+								}, {
+									"id": "V_String",
+									"params": ["Launcher"]
+								} ] },
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": ["EggDecoy"], "__tile": null, "defUid": 103, "realEditorValues": [{
+									"id": "V_String",
+									"params": ["EggDecoy"]
+								}] }
+							],
+							"__worldX": 1368,
+							"__worldY": -488
 						}
 					]
 				},
@@ -9345,8 +9345,7 @@
 						{ "px": [64,48], "src": [16,352], "f": 0, "t": 177, "d": [64], "a": 1 },
 						{ "px": [80,48], "src": [16,352], "f": 0, "t": 177, "d": [65], "a": 1 },
 						{ "px": [96,48], "src": [16,352], "f": 0, "t": 177, "d": [66], "a": 1 },
-						{ "px": [128,80], "src": [16,176], "f": 0, "t": 89, "d": [108], "a": 1 },
-						{ "px": [80,96], "src": [96,336], "f": 0, "t": 174, "d": [125], "a": 1 }
+						{ "px": [128,80], "src": [16,176], "f": 0, "t": 89, "d": [108], "a": 1 }
 					],
 					"entityInstances": []
 				},
