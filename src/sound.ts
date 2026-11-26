@@ -77,14 +77,17 @@ export const BREAK_INDICATOR_SOUND = Sound.from({
 export const T2_INDICATOR_SOUND = Sound.from({
   url: t2IndicatorUrl,
   preload: true,
+  volume: 0.7,
 });
 export const T3_INDICATOR_SOUND = Sound.from({
   url: t3IndicatorUrl,
   preload: true,
+  volume: 0.9,
 });
 export const T4_INDICATOR_SOUND = Sound.from({
   url: t4IndicatorUrl,
   preload: true,
+  volume: 0.6,
 });
 
 export const EAT_SOUND = Sound.from({ url: eatUrl, preload: true });

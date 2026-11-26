@@ -9284,7 +9284,10 @@
 							"px": [56,152],
 							"fieldInstances": [
 								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 7, "realEditorValues": [] },
-								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 18, "realEditorValues": [] }
+								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [{ "cx": 7, "cy": 9 }], "__tile": null, "defUid": 18, "realEditorValues": [{
+									"id": "V_String",
+									"params": ["7,9"]
+								}] }
 							],
 							"__worldX": 1336,
 							"__worldY": -424
@@ -9345,7 +9348,8 @@
 						{ "px": [64,48], "src": [16,352], "f": 0, "t": 177, "d": [64], "a": 1 },
 						{ "px": [80,48], "src": [16,352], "f": 0, "t": 177, "d": [65], "a": 1 },
 						{ "px": [96,48], "src": [16,352], "f": 0, "t": 177, "d": [66], "a": 1 },
-						{ "px": [128,80], "src": [16,176], "f": 0, "t": 89, "d": [108], "a": 1 }
+						{ "px": [128,80], "src": [16,176], "f": 0, "t": 89, "d": [108], "a": 1 },
+						{ "px": [80,144], "src": [32,320], "f": 0, "t": 162, "d": [185], "a": 1 }
 					],
 					"entityInstances": []
 				},
