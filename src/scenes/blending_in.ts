@@ -22,24 +22,35 @@ export const blendingInScene: Scene = {
 
     playedRoom = room;
 
+    const playerIndicators = [3, 1, 0];
     const dioramas = [
       createDiorama([
         [{ tileId: 89, flipX: true, flipY: false }, null, null],
         [
           { tileId: 90, flipX: true, flipY: false },
-          { tileId: 106, flipX: true, flipY: false },
+          {
+            tileId: 106,
+            flipX: true,
+            flipY: false,
+            mimicTier: playerIndicators[0],
+          },
           null,
         ],
         [{ tileId: 98, flipX: true, flipY: false }, null, null],
       ]),
       createDiorama([
-        [{ tileId: 89, flipX: true, flipY: false }, null, null],
+        [{ tileId: 98, flipX: true, flipY: false }, null, null],
         [
-          { tileId: 90, flipX: true, flipY: false },
-          { tileId: 106, flipX: false, flipY: false },
+          null,
+          {
+            tileId: 106,
+            flipX: false,
+            flipY: false,
+            mimicTier: playerIndicators[1],
+          },
           null,
         ],
-        [{ tileId: 98, flipX: true, flipY: false }, null, null],
+        [null, null, null],
       ]),
       createDiorama([
         [
@@ -47,7 +58,16 @@ export const blendingInScene: Scene = {
           { tileId: 49, flipX: false, flipY: false },
           { tileId: 49, flipX: false, flipY: false },
         ],
-        [null, { tileId: 105, flipX: false, flipY: false }, null],
+        [
+          null,
+          {
+            tileId: 106,
+            flipX: true,
+            flipY: false,
+            mimicTier: playerIndicators[2],
+          },
+          null,
+        ],
         [
           { tileId: 33, flipX: false, flipY: false },
           { tileId: 33, flipX: false, flipY: false },
@@ -63,7 +83,6 @@ export const blendingInScene: Scene = {
     const dioramaRow = new Container();
     dioramaRow.y = textAbove.height + 4;
     const iconNames = [null, "sus-0", "alert-0"];
-    const playerIndicators = [3, 2, 1];
     dioramas.forEach((diorama, i) => {
       const playerIndicatorFrames = getTagFrames(
         ICONS_SHEET,
