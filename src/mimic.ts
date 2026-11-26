@@ -561,6 +561,10 @@ function withBreak(evaluate: (room: Room, player?: Player) => MimicEvaluation) {
         ...evaluation,
         tier: Math.min(evaluation.tier + 1, 4),
         playerIndicator: Math.min(evaluation.playerIndicator + 1, 4),
+        worldIndicator: evaluation.worldIndicator && {
+          ...evaluation.worldIndicator,
+          tier: Math.min(evaluation.worldIndicator.tier + 1, 4),
+        },
       };
     }
 

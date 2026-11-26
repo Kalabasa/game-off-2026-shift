@@ -71,7 +71,7 @@ export const ERROR_SOUND = Sound.from({
 export const BREAK_INDICATOR_SOUND = Sound.from({
   url: breakIndicatorUrl,
   preload: true,
-  volume: 0.15,
+  volume: 0.5,
 });
 export const T2_INDICATOR_SOUND = Sound.from({
   url: t2IndicatorUrl,
