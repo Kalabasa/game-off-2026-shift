@@ -10,7 +10,13 @@ export const camoScene: Scene = {
     if (hasEggCamo === lastHasEggCamo) return;
 
     lastHasEggCamo = hasEggCamo;
-    //TODO
-    dialog.show(createBitmapText(hasEggCamo ? "camo" : "nocamo"));
+    dialog.show(
+      hasEggCamo
+        ? [
+            createBitmapText("[ability acquired IRIDOPHORE]"),
+            createBitmapText("[MORPHS are more convincing]"),
+          ]
+        : createBitmapText("[IRIDOPHORE lost]"),
+    );
   },
 };

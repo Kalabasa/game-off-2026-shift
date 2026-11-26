@@ -11,9 +11,12 @@ export const decoyScene: Scene = {
 
     lastHasEggDecoy = hasEggDecoy;
     dialog.show(
-      createBitmapText(
-        hasEggDecoy ? "ability acquired: EXUVIA\npress C to MOLT" : "EXUVIA lost",
-      ),
+      hasEggDecoy
+        ? [
+            createBitmapText("[ability acquired EXUVIA]"),
+            createBitmapText("[press C to MOLT]"),
+          ]
+        : createBitmapText("[EXUVIA lost]"),
     );
   },
 };

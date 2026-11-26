@@ -175,13 +175,10 @@ export class Player extends Creature {
       PLAYER_FOOTSTEP_SOUNDS,
     );
 
-    const tierDetectionTileRadius = [
-      this.isMimicking() ? 9.25 : 24,
-      5.25,
-      2.25,
-      0.75,
-      0.125,
-    ][this.mimicEvaluation?.tier ?? 0];
+    const tierDetectionTileRadius =
+      [this.isMimicking() ? 9.25 : 24, 5.25, 2.25, 0.75, 0.125][
+        this.mimicEvaluation?.tier ?? 0
+      ] * (this.eggs.has(TileTagName.EggCamo) ? 0.85 : 1);
     if (tierDetectionTileRadius < this.detectionTileRadius) {
       this.detectionTileRadius = tierDetectionTileRadius;
     } else {

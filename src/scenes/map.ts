@@ -11,11 +11,12 @@ export const mapScene: Scene = {
 
     lastHasEggMap = hasEggMap;
     dialog.show(
-      createBitmapText(
-        hasEggMap
-          ? "ability acquired: ECHOLOCATION\nMAP revealed"
-          : "ECHOLOCATION lost",
-      ),
+      hasEggMap
+        ? [
+            createBitmapText("[ability acquired ECHOLOCATION]"),
+            createBitmapText("[MAP revealed]"),
+          ]
+        : createBitmapText("[ECHOLOCATION lost]"),
     );
   },
 };
