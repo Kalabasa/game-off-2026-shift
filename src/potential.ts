@@ -170,7 +170,7 @@ export class PotentialField {
         .flatMap((enemy) => enemy.getDetectedCreatures()),
     );
     for (const creature of detectedCreatures) {
-      this.add(creature.x, creature.y, 0.1);
+      this.add(creature.x, creature.y, 0.5);
     }
   }
 

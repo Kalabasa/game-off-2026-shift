@@ -59,14 +59,15 @@ export class Decoy extends Creature {
     this.die();
     const { cellSize } = room.field;
     const halfTileSize = room.tileSize / 2;
+    const probability = room.field.getProbabilityAt(this.x, this.y);
     for (const { path } of room.pathfinder.findPathsWithinSteps(this.x, this.y, 6)) {
       const tilePos = path[path.length - 1];
       for (let y = tilePos.y - halfTileSize + cellSize / 2; y < tilePos.y + halfTileSize; y += cellSize) {
         for (let x = tilePos.x - halfTileSize + cellSize / 2; x < tilePos.x + halfTileSize; x += cellSize) {
-          room.field.add(x, y, 1);
+          room.field.add(x, y, probability);
         }
       }
     }
-    room.field.addOutside(10_000);
+    room.field.addOutside(10_000 * probability);
   }
 }
