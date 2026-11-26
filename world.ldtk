@@ -3387,6 +3387,25 @@
 							],
 							"__worldX": 2312,
 							"__worldY": 88
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [15,3],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "01451a40-e4f0-11f1-be6e-0d7c4d48bbdf",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [248,56],
+							"fieldInstances": [
+								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] },
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
+							],
+							"__worldX": 2488,
+							"__worldY": 56
 						}
 					]
 				},
@@ -3423,7 +3442,7 @@
 						{ "px": [224,32], "src": [32,320], "f": 0, "t": 162, "d": [54], "a": 1 },
 						{ "px": [272,32], "src": [64,0], "f": 1, "t": 4, "d": [57], "a": 1 },
 						{ "px": [16,48], "src": [112,320], "f": 0, "t": 167, "d": [61], "a": 1 },
-						{ "px": [224,48], "src": [32,304], "f": 0, "t": 154, "d": [74], "a": 1 },
+						{ "px": [208,48], "src": [32,304], "f": 0, "t": 154, "d": [73], "a": 1 },
 						{ "px": [256,48], "src": [64,16], "f": 1, "t": 12, "d": [76], "a": 1 },
 						{ "px": [272,48], "src": [48,0], "f": 0, "t": 3, "d": [77], "a": 1 },
 						{ "px": [16,64], "src": [64,320], "f": 0, "t": 164, "d": [81], "a": 1 },
@@ -3431,7 +3450,7 @@
 						{ "px": [64,64], "src": [0,160], "f": 1, "t": 80, "d": [84], "a": 1 },
 						{ "px": [96,64], "src": [0,160], "f": 0, "t": 80, "d": [86], "a": 1 },
 						{ "px": [112,64], "src": [32,160], "f": 0, "t": 82, "d": [87], "a": 1 },
-						{ "px": [224,64], "src": [32,320], "f": 0, "t": 162, "d": [94], "a": 1 },
+						{ "px": [208,64], "src": [32,320], "f": 0, "t": 162, "d": [93], "a": 1 },
 						{ "px": [16,80], "src": [64,320], "f": 0, "t": 164, "d": [101], "a": 1 },
 						{ "px": [48,80], "src": [32,192], "f": 1, "t": 98, "d": [103], "a": 1 },
 						{ "px": [96,80], "src": [32,208], "f": 0, "t": 106, "d": [106], "a": 1 },
@@ -4266,25 +4285,6 @@
 							],
 							"__worldX": 1752,
 							"__worldY": 24
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [14,8],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "01451a40-e4f0-11f1-be6e-0d7c4d48bbdf",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [232,136],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
-							],
-							"__worldX": 1832,
-							"__worldY": 136
 						}
 					]
 				},
@@ -4732,25 +4732,6 @@
 							],
 							"__worldX": 1816,
 							"__worldY": 312
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [7,0],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "6d5b6c60-e4f0-11f1-be6e-0f69354a6191",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [120,8],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
-							],
-							"__worldX": 1720,
-							"__worldY": 200
 						}
 					]
 				},

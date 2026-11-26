@@ -45,10 +45,14 @@ import stringAmbienceUrl from "../assets/music/string-ambience.wav?url";
 import { LevelFieldName, TileTagName } from "./constants";
 import { AlertState } from "./guard";
 import { Preconditions } from "./preconditions";
-import { createSweepFilter } from "./sound";
 import type { Room } from "./room";
 
 const MUSIC_VOLUME = 1;
+
+type SweepFilter = { period: number };
+
+const FILTER_1: SweepFilter = { period: 9 };
+const FILTER_2: SweepFilter = { period: 4 };
 
 type Section = 0 | 1;
 type Beat = 0 | 1 | 2 | 3;
@@ -83,7 +87,7 @@ type MusicContext = {
 
 type Track = {
   urls: string[];
-  hasSweepFilter?: boolean;
+  sweepFilter?: SweepFilter;
   allowsOverlap?: boolean;
   playsInSilentRoom?: boolean;
   evaluate: (params: {
@@ -134,7 +138,7 @@ const TRACKS: Track[] = [
   },
   {
     urls: [ambienceShortUrl, ambienceLongUrl, ambienceHighUrl],
-    hasSweepFilter: true,
+    sweepFilter: FILTER_1,
     evaluate: ({ bar, section, beat, context }) => {
       if (beat !== 0) return null;
       if (context.maxAlertState === AlertState.Alert) {
@@ -167,7 +171,7 @@ const TRACKS: Track[] = [
       guardChaseBUrl,
       guardAimUrl,
     ],
-    hasSweepFilter: true,
+    sweepFilter: FILTER_1,
     evaluate: ({ time, bar, beat, context, lastPlayed }) => {
       if (context.hasGuardAimed) {
         return { play: guardAimUrl, playBeat: beat - 1 };
@@ -299,7 +303,7 @@ const TRACKS: Track[] = [
       bassMoveB1Url,
       bassTensionUrl,
     ],
-    hasSweepFilter: true,
+    sweepFilter: FILTER_2,
     evaluate: ({ time, section, beat, bar, context }) => {
       if (beat === 0) {
         if (context.isTension) return { play: bassTensionUrl };
@@ -330,15 +334,15 @@ const TRACKS: Track[] = [
   },
   {
     urls: [laserUrl, laserGoUrl],
-    hasSweepFilter: true,
+    sweepFilter: FILTER_2,
     evaluate: ({ time, beatDuration, context }) => {
       if (!context.hasTripwire) return null;
       const triggerTimeAgo = time - context.tripwireLastTriggerTime;
-      if (triggerTimeAgo < 16 * beatDuration) {
+      if (triggerTimeAgo < 12 * beatDuration) {
         return {
           play: laserGoUrl,
           playBeat: 0,
-          volume: 1 - triggerTimeAgo * 0.1,
+          volume: Math.max(0, 0.7 - triggerTimeAgo * 0.04),
         };
       }
       return { play: laserUrl, playBeat: 0, volume: 0.1 };
@@ -346,7 +350,6 @@ const TRACKS: Track[] = [
   },
   {
     urls: [stringAmbienceUrl],
-    hasSweepFilter: true,
     playsInSilentRoom: true,
     evaluate: ({ context }) => {
       if (!context.hasSpecialMimicTarget) return null;
@@ -395,6 +398,10 @@ let tripwireLastTriggerTime = -Infinity;
 let mimicMemoryLastAddTime = -Infinity;
 let lastMimicMemoryAddCount = 0;
 let musicGain: GainNode | undefined;
+const sweepFilterNodes = new Map<
+  SweepFilter,
+  { filter: BiquadFilterNode; oscillator: OscillatorNode }
+>();
 const trackPlays = new Map<
   Track,
   { source: AudioBufferSourceNode; url: string; time: number }
@@ -417,6 +424,15 @@ export function updateMusic(room: Room) {
     musicGain = audioContext.createGain();
     musicGain.gain.value = MUSIC_VOLUME;
     musicGain.connect(mediaContext.destination);
+
+    for (const sweepFilter of [FILTER_1, FILTER_2]) {
+      const nodes = createSineSweepFilter(audioContext, sweepFilter.period, {
+        min: 300,
+        max: 1000,
+      });
+      nodes.filter.connect(musicGain);
+      sweepFilterNodes.set(sweepFilter, nodes);
+    }
   }
 
   const beatDuration = beatBaseSound.duration / 4;
@@ -429,6 +445,7 @@ export function updateMusic(room: Room) {
   if (room.getGuards().some((guard) => guard.isAimingAtCreature(room.player))) {
     guardLastAimTime = audioContext.currentTime;
   }
+  if (room !== lastContext.room) tripwireLastTriggerTime = -Infinity;
   if (room.isTripwireActive() && !lastContext.isTripwireActive) {
     tripwireLastTriggerTime = audioContext.currentTime;
   }
@@ -485,21 +502,14 @@ export function updateMusic(room: Room) {
       ((((nextBeat.beat - playBeat) % 4) + 4) % 4) * beatDuration;
     const startTime = Math.max(alignedTime, audioContext.currentTime);
     const offset = startTime - alignedTime;
-    let destination: AudioNode = musicGain;
+    let destination: AudioNode = track.sweepFilter
+      ? Preconditions.require(sweepFilterNodes.get(track.sweepFilter)).filter
+      : musicGain;
     if (result.volume != null) {
       const volumeGain = audioContext.createGain();
       volumeGain.gain.value = result.volume;
       volumeGain.connect(destination);
       destination = volumeGain;
-    }
-    if (track.hasSweepFilter) {
-      const sweepFilter = createSweepFilter(
-        audioContext,
-        startTime,
-        sound.duration - offset,
-      );
-      sweepFilter.connect(destination);
-      destination = sweepFilter;
     }
 
     if (!track.allowsOverlap) trackPlays.get(track)?.source.stop(startTime);
@@ -533,6 +543,8 @@ export function toggleMusic() {
 
   musicGain?.disconnect();
   musicGain = undefined;
+  for (const { oscillator } of sweepFilterNodes.values()) oscillator.stop();
+  sweepFilterNodes.clear();
   trackPlays.clear();
   providedTracks.clear();
   nextBeat = undefined;
@@ -644,4 +656,24 @@ function startSource(
 
 function pickRandom<T>(items: T[]) {
   return items[Math.floor(Math.random() * items.length)];
+}
+
+function createSineSweepFilter(
+  audioContext: BaseAudioContext,
+  period: number,
+  range: { min: number; max: number },
+) {
+  const filter = audioContext.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.Q.value = 1;
+  filter.frequency.value = Math.sqrt(range.min * range.max);
+
+  const oscillator = audioContext.createOscillator();
+  oscillator.frequency.value = 1 / period;
+  const detuneGain = audioContext.createGain();
+  detuneGain.gain.value = 600 * Math.log2(range.max / range.min);
+  oscillator.connect(detuneGain).connect(filter.detune);
+  oscillator.start();
+
+  return { filter, oscillator };
 }
