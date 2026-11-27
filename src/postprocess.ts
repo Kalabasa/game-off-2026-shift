@@ -1,4 +1,5 @@
-import { Filter, GlProgram, type Texture } from "pixi.js";
+import { Color, Filter, GlProgram, type Texture } from "pixi.js";
+import { VISION_LIGHT } from "./colors";
 
 export class PostprocessFilter extends Filter {
   constructor(surfaceMask: Texture) {
@@ -38,6 +39,7 @@ export class PostprocessFilter extends Filter {
           uniform highp vec2 uScreenPosition;
           uniform float uScreenScale;
           uniform float uScreenSize;
+          uniform vec4 uVisionLightColor;
 
           float spriteSeed;
 
@@ -72,6 +74,10 @@ export class PostprocessFilter extends Filter {
             );
           }
 
+          bool isGlowy(vec3 color) {
+            return all(lessThan(abs(color - uVisionLightColor.rgb), vec3(0.5 / 255.0)));
+          }
+
           vec4 getShadowedColor(vec2 textureCoord) {
             vec4 color = texture(uTexture, textureCoord);
             vec4 above = texture(uTexture, textureCoord - vec2(0.0, round(0.0013 * uScreenSize)) * uInputSize.zw);
@@ -97,15 +103,16 @@ export class PostprocessFilter extends Filter {
 
             vec4 color = getShadowedColor(displacedTextureCoord);
             vec2 pixel = floor(position + displacement);
-            if (getRandom(pixel, 0.0) < 0.3) {
-              float angle = 6.2831853 * getRandom(pixel, 1.0);
-              float radius = 1.7 * lengthScale * min(
-                sqrt(-2.0 * log(max(getRandom(pixel, 2.0), 1e-6))),
-                3.0
-              );
-              vec2 offset = round(radius * vec2(cos(angle), sin(angle)));
-              vec4 scattered = getShadowedColor(displacedTextureCoord + offset * uInputSize.zw);
-              color = min(color, scattered);
+            float angle = 6.2831853 * getRandom(pixel, 1.0);
+            float radius = 1.2 * lengthScale * min(
+              sqrt(-2.0 * log(max(getRandom(pixel, 2.0), 1e-6))),
+              3.0
+            );
+            vec2 offset = round(radius * vec2(cos(angle), sin(angle)));
+            vec4 scattered = getShadowedColor(displacedTextureCoord + offset * uInputSize.zw);
+            bool isGlowyScatter = isGlowy(color.rgb) || isGlowy(scattered.rgb);
+            if (getRandom(pixel, 0.0) < (isGlowyScatter ? 0.3 : 0.6)) {
+              color = isGlowyScatter ? max(color, scattered) : min(color, scattered);
             }
 
             float noise =
@@ -130,9 +137,14 @@ export class PostprocessFilter extends Filter {
       resources: {
         postprocessUniforms: {
           uSeed: { value: 0, type: "f32" },
-          uWalkerSeed: { value: 0, type: "f32" },          uScreenPosition: { value: [0, 0], type: "vec2<f32>" },
+          uWalkerSeed: { value: 0, type: "f32" },
+          uScreenPosition: { value: [0, 0], type: "vec2<f32>" },
           uScreenScale: { value: 1, type: "f32" },
           uScreenSize: { value: 1169, type: "f32" },
+          uVisionLightColor: {
+            value: new Color(VISION_LIGHT).toArray(),
+            type: "vec4<f32>",
+          },
         },
         uSurfaceMask: surfaceMask.source,
       },
