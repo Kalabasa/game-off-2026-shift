@@ -18,12 +18,18 @@ export class WinScreen {
   private readonly background = new Sprite(WIN_TEXTURE);
   private readonly text: BitmapText;
 
-  constructor(learnedCount: number, mimicTargetCount: number) {
+  constructor(
+    learnedCount: number,
+    mimicTargetCount: number,
+    rescuedCount: number,
+    specimenCount: number,
+  ) {
     this.text = createBitmapText(
       "You have escaped.\n" +
         "But where will this take you?\n" +
         "\n" +
         `${learnedCount}/${mimicTargetCount} objects learned\n` +
+        `${rescuedCount}/${specimenCount} hatchlings rescued\n` +
         "\n" +
         "Thanks for playing!",
     );

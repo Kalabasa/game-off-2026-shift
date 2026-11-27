@@ -116,6 +116,16 @@ export function countMimicTargets(): number {
   return new Set([...mimicTargets].map((id) => findTileIdWithFacing(id, Facing.East))).size;
 }
 
+export function countSpecimens(): number {
+  return project.levels.filter((level) =>
+    Preconditions.require(level.layerInstances).some(
+      (layer) =>
+        layer.__identifier === LayerName.Furniture &&
+        layer.gridTiles.some((t) => hasTileTag(t.t, TileTagName.Specimen)),
+    ),
+  ).length;
+}
+
 export function getTileFacing(tileId: number): Facing {
   return facingsByTileId.get(tileId) ?? Facing.East;
 }
