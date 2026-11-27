@@ -2,12 +2,17 @@ import { Color, Filter, GlProgram, type Texture } from "pixi.js";
 import { VISION_LIGHT } from "./colors";
 import { project } from "./ldtk";
 import type { Level } from "./LdtkJson";
+import { FPS } from "./constants";
+import type { Room } from "./room";
 
 const levelDiagonals = project.levels.map((l) => l.worldX + l.worldY);
 const minLevelDiagonal = Math.min(...levelDiagonals);
 const maxLevelDiagonal = Math.max(...levelDiagonals);
 
 export class PostprocessFilter extends Filter {
+  private lastPlayerIndicator = 0;
+  private pulseFrames = Infinity;
+
   constructor(surfaceMask: Texture) {
     super({
       glProgram: GlProgram.from({
@@ -48,6 +53,10 @@ export class PostprocessFilter extends Filter {
           uniform vec4 uVisionLightColor;
           uniform float uTemperatureOffset;
           uniform float uTintOffset;
+          uniform highp vec2 uPulsePosition;
+          uniform float uPulseInnerRadius;
+          uniform float uPulseOuterRadius;
+          uniform float uPulseDisplacement;
 
           float spriteSeed;
 
@@ -118,6 +127,15 @@ export class PostprocessFilter extends Filter {
             highp vec2 position = vPosition - surfacePosition * uScreenScale;
             float lengthScale = uScreenSize / 1169.0;
 
+            vec2 pulseOffset = (vPosition - uScreenPosition) / uScreenScale - uPulsePosition;
+            float pulseDist = length(pulseOffset);
+            vec2 textureCoord = vTextureCoord;
+            if (pulseDist >= uPulseInnerRadius && pulseDist <= uPulseOuterRadius) {
+              float ringPosition = (pulseDist - uPulseInnerRadius) / (uPulseOuterRadius - uPulseInnerRadius);
+              textureCoord -=
+                pulseOffset / pulseDist * uPulseDisplacement * sin(3.1415927 * ringPosition) * uScreenScale * uInputSize.zw;
+            }
+
             float displacementNoiseScale = (surfacePosition == vec2(0.0) ? 90.0 : 4.0) * lengthScale;
             vec2 displacement = round(
               (vec2(getNoise(position / displacementNoiseScale, 5.0), getNoise(position / displacementNoiseScale, 6.0)) * 2.0 - 1.0) *
@@ -126,7 +144,7 @@ export class PostprocessFilter extends Filter {
             if (getSurfacePosition(vPosition + displacement) != surfacePosition) {
               displacement = vec2(0.0);
             }
-            vec2 displacedTextureCoord = vTextureCoord + displacement * uInputSize.zw;
+            vec2 displacedTextureCoord = textureCoord + displacement * uInputSize.zw;
 
             vec4 color = getShadowedColor(displacedTextureCoord);
             vec2 pixel = floor(position + displacement);
@@ -175,6 +193,10 @@ export class PostprocessFilter extends Filter {
           },
           uTemperatureOffset: { value: 0, type: "f32" },
           uTintOffset: { value: 0, type: "f32" },
+          uPulsePosition: { value: [0, 0], type: "vec2<f32>" },
+          uPulseInnerRadius: { value: 0, type: "f32" },
+          uPulseOuterRadius: { value: 0, type: "f32" },
+          uPulseDisplacement: { value: 0, type: "f32" },
         },
         uSurfaceMask: surfaceMask.source,
       },
@@ -198,10 +220,35 @@ export class PostprocessFilter extends Filter {
     this.resources.postprocessUniforms.uniforms.uScreenSize = size;
   }
 
+  update(room: Room) {
+    this.pulseFrames++;
+    const playerIndicator = room.player.mimicEvaluation?.playerIndicator ?? 0;
+    if (playerIndicator > this.lastPlayerIndicator) this.pulseFrames = 0;
+    this.lastPlayerIndicator = playerIndicator;
+  }
+
+  render(room: Room) {
+    const { uniforms } = this.resources.postprocessUniforms;
+    const pulseProgress = this.pulseFrames / (0.1 * FPS);
+    const pulseShrink = 1 - (1 - pulseProgress) ** 2;
+    uniforms.uPulsePosition = [room.player.x, room.player.y];
+    uniforms.uPulseInnerRadius = room.tileSize * (1 + (0.5 - 1) * pulseShrink);
+    uniforms.uPulseOuterRadius =
+      room.tileSize * (1.5 + (1 - 1.5) * pulseShrink);
+    uniforms.uPulseDisplacement =
+      pulseProgress < 1
+        ? (0.5 + 0.2 * this.lastPlayerIndicator ** 2) *
+          Math.sin(Math.PI * pulseProgress)
+        : 0;
+  }
+
   setLevel(level: Level) {
     const { uniforms } = this.resources.postprocessUniforms;
     const roomValue =
-      ((level.worldX + level.worldY - minLevelDiagonal) / (maxLevelDiagonal - minLevelDiagonal)) * 2 - 1;
+      ((level.worldX + level.worldY - minLevelDiagonal) /
+        (maxLevelDiagonal - minLevelDiagonal)) *
+        2 -
+      1;
     uniforms.uTemperatureOffset = -0.15 * level.worldDepth;
     uniforms.uTintOffset = 0.3 * roomValue;
   }

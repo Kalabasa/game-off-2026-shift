@@ -346,6 +346,7 @@ app.ticker.add((t) => {
   vignette.view.visible = settingsMenu.isVisualFxOn();
   vignette.render();
   postprocessFilter.enabled = settingsMenu.isVisualFxOn();
+  postprocessFilter.render(room);
   hudStrip.render(room);
   map.view.visible = player.getEggs().has(TileTagName.EggMap);
   map.render();
@@ -440,6 +441,7 @@ function update() {
     runDelayed(6 * FPS, showWinScreen);
   }
   lastWon = player.won;
+  postprocessFilter.update(room);
   vignette.update(room);
   if (!settingsMenu.isVisualFxOn()) {
     zoom = 1;
