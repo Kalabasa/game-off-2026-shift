@@ -13,6 +13,9 @@ export const shippingIntroScene: Scene = {
     }
 
     isPlayed = true;
-    dialog.show(createBitmapText("that FORKLIFT and TRUCK is my way out"));
+    dialog.show({
+      mode: "player",
+      content: createBitmapText("that FORKLIFT and TRUCK is my way out"),
+    });
   },
 };

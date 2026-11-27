@@ -31,6 +31,7 @@ const mimicProperties: Partial<
     TileTagName,
     {
       name: string;
+      comment?: string;
       moveSpeedFactor: number;
       moveAnimationName?: string;
       showsTileWhenNotMoving?: boolean;
@@ -45,11 +46,13 @@ const mimicProperties: Partial<
 > = {
   [TileTagName.DeskChair]: {
     name: "swivel chair",
+    comment: "interesting vehicle..",
     moveSpeedFactor: 0.8,
     evaluate: withCommon(withMoveableCheck(evaluateDeskChairMimic)),
   },
   [TileTagName.DiningChair]: {
     name: "wooden chair",
+    comment: "feels like it needs a table",
     moveSpeedFactor: 0.5,
     evaluate: withCommon(
       withMoveableCheck((room, player) =>
@@ -59,6 +62,7 @@ const mimicProperties: Partial<
   },
   [TileTagName.Foldable]: {
     name: "folding chair",
+    comment: "it can probably fit into thin holes",
     moveSpeedFactor: 0.6,
     moveAnimationName: "foldable-walk",
     showsTileWhenNotMoving: true,
@@ -72,61 +76,73 @@ const mimicProperties: Partial<
   },
   [TileTagName.DiningTable]: {
     name: "table",
+    comment: "it looks so inviting",
     moveSpeedFactor: 0.5,
     evaluate: withCommon(withMoveableCheck(evaluateTableMimic)),
   },
   [TileTagName.Plant]: {
     name: "plant",
+    comment: "i can finally sit peacefully in a corner",
     moveSpeedFactor: 0.05,
     evaluate: withCommon(withMoveableCheck(evaluatePlantMimic)),
   },
   [TileTagName.Crate]: {
     name: "crate",
+    comment: "the more the merrier",
     moveSpeedFactor: 0.05,
     evaluate: withCommon(withMoveableCheck(evaluateCrateMimic)),
   },
   [TileTagName.Bin]: {
     name: "bin",
+    comment: "left to rot in a corner",
     moveSpeedFactor: 0.05,
     evaluate: withCommon(withMoveableCheck(evaluateBinMimic)),
   },
   [TileTagName.Cabinet]: {
     name: "cabinet",
+    comment: "a humble piece of furniture",
     moveSpeedFactor: 0.05,
     evaluate: withCommon(withMoveableCheck(evaluateCabinetMimic)),
   },
   [TileTagName.GasTank]: {
     name: "gas tank",
+    comment: "i don't know where this fits",
     moveSpeedFactor: 0.05,
     evaluate: withCommon(withMoveableCheck(evaluateGasTankMimic)),
   },
   [TileTagName.Trolley]: {
     name: "trolley",
+    comment: "not sure where this fits",
     moveSpeedFactor: 0.8,
     evaluate: withCommon(withMoveableCheck(evaluateTrolleyMimic)),
   },
   [TileTagName.BarStool]: {
-    name: "tall stool",
+    name: "bar stool",
+    comment: "the bar is high",
     moveSpeedFactor: 0.5,
     evaluate: withCommon(withMoveableCheck(evaluateBarStoolMimic)),
   },
   [TileTagName.Launcher]: {
     name: "ball launcher",
+    comment: "what would i launch?",
     moveSpeedFactor: 0,
     evaluate: withCommon(withMoveableCheck(evaluateLauncherMimic)),
   },
   [TileTagName.LoungeChair]: {
     name: "lounge chair",
+    comment: "where's the TV?",
     moveSpeedFactor: 0.2,
     evaluate: withCommon(withMoveableCheck(evaluateLoungeChairMimic)),
   },
   [TileTagName.OctoStatue]: {
     name: "statue",
+    comment: "it feels familiar somehow",
     moveSpeedFactor: 0.9,
     evaluate: withCommon(evaluateStatueMimic),
   },
   [TileTagName.Suit]: {
     name: "guard suit",
+    comment: "it won't fool anyone up close",
     moveSpeedFactor: 0.5,
     moveAnimationName: "suit-walk",
     evaluate: withCommon(() => ({ tier: 1, playerIndicator: 1 })),

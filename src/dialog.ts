@@ -20,19 +20,19 @@ const DIALOG_SHEET_TEXTURE = await Assets.load<Texture>({
 const PANEL_SLICE = Preconditions.require(
   dialogSheetData.meta.slices.find((slice) => slice.name === "panel"),
 ).keys[0];
+const PANEL_TEXTURES: Record<DialogMode, Texture> = {
+  system: createPanelTexture("system"),
+  player: createPanelTexture("player"),
+};
+
+export type DialogMode = "system" | "player";
+
+export type DialogPage = { mode: DialogMode; content: Container };
 
 export class Dialog {
   readonly view = new Container();
   private readonly panel = new NineSliceSprite({
-    texture: new Texture({
-      source: DIALOG_SHEET_TEXTURE.source,
-      frame: new Rectangle(
-        PANEL_SLICE.bounds.x,
-        PANEL_SLICE.bounds.y,
-        PANEL_SLICE.bounds.w,
-        PANEL_SLICE.bounds.h,
-      ),
-    }),
+    texture: PANEL_TEXTURES.system,
     leftWidth: PANEL_SLICE.center.x,
     topHeight: PANEL_SLICE.center.y,
     rightWidth:
@@ -41,7 +41,7 @@ export class Dialog {
       PANEL_SLICE.bounds.h - PANEL_SLICE.center.y - PANEL_SLICE.center.h,
   });
   private content: Container | undefined;
-  private nextPages: Container[] = [];
+  private nextPages: DialogPage[] = [];
   private open = false;
   private shownTime = 0;
   private onClose: (() => void) | undefined;
@@ -50,12 +50,12 @@ export class Dialog {
     this.view.addChild(this.panel);
   }
 
-  show(pages: Container | Container[], onClose?: () => void) {
-    const [content, ...nextPages] = [pages].flat();
+  show(pages: DialogPage | DialogPage[], onClose?: () => void) {
+    const [page, ...nextPages] = [pages].flat();
     this.nextPages = nextPages;
     this.onClose = onClose;
     this.open = true;
-    this.setContent(content);
+    this.setPage(page);
     playSound(DIALOG_OPEN_SOUND);
   }
 
@@ -84,7 +84,7 @@ export class Dialog {
       return;
     }
     playSound(MENU_CONFIRM_SOUND);
-    this.setContent(nextPage);
+    this.setPage(nextPage);
   }
 
   close() {
@@ -93,9 +93,10 @@ export class Dialog {
     this.onClose?.();
   }
 
-  private setContent(content: Container) {
+  private setPage({ mode, content }: DialogPage) {
     this.content?.destroy({ children: true });
     this.content = content;
+    this.panel.texture = PANEL_TEXTURES[mode];
     this.shownTime = performance.now();
     this.view.addChild(content);
   }
@@ -127,4 +128,17 @@ export class Dialog {
       Math.round((pxHei - this.panel.height) / 2),
     );
   }
+}
+
+function createPanelTexture(mode: DialogMode) {
+  const { frame } = dialogSheetData.frames[`${mode}-0`];
+  return new Texture({
+    source: DIALOG_SHEET_TEXTURE.source,
+    frame: new Rectangle(
+      frame.x + PANEL_SLICE.bounds.x,
+      frame.y + PANEL_SLICE.bounds.y,
+      PANEL_SLICE.bounds.w,
+      PANEL_SLICE.bounds.h,
+    ),
+  });
 }

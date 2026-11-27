@@ -11,8 +11,11 @@ export const firstEatScene: Scene = {
     isPlayed = true;
     const mimicTarget = [...room.player.getEatenMimicTargets()][0];
     dialog.show([
-      createTextWithMimicName("i have learned ", mimicTarget),
-      createBitmapText("[press SPACE to MORPH]"),
+      {
+        mode: "player",
+        content: createTextWithMimicName("i have learned ", mimicTarget),
+      },
+      { mode: "system", content: createBitmapText("[press SPACE to MORPH]") },
     ]);
   },
 };

@@ -27,21 +27,35 @@ export const firstEatOfTypeScene: Scene = {
       anchor: { x: 0, y: 0.5 },
       scale: 0.75,
     });
-    const name = createBitmapText(
-      " " + getMimicProperties(mimicTarget).name.toUpperCase(),
-    );
+    const { name, comment } = getMimicProperties(mimicTarget);
+    const nameText = createBitmapText(" " + name.toUpperCase());
 
-    const nameWithTileWidth = tile.width + name.width;
-    const nameWithTileX = Math.max(0, (title.width - nameWithTileWidth) / 2);
+    const commentText = comment && createBitmapText(comment);
+
+    const nameWithTileWidth = tile.width + nameText.width;
+    const width = Math.max(
+      title.width,
+      nameWithTileWidth,
+      commentText ? commentText.width : 0,
+    );
+    title.x = Math.round((width - title.width) / 2);
     const nameY = title.height * 2;
     tile.position.set(
-      Math.round(nameWithTileX),
-      Math.round(nameY + name.height / 2),
+      Math.round((width - nameWithTileWidth) / 2),
+      Math.round(nameY + nameText.height / 2),
     );
-    name.position.set(Math.round(tile.x + tile.width), Math.round(nameY));
+    nameText.position.set(Math.round(tile.x + tile.width), Math.round(nameY));
 
     const view = new Container();
-    view.addChild(title, tile, name);
-    dialog.show(view);
+    view.addChild(title, tile, nameText);
+
+    if (commentText) {
+      commentText.position.set(
+        Math.round((width - commentText.width) / 2),
+        nameY + nameText.height + title.height,
+      );
+      view.addChild(commentText);
+    }
+    dialog.show({ mode: "player", content: view });
   },
 };

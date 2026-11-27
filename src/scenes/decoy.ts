@@ -13,10 +13,13 @@ export const decoyScene: Scene = {
     dialog.show(
       hasEggDecoy
         ? [
-            createBitmapText("i have acquired EXUVIA"),
-            createBitmapText("[press X to MOLT]"),
+            {
+              mode: "player",
+              content: createBitmapText("i have acquired EXUVIA"),
+            },
+            { mode: "system", content: createBitmapText("[press X to MOLT]") },
           ]
-        : createBitmapText("[EXUVIA lost]"),
+        : { mode: "system", content: createBitmapText("[EXUVIA lost]") },
     );
   },
 };

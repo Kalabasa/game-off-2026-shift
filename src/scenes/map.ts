@@ -13,10 +13,13 @@ export const mapScene: Scene = {
     dialog.show(
       hasEggMap
         ? [
-            createBitmapText("i have acquired ECHOLOCATION"),
-            createBitmapText("[MAP revealed]"),
+            {
+              mode: "player",
+              content: createBitmapText("i have acquired ECHOLOCATION"),
+            },
+            { mode: "system", content: createBitmapText("[MAP revealed]") },
           ]
-        : createBitmapText("[ECHOLOCATION lost]"),
+        : { mode: "system", content: createBitmapText("[ECHOLOCATION lost]") },
     );
   },
 };

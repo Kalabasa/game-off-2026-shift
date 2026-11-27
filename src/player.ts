@@ -674,9 +674,12 @@ export class Player extends Creature {
       } else {
         this.isMemoryFullDialogShown = true;
         this.dialog.show(
-          createBitmapText(
-            "i can't hold any more forms\ni will FORGET one to make room",
-          ),
+          {
+            mode: "player",
+            content: createBitmapText(
+              "i can't hold any more forms\ni will FORGET one to make room",
+            ),
+          },
           openReplaceMenu,
         );
       }

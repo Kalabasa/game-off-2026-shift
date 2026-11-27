@@ -13,10 +13,13 @@ export const camoScene: Scene = {
     dialog.show(
       hasEggCamo
         ? [
-            createBitmapText("i have acquired IRIDOPHORE"),
-            createBitmapText("[MORPHS are more convincing]"),
+            {
+              mode: "player",
+              content: createBitmapText("i have acquired IRIDOPHORE"),
+            },
+            { mode: "system", content: createBitmapText("[MORPHS are more convincing]") },
           ]
-        : createBitmapText("[IRIDOPHORE lost]"),
+        : { mode: "system", content: createBitmapText("[IRIDOPHORE lost]") },
     );
   },
 };
