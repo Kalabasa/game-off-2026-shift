@@ -85,6 +85,25 @@ export class PostprocessFilter extends Filter {
             return vec4(max(color.rgb - 32.0 / 255.0, 0.0), color.a);
           }
 
+          vec3 gradeColor(vec3 c) {
+            c *= vec3(0.84, 0.91, 1.16);
+            c = 0.18 * pow(max(c, vec3(0.0)) / 0.18, vec3(0.99));
+            c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.29);
+            c += vec3(-0.002941, -0.003059, -0.000471) * (1.0 - c);
+            c *= vec3(0.708863, 0.686275, 0.879529);
+            c = pow(max(c, vec3(0.0)), 1.0 / vec3(1.33051, 1.280549, 1.0));
+            return c;
+          }
+
+          vec3 decodeSrgb(vec3 c) {
+            return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+          }
+
+          vec3 encodeSrgb(vec3 c) {
+            c = clamp(c, 0.0, 1.0);
+            return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+          }
+
           void main() {
             highp vec2 surfacePosition = getSurfacePosition(vPosition);
             spriteSeed = surfacePosition == vec2(0.0) ? uSeed : uSeed + uWalkerSeed;
@@ -130,7 +149,8 @@ export class PostprocessFilter extends Filter {
               1.0 - 2.0 * (1.0 - color.rgb) * (1.0 - noise),
               step(0.5, color.rgb)
             );
-            finalColor = vec4(mix(color.rgb, overlay, 0.4), color.a);
+            vec3 linearColor = decodeSrgb(mix(color.rgb, overlay, 0.4));
+            finalColor = vec4(encodeSrgb(gradeColor(linearColor)), color.a);
           }
         `,
       }),

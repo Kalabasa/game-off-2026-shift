@@ -238,6 +238,8 @@ function checkExit() {
         ? LANDING_SOUND
         : STAIRS_STEPS_SOUND,
     );
+  } else if (player.isCarryingSpecimen()) {
+    transition.cutToBlack(72);
   }
 
   player.x += worldX - next.worldX;

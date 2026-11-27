@@ -190,7 +190,7 @@ export class Player extends Creature {
     );
 
     const tierDetectionTileRadius =
-      [this.isMimicking() ? 9.5 : 24, 5.5, 2.5, 0.75, 0.2][
+      [this.isMimicking() ? 9.5 : 24, 5.5, 2.5, 0.75, 0][
         this.mimicEvaluation?.tier ?? 0
       ] *
       (this.eggs.has(TileTagName.EggCamo) ? 0.75 : 1) *
@@ -272,7 +272,10 @@ export class Player extends Creature {
         this.y,
         getNearestFacing(this.faceAngle),
       );
-      if (this.carriedSpecimen && room.isWalkable(frontTilePos.x, frontTilePos.y)) {
+      if (
+        this.carriedSpecimen &&
+        room.isWalkable(frontTilePos.x, frontTilePos.y)
+      ) {
         room.addTile(
           frontTilePos.x,
           frontTilePos.y,
