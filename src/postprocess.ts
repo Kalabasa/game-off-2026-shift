@@ -104,14 +104,14 @@ export class PostprocessFilter extends Filter {
             vec4 color = getShadowedColor(displacedTextureCoord);
             vec2 pixel = floor(position + displacement);
             float angle = 6.2831853 * getRandom(pixel, 1.0);
-            float radius = 1.2 * lengthScale * min(
+            float radius = 1.6 * lengthScale * min(
               sqrt(-2.0 * log(max(getRandom(pixel, 2.0), 1e-6))),
               3.0
             );
             vec2 offset = round(radius * vec2(cos(angle), sin(angle)));
             vec4 scattered = getShadowedColor(displacedTextureCoord + offset * uInputSize.zw);
             bool isGlowyScatter = isGlowy(color.rgb) || isGlowy(scattered.rgb);
-            if (getRandom(pixel, 0.0) < (isGlowyScatter ? 0.3 : 0.6)) {
+            if (getRandom(pixel, 0.0) < (isGlowyScatter ? 0.2 : 0.4)) {
               color = isGlowyScatter ? max(color, scattered) : min(color, scattered);
             }
 
