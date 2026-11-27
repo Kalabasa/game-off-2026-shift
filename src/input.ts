@@ -8,7 +8,7 @@ const KEYS = {
   eat: ["KeyE"],
   decoy: ["KeyX"],
   action: ["Enter", "Space"],
-  back: ["Escape", "KeyM", "Backspace"],
+  back: ["Escape", "KeyM", "Backspace", "Tab"],
 };
 
 const down = new Set<string>();
