@@ -11899,6 +11899,25 @@
 							],
 							"__worldX": 2696,
 							"__worldY": -152
+						},
+						{
+							"__identifier": "RectRegion",
+							"__grid": [14,9],
+							"__pivot": [0,0],
+							"__tags": ["region"],
+							"__tile": null,
+							"__smartColor": "#EAD4AA",
+							"iid": "fd8a25c0-e4f0-11f1-8e37-69742d5dd004",
+							"width": 80,
+							"height": 32,
+							"defUid": 96,
+							"px": [224,144],
+							"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "shipping_intro", "__tile": null, "defUid": 97, "realEditorValues": [{
+								"id": "V_String",
+								"params": ["shipping_intro"]
+							}] }],
+							"__worldX": 2784,
+							"__worldY": -48
 						}
 					]
 				},
@@ -11958,6 +11977,7 @@
 						{ "px": [256,64], "src": [96,256], "f": 0, "t": 134, "d": [96], "a": 1 },
 						{ "px": [272,64], "src": [96,272], "f": 0, "t": 142, "d": [97], "a": 1 },
 						{ "px": [16,80], "src": [16,352], "f": 0, "t": 177, "d": [101], "a": 1 },
+						{ "px": [32,80], "src": [16,352], "f": 0, "t": 177, "d": [102], "a": 1 },
 						{ "px": [64,80], "src": [48,0], "f": 1, "t": 3, "d": [104], "a": 1 },
 						{ "px": [80,80], "src": [48,16], "f": 0, "t": 11, "d": [105], "a": 1 },
 						{ "px": [96,80], "src": [48,0], "f": 3, "t": 3, "d": [106], "a": 1 },
