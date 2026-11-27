@@ -11,7 +11,7 @@ export class WinScreen {
   readonly view = new Container();
   private readonly background = new Sprite(WIN_TEXTURE);
   private readonly text = createBitmapText(
-    "Placeholder win text\nline two\nline three",
+    "You have escaped.\nBut where will this take you?\n\nThanks for playing!",
   );
 
   constructor() {
