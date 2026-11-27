@@ -6,7 +6,7 @@ const KEYS = {
   up: ["ArrowUp", "KeyW"],
   down: ["ArrowDown", "KeyS"],
   eat: ["KeyE"],
-  decoy: ["KeyC"],
+  decoy: ["KeyX"],
   action: ["Enter", "Space"],
   back: ["Escape", "KeyM", "Backspace"],
 };

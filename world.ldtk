@@ -954,7 +954,7 @@
 			"savedSelections": [],
 			"cachedPixelData": {
 				"opaqueTiles": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-				"averageColors": "90b8000000000000000090b8000000000000000080c8000000000000000080c9000000000000000090d9000000000000000090b8000000000000000080b8000000000000000080c8000000000000000070c9000000000000000090d90000000000000000a0b8a0a7b08700000000a087000000000000000090b8a0b890c870c890d99a919a910000000000009a919a900000000000008a918a910000000000009ba19ba10000000000009ca19ba100000000000090a7a1a7a1a70000000090b8a0b891a700000000b0c9b0b8c0a800000000978e978e000000000000788e788e000000000000978e978e000000000000"
+				"averageColors": "90b8000000000000000090b8000000000000000080c8000000000000000080c9000000000000000090d9000000000000000080b8000000000000000080b8000000000000000080c8000000000000000070c9000000000000000090d90000000000000000a0b8a0a7b08700000000a087000000000000000090b8a0b890c870c890d99a919a910000000000009a919a900000000000008a918a910000000000009ba19ba10000000000009ca19ba100000000000090a7a1a7a1a70000000090b8a0b891a700000000b0c9b0b8c0a800000000978e978e000000000000788e788e000000000000978e978e000000000000"
 			}
 		},
 		{
@@ -1632,9 +1632,9 @@
 			"__bgPos": null,
 			"externalRelPath": null,
 			"fieldInstances": [
-				{ "__identifier": "name", "__type": "String", "__value": "A chair", "__tile": null, "defUid": 98, "realEditorValues": [{
+				{ "__identifier": "name", "__type": "String", "__value": "Control room", "__tile": null, "defUid": 98, "realEditorValues": [{
 					"id": "V_String",
-					"params": ["A chair"]
+					"params": ["Control room"]
 				}] },
 				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [{
 					"id": "V_Bool",
@@ -3387,6 +3387,31 @@
 							],
 							"__worldX": 2312,
 							"__worldY": 88
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [15,4],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "bf5fa7d0-e4f0-11f1-8e37-45497ed262ff",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [248,72],
+							"fieldInstances": [
+								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Crate", "DeskChair" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
+									"id": "V_String",
+									"params": ["Crate"]
+								}, {
+									"id": "V_String",
+									"params": ["DeskChair"]
+								} ] },
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
+							],
+							"__worldX": 2488,
+							"__worldY": 72
 						}
 					]
 				},
@@ -3848,7 +3873,7 @@
 						{ "px": [240,16], "src": [80,304], "f": 0, "t": 157, "d": [35], "a": 1 },
 						{ "px": [256,16], "src": [64,304], "f": 1, "t": 156, "d": [36], "a": 1 },
 						{ "px": [32,32], "src": [0,256], "f": 0, "t": 128, "d": [42], "a": 1 },
-						{ "px": [64,32], "src": [64,320], "f": 0, "t": 164, "d": [44], "a": 1 },
+						{ "px": [64,32], "src": [96,320], "f": 0, "t": 166, "d": [44], "a": 1 },
 						{ "px": [96,32], "src": [32,304], "f": 0, "t": 154, "d": [46], "a": 1 },
 						{ "px": [144,32], "src": [96,96], "f": 0, "t": 54, "d": [49], "a": 1 },
 						{ "px": [160,32], "src": [32,304], "f": 0, "t": 154, "d": [50], "a": 1 },
