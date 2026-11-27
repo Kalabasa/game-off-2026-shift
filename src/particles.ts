@@ -1,26 +1,5 @@
 import { Graphics } from "pixi.js";
-import { WHITE } from "./colors";
-
-const TRAIL_MIN_SPACING = 2;
-const TRAIL_MAX_SPACING = 7;
-const TRAIL_SPEED = 0.6;
-const TRAIL_ACCEL = 0.004;
-const TRAIL_DAMPEN_FACTOR = 0.95;
-const TRAIL_MIN_LIFE = 10;
-const TRAIL_MAX_LIFE = 40;
-
-const SPARK_COUNT = 15;
-const SPARK_SPEED = 2.5;
-const SPARK_DAMPEN_FACTOR = 0.8;
-const SPARK_MIN_LIFE = 10;
-const SPARK_MAX_LIFE = 20;
-
-const SHATTER_COUNT = 40;
-const SHATTER_SPEED = 1.5;
-const SHATTER_SPREAD = 1;
-const SHATTER_GRAVITY = 0.15;
-const SHATTER_DAMPEN_FACTOR = 0.85;
-const SHATTER_LIFE = 6;
+import { RED, WHITE } from "./colors";
 
 interface Particle {
   x: number;
@@ -38,7 +17,15 @@ export class Particles {
   readonly view = new Graphics();
   private readonly particles: Particle[] = [];
 
-  addTrail(fromX: number, fromY: number, toX: number, toY: number) {
+  addShotTrail(fromX: number, fromY: number, toX: number, toY: number) {
+    const minSpacing = 2;
+    const maxSpacing = 7;
+    const maxSpeed = 0.6;
+    const baseAccel = 0.004;
+    const dampenFactor = 0.95;
+    const minLife = 10;
+    const maxLife = 40;
+
     const dx = toX - fromX;
     const dy = toY - fromY;
     const dist = Math.hypot(dx, dy);
@@ -46,13 +33,13 @@ export class Particles {
     const dirY = dy / dist;
 
     for (
-      let d = randomBetween(0, TRAIL_MAX_SPACING);
+      let d = randomBetween(0, maxSpacing);
       d < dist;
-      d += randomBetween(TRAIL_MIN_SPACING, TRAIL_MAX_SPACING)
+      d += randomBetween(minSpacing, maxSpacing)
     ) {
       const side = Math.random() < 0.5 ? -1 : 1;
-      const trailSpeed = Math.random() * TRAIL_SPEED;
-      const accel = side * (0.5 + Math.random()) * TRAIL_ACCEL;
+      const trailSpeed = Math.random() * maxSpeed;
+      const accel = side * (0.5 + Math.random()) * baseAccel;
       this.particles.push({
         x: fromX + dirX * d,
         y: fromY + dirY * d,
@@ -60,41 +47,78 @@ export class Particles {
         vy: dirY * trailSpeed,
         ax: (-dirX - dirY) * accel,
         ay: (-dirY + dirX) * accel,
-        dampenFactor: TRAIL_DAMPEN_FACTOR,
-        life: randomBetween(TRAIL_MIN_LIFE, TRAIL_MAX_LIFE),
+        dampenFactor,
+        life: randomBetween(minLife, maxLife),
         color: WHITE,
       });
     }
   }
 
-  addSparks(x: number, y: number) {
-    for (let i = 0; i < SPARK_COUNT; i++) {
+  addShotSparks(x: number, y: number) {
+    const count = 15;
+    const maxSpeed = 2.5;
+    const dampenFactor = 0.8;
+    const minLife = 10;
+    const maxLife = 20;
+
+    for (let i = 0; i < count; i++) {
       this.particles.push({
         x,
         y,
-        vx: (Math.random() * 2 - 1) * SPARK_SPEED,
-        vy: (Math.random() * 2 - 1) * SPARK_SPEED,
+        vx: (Math.random() * 2 - 1) * maxSpeed,
+        vy: (Math.random() * 2 - 1) * maxSpeed,
         ax: 0,
         ay: 0,
-        dampenFactor: SPARK_DAMPEN_FACTOR,
-        life: randomBetween(SPARK_MIN_LIFE, SPARK_MAX_LIFE),
+        dampenFactor,
+        life: randomBetween(minLife, maxLife),
         color: WHITE,
       });
     }
   }
 
-  addShatter(x: number, y: number, size: number, dirX: number, dirY: number) {
-    for (let i = 0; i < SHATTER_COUNT; i++) {
-      const speed = Math.random() * SHATTER_SPEED;
+  addTripwireParticles(x: number, y: number, vx: number, vy: number) {
+    const dampenFactor = 0.9;
+    const minLife = 15;
+    const maxLife = 30;
+
+    this.particles.push({
+      x,
+      y,
+      vx,
+      vy,
+      ax: -vx / 30,
+      ay: -vy / 30,
+      dampenFactor,
+      life: randomBetween(minLife, maxLife),
+      color: RED,
+    });
+  }
+
+  addGlassShatter(
+    x: number,
+    y: number,
+    size: number,
+    dirX: number,
+    dirY: number,
+  ) {
+    const count = 40;
+    const maxSpeed = 1.5;
+    const spread = 1;
+    const gravity = 0.15;
+    const dampenFactor = 0.85;
+    const life = 6;
+
+    for (let i = 0; i < count; i++) {
+      const speed = Math.random() * maxSpeed;
       this.particles.push({
         x: x + (Math.random() - 0.5) * size,
         y: y + (Math.random() - 0.5) * size,
-        vx: dirX * speed + (Math.random() * 2 - 1) * SHATTER_SPREAD,
-        vy: dirY * speed + (Math.random() * 2 - 1) * SHATTER_SPREAD,
+        vx: dirX * speed + (Math.random() * 2 - 1) * spread,
+        vy: dirY * speed + (Math.random() * 2 - 1) * spread,
         ax: 0,
-        ay: SHATTER_GRAVITY,
-        dampenFactor: SHATTER_DAMPEN_FACTOR,
-        life: SHATTER_LIFE,
+        ay: gravity,
+        dampenFactor,
+        life,
         color: WHITE,
       });
     }

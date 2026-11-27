@@ -280,7 +280,7 @@ export class Guard extends Enemy {
         const dartY = y - aimDirY * 3;
         this.shoot(room, dartX, dartY);
         room.addDart(new Dart(dartX, dartY, this.x, this.y, false));
-        room.particles.addSparks(x, y);
+        room.particles.addShotSparks(x, y);
         playSound(CLATTER_SOUND);
       }
     }
@@ -415,7 +415,7 @@ export class Guard extends Enemy {
   private shoot(room: Room, x: number, y: number) {
     playSound(GUNSHOT_SOUND);
     room.breakGlassInTrajectory(this.x, this.y, x, y);
-    room.particles.addTrail(this.x, this.y, x, y);
+    room.particles.addShotTrail(this.x, this.y, x, y);
   }
 
   private creatureCantEscapeAim(room: Room, creature: Creature): boolean {

@@ -471,10 +471,14 @@ export class Room {
   }
 
   renderSurfaceMask(renderer: Renderer, surfaceMask: RenderTexture) {
-    const walkerViews: Container[] = [this.player.view, ...this.enemies.map((enemy) => enemy.view)];
-    const erasedViews = this.spriteView.children.filter((view) => !walkerViews.includes(view));
+    const surfaceViews: Container[] = [
+      this.player.view,
+      ...this.enemies.map((enemy) => enemy.view),
+      ...this.tripwires.getSprites(),
+    ];
+    const erasedViews = this.spriteView.children.filter((view) => !surfaceViews.includes(view));
 
-    for (const view of walkerViews) {
+    for (const view of surfaceViews) {
       let filter = this.surfaceFilters.get(view);
       if (!filter) {
         filter = new SurfaceFilter();
@@ -486,7 +490,7 @@ export class Room {
     for (const view of erasedViews) view.blendMode = "erase";
     renderer.render({ container: this.spriteView, target: surfaceMask });
     for (const view of erasedViews) view.blendMode = "normal";
-    for (const view of walkerViews) view.filters = [];
+    for (const view of surfaceViews) view.filters = [];
   }
 
   addProjectile(projectile: Projectile) {
@@ -640,7 +644,7 @@ export class Room {
 
       const tilePos = this.getTilePos(x, y);
       const dist = Math.hypot(dx, dy);
-      this.particles.addShatter(tilePos.x, tilePos.y, this.tileSize, dx / dist, dy / dist);
+      this.particles.addGlassShatter(tilePos.x, tilePos.y, this.tileSize, dx / dist, dy / dist);
       playSound(GLASS_BREAK_SOUND);
     }
   }
@@ -654,6 +658,10 @@ export class Room {
 
   private isTopFurnitureSprite(sprite: Sprite) {
     return this.findFurnitureSprite(sprite.x, sprite.y) === sprite;
+  }
+
+  hasFacingAt(x: number, y: number): boolean {
+    return facingsByTileId.has(this.getTileIdAt(x, y));
   }
 
   getFacingAt(x: number, y: number): Facing {

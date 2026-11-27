@@ -25,22 +25,44 @@ export class Tripwires {
     return this.wasActive;
   }
 
+  getSprites(): readonly Container[] {
+    return this.sprites;
+  }
+
   update(room: Room, player: Player) {
     const lastDisabled = this.disabled;
     this.disabled = findDisabledTripwires(room, player);
     if (lastDisabled) {
       const disabled = this.disabled;
-      if ([...disabled].some((sprite) => !lastDisabled.has(sprite))) {
-        playSound(TRIPWIRE_OFF_SOUND);
-      }
-      if ([...lastDisabled].some((sprite) => !disabled.has(sprite))) {
-        playSound(TRIPWIRE_ON_SOUND);
-      }
+      const turnedOffSprites = [...disabled].filter(
+        (sprite) => !lastDisabled.has(sprite),
+      );
+      if (turnedOffSprites.length) playSound(TRIPWIRE_OFF_SOUND);
+      for (const sprite of turnedOffSprites) addLineParticles(room, sprite, 0);
+
+      const turnedOnSprites = [...lastDisabled].filter(
+        (sprite) => !disabled.has(sprite),
+      );
+      if (turnedOnSprites.length) playSound(TRIPWIRE_ON_SOUND);
+      for (const sprite of turnedOnSprites) addLineParticles(room, sprite, 0.3);
     }
 
     const sprite = room.findFurnitureSprite(player.x, player.y);
-    const active = !!sprite && room.isTripwire(player.x, player.y) && !this.disabled.has(sprite);
-    if (active) room.field.collapse([player]);
+    const active =
+      !!sprite &&
+      room.isTripwire(player.x, player.y) &&
+      !this.disabled.has(sprite);
+    if (active) {
+      room.field.collapse([player]);
+      const tilePos = room.getTilePos(player.x, player.y);
+      const angle = Math.random() * Math.PI * 2;
+      room.particles.addTripwireParticles(
+        tilePos.x,
+        tilePos.y,
+        1 * Math.cos(angle),
+        1 * Math.sin(angle),
+      );
+    }
     if (active && !this.wasActive) playSound(TRIPWIRE_SOUND);
     this.wasActive = active;
   }
@@ -52,17 +74,36 @@ export class Tripwires {
   }
 }
 
+function addLineParticles(room: Room, sprite: Container, spread: number) {
+  if (!room.hasFacingAt(sprite.x, sprite.y)) return;
+  const angle = (room.getFacingAt(sprite.x, sprite.y) * Math.PI) / 2;
+  const dirX = Math.round(Math.cos(angle));
+  const dirY = Math.round(Math.sin(angle));
+  for (let d = -room.tileSize / 2; d < room.tileSize / 2; d++) {
+    room.particles.addTripwireParticles(
+      sprite.x + dirX * d - Math.random(),
+      sprite.y + dirY * d - Math.random(),
+      0.2 * dirX + (Math.random() * 2 - 1) * spread,
+      0.2 * dirY + (Math.random() * 2 - 1) * spread,
+    );
+  }
+}
+
 function findDisabledTripwires(room: Room, player: Player) {
   const disabled = new Set<Container>();
   const walkers: Walker[] = [...room.enemies];
   const mimicTarget = player.getMimicTarget();
-  if (mimicTarget !== undefined && hasTileTag(mimicTarget, TileTagName.Suit)) walkers.push(player);
+  if (mimicTarget !== undefined && hasTileTag(mimicTarget, TileTagName.Suit))
+    walkers.push(player);
   const s = room.tileSize;
   const queue: { x: number; y: number }[] = [];
   for (const walker of walkers) {
     for (let tileDy = -1; tileDy <= 1; tileDy++) {
       for (let tileDx = -1; tileDx <= 1; tileDx++) {
-        const center = room.getTilePos(walker.x + tileDx * s, walker.y + tileDy * s);
+        const center = room.getTilePos(
+          walker.x + tileDx * s,
+          walker.y + tileDy * s,
+        );
         if (Math.hypot(center.x - walker.x, center.y - walker.y) <= s) {
           queue.push(center);
         }
@@ -74,7 +115,12 @@ function findDisabledTripwires(room: Room, player: Player) {
     const sprite = room.findFurnitureSprite(x, y);
     if (!sprite || disabled.has(sprite) || !room.isTripwire(x, y)) continue;
     disabled.add(sprite);
-    queue.push({ x: x + s, y }, { x: x - s, y }, { x, y: y + s }, { x, y: y - s });
+    queue.push(
+      { x: x + s, y },
+      { x: x - s, y },
+      { x, y: y + s },
+      { x, y: y - s },
+    );
   }
   return disabled;
 }
