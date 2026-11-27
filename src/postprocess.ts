@@ -99,7 +99,7 @@ export class PostprocessFilter extends Filter {
             vec4 color = texture(uTexture, textureCoord);
             vec4 above = texture(uTexture, textureCoord - vec2(0.0, round(0.0013 * uScreenSize)) * uInputSize.zw);
             if ((above.r + above.g + above.b) / 3.0 <= (color.r + color.g + color.b) / 3.0) return color;
-            return vec4(max(color.rgb - 32.0 / 255.0, 0.0), color.a);
+            return vec4(color.rgb * 0.90, color.a);
           }
 
           vec3 gradeColor(vec3 c) {

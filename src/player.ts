@@ -1,4 +1,6 @@
-import { Container, Sprite, Texture } from "pixi.js";
+import { CanvasSource, Color, Container, Sprite, Texture } from "pixi.js";
+import { BLACK, PLAYER, PLAYER_DARK } from "./colors";
+import { project } from "./ldtk";
 import { Preconditions } from "./preconditions";
 import {
   EAT_PROMPT_SOUND,
@@ -58,6 +60,42 @@ const PLAYER_SHEET = await loadSpritesheet(playerSheetUrl, playerSheetData);
 const DIE_FRAMES = getTagFrames(PLAYER_SHEET, "die");
 const TRANSFORM_FRAMES = getTagFrames(PLAYER_SHEET, "transform");
 
+const glowRadius = 2 * project.defaultGridSize;
+const glowImageData = new ImageData(2 * glowRadius, 2 * glowRadius);
+for (let y = 0; y < glowImageData.height; y++) {
+  for (let x = 0; x < glowImageData.width; x++) {
+    const dist = Math.hypot(x + 0.5 - glowRadius, y + 0.5 - glowRadius);
+    if (dist > glowRadius) continue;
+    const isDitherPixel = (x + y) % 2 === 0;
+    const color =
+      dist <= glowRadius / 3
+        ? PLAYER
+        : dist <= (2 * glowRadius) / 3
+          ? isDitherPixel
+            ? PLAYER
+            : PLAYER_DARK
+          : isDitherPixel
+            ? PLAYER_DARK
+            : BLACK;
+    glowImageData.data.set(
+      [...new Color(color).toUint8RgbArray(), 255],
+      4 * (y * glowImageData.width + x),
+    );
+  }
+}
+const glowCanvas = new OffscreenCanvas(
+  glowImageData.width,
+  glowImageData.height,
+);
+Preconditions.require(glowCanvas.getContext("2d")).putImageData(
+  glowImageData,
+  0,
+  0,
+);
+const GLOW_TEXTURE = new Texture({
+  source: new CanvasSource({ resource: glowCanvas, scaleMode: "nearest" }),
+});
+
 export class Player extends Creature {
   protected readonly dampenFactor = 0.4;
   protected readonly moveFactor = 0.7;
@@ -69,6 +107,12 @@ export class Player extends Creature {
     anchor: { x: 0.5, y: 0.67 },
   });
   private readonly specimenSprite = new Sprite({ anchor: { x: 0.5, y: 1 } });
+  readonly glowSprite = new Sprite({
+    texture: GLOW_TEXTURE,
+    anchor: 0.5,
+    alpha: 0.02,
+    blendMode: "add",
+  });
   readonly mimicGraphics: MimicGraphics;
   won = false;
   private deadFrames = 0;
@@ -389,6 +433,10 @@ export class Player extends Creature {
 
   render(room: Room) {
     this.view.visible = !this.won;
+    this.glowSprite.visible = !this.won;
+    this.glowSprite.position.set(Math.round(this.x), Math.round(this.y));
+    this.glowSprite.scale.x =
+      (this.glowSprite.x + this.glowSprite.y) % 2 === 0 ? 1 : -1;
 
     const direction = getDirection(this.faceAngle);
     const walkBob = !this.isWalking

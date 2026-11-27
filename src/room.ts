@@ -385,6 +385,7 @@ export class Room {
       this.particles.view,
       this.ghosts.view,
       ...this.getGuards().map((guard) => guard.alertIcon.view),
+      player.glowSprite,
     );
   }
 
