@@ -8,6 +8,7 @@ import {
 } from "./sound";
 import { TileTagName } from "./constants";
 import type { Walker } from "./walker";
+import type { Creature } from "./creature";
 import type { Player } from "./player";
 import { hasTileTag, type Room } from "./room";
 
@@ -47,14 +48,21 @@ export class Tripwires {
       for (const sprite of turnedOnSprites) addLineParticles(room, sprite, 0.3);
     }
 
-    const sprite = room.findFurnitureSprite(player.x, player.y);
-    const active =
-      !!sprite &&
-      room.isTripwire(player.x, player.y) &&
-      !this.disabled.has(sprite);
-    if (active) {
-      room.field.collapse([player]);
-      const tilePos = room.getTilePos(player.x, player.y);
+    const triggeringCreatures: Creature[] = [];
+    for (const creature of room.creatures) {
+      const sprite = room.findFurnitureSprite(creature.x, creature.y);
+      if (
+        sprite &&
+        room.isTripwire(creature.x, creature.y) &&
+        !this.disabled.has(sprite)
+      ) {
+        triggeringCreatures.push(creature);
+      }
+    }
+    const active = triggeringCreatures.length > 0;
+    if (active) room.field.collapse(triggeringCreatures);
+    for (const creature of triggeringCreatures) {
+      const tilePos = room.getTilePos(creature.x, creature.y);
       const angle = Math.random() * Math.PI * 2;
       room.particles.addTripwireParticles(
         tilePos.x,
