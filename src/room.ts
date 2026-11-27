@@ -345,6 +345,12 @@ export class Room {
       const eggSprites = this.furnitureSprites.filter((sprite) => this.hasTag(sprite.x, sprite.y, tag));
       for (const sprite of eggSprites) this.removeTile(sprite.x, sprite.y);
     }
+    if (player.getRescuedSpecimens().has(level.uid)) {
+      const specimenSprites = this.furnitureSprites.filter((sprite) =>
+        this.hasTag(sprite.x, sprite.y, TileTagName.Specimen),
+      );
+      for (const sprite of specimenSprites) this.removeTile(sprite.x, sprite.y);
+    }
 
     this.spriteView.addChild(
       ...this.furnitureSprites,
@@ -612,6 +618,7 @@ export class Room {
     if (this.hasTag(x, y, TileTagName.DrawnUnderObjects)) {
       this.drawnUnderObjectsSprites.push(sprite);
     }
+    if (this.hasTag(x, y, TileTagName.Specimen)) this.specimens.addSprite(sprite);
     this.field.setWalkableAt(x, y, this.isWalkable(x, y));
   }
 
@@ -708,6 +715,7 @@ export class Room {
   isInteractable(x: number, y: number): boolean {
     return (
       this.isEatable(x, y) ||
+      this.hasTag(x, y, TileTagName.Specimen) ||
       (this.hasTag(x, y, TileTagName.MechSwitch) && !this.mechSwitches.isSpent())
     );
   }

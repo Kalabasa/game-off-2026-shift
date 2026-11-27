@@ -9,6 +9,7 @@ import { firstEatOfTypeScene } from "./first_eat_of_type";
 import { mapScene } from "./map";
 import { secondEatScene } from "./second_eat";
 import { shippingIntroScene } from "./shipping_intro";
+import { specimenScene } from "./specimen";
 
 export type Scene = {
   update(room: Room, dialog: Dialog): void;
@@ -24,4 +25,5 @@ export const scenes: Scene[] = [
   camoScene,
   decoyScene,
   shippingIntroScene,
+  specimenScene,
 ];

@@ -46,12 +46,12 @@ const mimicProperties: Partial<
   [TileTagName.DeskChair]: {
     name: "swivel chair",
     moveSpeedFactor: 0.8,
-    evaluate: withBreak(withMoveableCheck(evaluateDeskChairMimic)),
+    evaluate: withCommon(withMoveableCheck(evaluateDeskChairMimic)),
   },
   [TileTagName.DiningChair]: {
     name: "wooden chair",
     moveSpeedFactor: 0.5,
-    evaluate: withBreak(
+    evaluate: withCommon(
       withMoveableCheck((room, player) =>
         evaluateTableChairMimic(room, player, TileTagName.DiningChair),
       ),
@@ -62,7 +62,7 @@ const mimicProperties: Partial<
     moveSpeedFactor: 0.6,
     moveAnimationName: "foldable-walk",
     showsTileWhenNotMoving: true,
-    evaluate: withBreak((room, player) =>
+    evaluate: withCommon((room, player) =>
       player && room.isTunnel(player.x, player.y)
         ? { tier: 3, playerIndicator: 3 }
         : withMoveableCheck((room, player) =>
@@ -73,63 +73,63 @@ const mimicProperties: Partial<
   [TileTagName.DiningTable]: {
     name: "table",
     moveSpeedFactor: 0.5,
-    evaluate: withBreak(withMoveableCheck(evaluateTableMimic)),
+    evaluate: withCommon(withMoveableCheck(evaluateTableMimic)),
   },
   [TileTagName.Plant]: {
     name: "plant",
     moveSpeedFactor: 0.05,
-    evaluate: withBreak(withMoveableCheck(evaluatePlantMimic)),
+    evaluate: withCommon(withMoveableCheck(evaluatePlantMimic)),
   },
   [TileTagName.Crate]: {
     name: "crate",
     moveSpeedFactor: 0.05,
-    evaluate: withBreak(withMoveableCheck(evaluateCrateMimic)),
+    evaluate: withCommon(withMoveableCheck(evaluateCrateMimic)),
   },
   [TileTagName.Bin]: {
     name: "bin",
     moveSpeedFactor: 0.05,
-    evaluate: withBreak(withMoveableCheck(evaluateBinMimic)),
+    evaluate: withCommon(withMoveableCheck(evaluateBinMimic)),
   },
   [TileTagName.Cabinet]: {
     name: "cabinet",
     moveSpeedFactor: 0.05,
-    evaluate: withBreak(withMoveableCheck(evaluateCabinetMimic)),
+    evaluate: withCommon(withMoveableCheck(evaluateCabinetMimic)),
   },
   [TileTagName.GasTank]: {
     name: "gas tank",
     moveSpeedFactor: 0.05,
-    evaluate: withBreak(withMoveableCheck(evaluateGasTankMimic)),
+    evaluate: withCommon(withMoveableCheck(evaluateGasTankMimic)),
   },
   [TileTagName.Trolley]: {
     name: "trolley",
     moveSpeedFactor: 0.8,
-    evaluate: withBreak(withMoveableCheck(evaluateTrolleyMimic)),
+    evaluate: withCommon(withMoveableCheck(evaluateTrolleyMimic)),
   },
   [TileTagName.BarStool]: {
     name: "tall stool",
     moveSpeedFactor: 0.5,
-    evaluate: withBreak(withMoveableCheck(evaluateBarStoolMimic)),
+    evaluate: withCommon(withMoveableCheck(evaluateBarStoolMimic)),
   },
   [TileTagName.Launcher]: {
     name: "ball launcher",
     moveSpeedFactor: 0,
-    evaluate: withBreak(withMoveableCheck(evaluateLauncherMimic)),
+    evaluate: withCommon(withMoveableCheck(evaluateLauncherMimic)),
   },
   [TileTagName.LoungeChair]: {
     name: "lounge chair",
     moveSpeedFactor: 0.2,
-    evaluate: withBreak(withMoveableCheck(evaluateLoungeChairMimic)),
+    evaluate: withCommon(withMoveableCheck(evaluateLoungeChairMimic)),
   },
   [TileTagName.OctoStatue]: {
     name: "statue",
     moveSpeedFactor: 0.9,
-    evaluate: withBreak(evaluateStatueMimic),
+    evaluate: withCommon(evaluateStatueMimic),
   },
   [TileTagName.Suit]: {
     name: "guard suit",
     moveSpeedFactor: 0.5,
     moveAnimationName: "suit-walk",
-    evaluate: withBreak(() => ({ tier: 1, playerIndicator: 1 })),
+    evaluate: withCommon(() => ({ tier: 1, playerIndicator: 1 })),
   },
 };
 
@@ -818,13 +818,16 @@ function withMoveableCheck(
   };
 }
 
-function withBreak(evaluate: (room: Room, player?: Player) => MimicEvaluation) {
+function withCommon(
+  evaluate: (room: Room, player?: Player) => MimicEvaluation,
+) {
   return (
     room: Room,
     player: Player | undefined,
     lastEvaluation: MimicEvaluation | undefined,
   ): MimicEvaluation => {
     let evaluation = evaluate(room, player);
+
     if (player?.getEggs().has(TileTagName.EggCamo) && evaluation.tier > 0) {
       evaluation = {
         ...evaluation,
@@ -833,6 +836,18 @@ function withBreak(evaluate: (room: Room, player?: Player) => MimicEvaluation) {
         worldIndicator: evaluation.worldIndicator && {
           ...evaluation.worldIndicator,
           tier: Math.min(evaluation.worldIndicator.tier + 1, 4),
+        },
+      };
+    }
+
+    if (player?.isCarryingSpecimen()) {
+      evaluation = {
+        ...evaluation,
+        tier: Math.max(evaluation.tier - 1, 0),
+        playerIndicator: Math.max(evaluation.playerIndicator - 1, 0),
+        worldIndicator: evaluation.worldIndicator && {
+          ...evaluation.worldIndicator,
+          tier: Math.max(evaluation.worldIndicator.tier - 1, 0),
         },
       };
     }

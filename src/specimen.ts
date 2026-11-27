@@ -17,15 +17,23 @@ export class Specimens {
 
   constructor(private readonly sprites: Sprite[]) {}
 
+  addSprite(sprite: Sprite) {
+    this.sprites.push(sprite);
+  }
+
   update() {
     this.time++;
   }
 
   render() {
-    const { texture } = findLoopedFrameAt(SPECIMEN_FRAMES, (this.time * 1000) / FPS).frame;
+    const texture = findSpecimenTexture((this.time * 1000) / FPS);
     for (const sprite of this.sprites) {
       if (sprite.destroyed) continue;
       sprite.texture = texture;
     }
   }
+}
+
+export function findSpecimenTexture(elapsedMs: number) {
+  return findLoopedFrameAt(SPECIMEN_FRAMES, elapsedMs).frame.texture;
 }

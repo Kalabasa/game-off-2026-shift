@@ -34,6 +34,7 @@ import { Input } from "./input";
 import { findInteractableTilePos } from "./interact";
 import { getMimicProperties, type MimicEvaluation } from "./mimic";
 import { MimicGraphics } from "./mimic_graphics";
+import { findSpecimenTexture } from "./specimen";
 import { LAUNCHER_FIRING_DURATION, Projectile } from "./launcher";
 import {
   findLauncherFiringTileId,
@@ -67,28 +68,10 @@ export class Player extends Creature {
     texture: PLAYER_SHEET.textures["idle-south-0"],
     anchor: { x: 0.5, y: 0.67 },
   });
+  private readonly specimenSprite = new Sprite({ anchor: { x: 0.5, y: 1 } });
   readonly mimicGraphics: MimicGraphics;
   won = false;
   private deadFrames = 0;
-
-  constructor(
-    x: number,
-    y: number,
-    mimicMemory: number[],
-    eggs: TileTagName[],
-    private readonly mimicMenu: MimicMenu,
-    private readonly dialog: Dialog,
-  ) {
-    super(x, y);
-    this.mimicGraphics = new MimicGraphics(this.body, TRANSFORM_FRAMES);
-    this.view.addChild(this.body, this.mimicGraphics.view);
-    mimicMemory.forEach((tileId) => {
-      this.mimicMemory[Preconditions.require(findEmptySlot(this.mimicMemory))] =
-        tileId;
-      this.eatenMimicTargets.add(findTileIdWithFacing(tileId, Facing.East));
-    });
-    for (const egg of eggs) this.eggs.set(egg, EggState.Got);
-  }
 
   private readonly mimicMemory: (number | undefined)[] = new Array(8).fill(
     undefined,
@@ -128,8 +111,30 @@ export class Player extends Creature {
     { tilePos: { x: number; y: number }; frames: number } | undefined;
   private readonly eatenMimicTargets = new Set<number>();
   private readonly eggs = new Map<TileTagName, EggState>();
+  private carriedSpecimen: { id: number; tileId: number } | undefined;
+  private readonly rescuedSpecimens = new Set<number>();
   private mimicMemoryAddCount = 0;
   private isMemoryFullDialogShown = false;
+
+  constructor(
+    x: number,
+    y: number,
+    mimicMemory: number[],
+    eggs: TileTagName[],
+    private readonly mimicMenu: MimicMenu,
+    private readonly dialog: Dialog,
+  ) {
+    super(x, y);
+    this.mimicGraphics = new MimicGraphics(this.body, TRANSFORM_FRAMES);
+    this.specimenSprite.y = -2;
+    this.view.addChild(this.body, this.mimicGraphics.view, this.specimenSprite);
+    mimicMemory.forEach((tileId) => {
+      this.mimicMemory[Preconditions.require(findEmptySlot(this.mimicMemory))] =
+        tileId;
+      this.eatenMimicTargets.add(findTileIdWithFacing(tileId, Facing.East));
+    });
+    for (const egg of eggs) this.eggs.set(egg, EggState.Got);
+  }
 
   update(room: Room) {
     if (this.won) return;
@@ -187,7 +192,9 @@ export class Player extends Creature {
     const tierDetectionTileRadius =
       [this.isMimicking() ? 9.5 : 24, 5.5, 2.5, 0.75, 0.2][
         this.mimicEvaluation?.tier ?? 0
-      ] * (this.eggs.has(TileTagName.EggCamo) ? 0.75 : 1);
+      ] *
+      (this.eggs.has(TileTagName.EggCamo) ? 0.75 : 1) *
+      (this.carriedSpecimen ? 1.33 : 1);
     if (tierDetectionTileRadius < this.detectionTileRadius) {
       this.detectionTileRadius = tierDetectionTileRadius;
       this.detectionTileRadiusSpeed = 0;
@@ -209,6 +216,7 @@ export class Player extends Creature {
       for (const [tag, state] of this.eggs) {
         if (state === EggState.Pending) this.eggs.delete(tag);
       }
+      this.carriedSpecimen = undefined;
       return;
     }
     this.deadFrames = 0;
@@ -259,12 +267,34 @@ export class Player extends Creature {
         this.y,
         getNearestFacing(this.faceAngle),
       );
-      if (!tilePos) {
+      const frontTilePos = room.getTilePosInFront(
+        this.x,
+        this.y,
+        getNearestFacing(this.faceAngle),
+      );
+      if (this.carriedSpecimen && room.isWalkable(frontTilePos.x, frontTilePos.y)) {
+        room.addTile(
+          frontTilePos.x,
+          frontTilePos.y,
+          this.carriedSpecimen.tileId,
+          Facing.East,
+        );
+        this.carriedSpecimen = undefined;
+      } else if (!tilePos) {
         playSound(ERROR_SOUND);
       } else if (room.isEatable(tilePos.x, tilePos.y)) {
         this.startEating(tilePos);
       } else if (room.hasTag(tilePos.x, tilePos.y, TileTagName.MechSwitch)) {
         room.toggleMechSwitch(tilePos.x, tilePos.y);
+      } else if (
+        room.hasTag(tilePos.x, tilePos.y, TileTagName.Specimen) &&
+        !this.carriedSpecimen
+      ) {
+        this.carriedSpecimen = {
+          id: room.level.uid,
+          tileId: room.getTileIdAt(tilePos.x, tilePos.y),
+        };
+        room.removeTile(tilePos.x, tilePos.y);
       }
     }
 
@@ -369,6 +399,11 @@ export class Player extends Creature {
           : 0;
     this.view.position.set(Math.round(this.x), Math.round(this.y) + walkBob);
 
+    this.specimenSprite.visible = !!this.carriedSpecimen;
+    if (this.specimenSprite.visible) {
+      this.specimenSprite.texture = findSpecimenTexture(performance.now());
+    }
+
     if (!this.alive) {
       const dieFrame = findFrameAt(DIE_FRAMES, (this.deadFrames * 1000) / FPS);
       this.body.texture = dieFrame?.texture ?? PLAYER_SHEET.textures["dead-0"];
@@ -467,6 +502,20 @@ export class Player extends Creature {
     for (const [tag, state] of this.eggs) {
       if (state === EggState.Pending) this.eggs.set(tag, EggState.Got);
     }
+  }
+
+  isCarryingSpecimen() {
+    return !!this.carriedSpecimen;
+  }
+
+  rescueCarriedSpecimen() {
+    if (!this.carriedSpecimen) return;
+    this.rescuedSpecimens.add(this.carriedSpecimen.id);
+    this.carriedSpecimen = undefined;
+  }
+
+  getRescuedSpecimens(): ReadonlySet<number> {
+    return this.rescuedSpecimens;
   }
 
   getMimicTarget() {

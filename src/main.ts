@@ -245,6 +245,7 @@ function checkExit() {
   player.view.removeFromParent();
   room.view.destroy({ children: true });
   player.unlockPendingEggs();
+  player.rescueCarriedSpecimen();
   room = new Room(next, player);
   map.addExploredLevel(room.level);
   map.setCurrentLevel(room.level);
