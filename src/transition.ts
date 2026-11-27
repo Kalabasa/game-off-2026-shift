@@ -74,7 +74,10 @@ export class Transition {
         : framesToEnd < fadeInFrames
           ? framesToEnd / fadeInFrames
           : 1;
-    const steps = 4;
+    const steps = Math.min(
+      6,
+      4 + Math.floor(Math.max(fadeOutFrames, fadeInFrames) / 15),
+    );
     const gray = Math.ceil(black * steps) / steps;
     this.view.tint = [gray, gray, gray];
   }

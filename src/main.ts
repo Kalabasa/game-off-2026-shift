@@ -9,7 +9,6 @@ import {
   RenderTexture,
   Sprite,
   Texture,
-  type Ticker,
 } from "pixi.js";
 import m6x11Url from "../assets/m6x11.ttf?url";
 import {
@@ -190,6 +189,7 @@ let deaths = 0;
 let frames = 0;
 let zoom = 1;
 let lastWon = false;
+let winScreen: WinScreen | undefined;
 
 function checkExit() {
   const { worldX, worldY, worldDepth, pxWid, pxHei } = room.level;
@@ -325,9 +325,7 @@ titleScreen.view.destroy({ children: true });
 const TICK = 1 / FPS;
 let elapsed = 0;
 
-app.ticker.add(runGameFrame);
-
-function runGameFrame(t: Ticker) {
+app.ticker.add((t) => {
   debugOverlay.clear();
   elapsed += t.deltaMS / 1000;
   if (elapsed < TICK) return;
@@ -335,6 +333,8 @@ function runGameFrame(t: Ticker) {
     elapsed -= TICK;
     update();
   }
+  if (winScreen) return;
+
   updateMusic(room);
   player.render(room);
   room.render();
@@ -374,9 +374,11 @@ function runGameFrame(t: Ticker) {
   zoomedGameTexture.update();
   zoomedGameSprite.position.set(screen.x, screen.y);
   zoomedGameSprite.setSize(width, height);
-}
+});
 
 function update() {
+  if (winScreen) return;
+
   updateRealClock();
   Input.update();
 
@@ -423,6 +425,8 @@ function update() {
   }
 
   updateGameClock();
+  if (winScreen) return;
+
   player.update(room);
   checkExit();
   room.update();
@@ -448,15 +452,15 @@ function update() {
 }
 
 function showWinScreen() {
-  app.ticker.remove(runGameFrame);
   player.view.removeFromParent();
   room.view.destroy({ children: true });
   zoomedGameSprite.visible = false;
   hudStrip.view.visible = false;
-  const winScreen = new WinScreen();
-  app.stage.addChild(winScreen.view);
+  const shownWinScreen = new WinScreen();
+  winScreen = shownWinScreen;
+  app.stage.addChild(shownWinScreen.view);
   const fitWinScreen = () =>
-    winScreen.fit(
+    shownWinScreen.fit(
       screen.x,
       screen.y - HUD_STRIP_HEIGHT * screen.scale.x,
       screen.scale.x,
