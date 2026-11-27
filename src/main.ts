@@ -32,7 +32,7 @@ import { WorldMap } from "./map";
 import { isMusicOn, toggleMusic, updateMusic } from "./music";
 import { Player } from "./player";
 import { PostprocessFilter } from "./postprocess";
-import { findMimicTargetWithTag, hasTileTag, Room } from "./room";
+import { countMimicTargets, findMimicTargetWithTag, hasTileTag, Room } from "./room";
 import { scenes } from "./scenes";
 import { SettingsMenu } from "./settings_menu";
 import {
@@ -457,7 +457,7 @@ function showWinScreen() {
   room.view.destroy({ children: true });
   zoomedGameSprite.visible = false;
   hudStrip.view.visible = false;
-  const shownWinScreen = new WinScreen();
+  const shownWinScreen = new WinScreen(player.getEatenMimicTargets().size, countMimicTargets());
   winScreen = shownWinScreen;
   app.stage.addChild(shownWinScreen.view);
   const fitWinScreen = () =>

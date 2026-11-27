@@ -110,6 +110,11 @@ export function findMimicTargetWithTag(tagName: string): number {
   );
 }
 
+export function countMimicTargets(): number {
+  const mimicTargets = Preconditions.require(tileIdsByTagName.get(TileTagName.MimicTarget));
+  return new Set([...mimicTargets].map((id) => findTileIdWithFacing(id, Facing.East))).size;
+}
+
 export function getTileFacing(tileId: number): Facing {
   return facingsByTileId.get(tileId) ?? Facing.East;
 }

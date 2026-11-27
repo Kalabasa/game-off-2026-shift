@@ -1,4 +1,10 @@
-import { Assets, Container, Sprite, type Texture } from "pixi.js";
+import {
+  Assets,
+  type BitmapText,
+  Container,
+  Sprite,
+  type Texture,
+} from "pixi.js";
 import winUrl from "../assets/win.png?url";
 import { createBitmapText } from "./text";
 
@@ -10,11 +16,17 @@ const WIN_TEXTURE = await Assets.load<Texture>({
 export class WinScreen {
   readonly view = new Container();
   private readonly background = new Sprite(WIN_TEXTURE);
-  private readonly text = createBitmapText(
-    "You have escaped.\nBut where will this take you?\n\nThanks for playing!",
-  );
+  private readonly text: BitmapText;
 
-  constructor() {
+  constructor(learnedCount: number, mimicTargetCount: number) {
+    this.text = createBitmapText(
+      "You have escaped.\n" +
+        "But where will this take you?\n" +
+        "\n" +
+        `${learnedCount}/${mimicTargetCount} objects learned\n` +
+        "\n" +
+        "Thanks for playing!",
+    );
     this.text.anchor.set(0.5);
     this.text.style.align = "center";
     this.view.addChild(this.background, this.text);
