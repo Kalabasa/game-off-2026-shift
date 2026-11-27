@@ -9,9 +9,15 @@ import {
   RenderTexture,
   Sprite,
   Texture,
+  type Ticker,
 } from "pixi.js";
 import m6x11Url from "../assets/m6x11.ttf?url";
-import { runDelayedReal, updateGameClock, updateRealClock } from "./clock";
+import {
+  runDelayed,
+  runDelayedReal,
+  updateGameClock,
+  updateRealClock,
+} from "./clock";
 import { BLACK, WHITE } from "./colors";
 import { EntityName, FPS, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
@@ -38,6 +44,8 @@ import {
   toggleSounds,
 } from "./sound";
 import { TitleScreen } from "./title_screen";
+import { Transition } from "./transition";
+import { WinScreen } from "./win_screen";
 
 const app = new Application();
 await app.init({
@@ -72,7 +80,7 @@ if (!start) throw new Error(`Entity ${EntityName.Player} not found`);
 const mimicMenu = new MimicMenu();
 const dialog = new Dialog();
 const settingsMenu = new SettingsMenu(() => {
-  transition = { frames: 0, swapRoom: restartRoom };
+  transition.fadeThroughBlack(restartRoom);
 });
 const player = new Player(
   start.entity.px[0],
@@ -114,11 +122,8 @@ screen.filters = postprocessFilter;
 const vignette = new Vignette();
 game.addChild(vignette.view);
 
-const transitionSurface = new Sprite({
-  texture: Texture.WHITE,
-  blendMode: "subtract",
-});
-screen.addChild(transitionSurface);
+const transition = new Transition();
+screen.addChild(transition.view);
 
 const dimSurface = new Sprite({
   texture: Texture.WHITE,
@@ -138,7 +143,7 @@ function fit() {
   gameTexture.resize(app.screen.width, app.screen.height);
   worldTexture.resize(pxWid, pxHei);
   surfaceMask.resize(pxWid, pxHei);
-  transitionSurface.setSize(pxWid, pxHei);
+  transition.view.setSize(pxWid, pxHei);
   dimSurface.setSize(pxWid, pxHei);
   map.view.position.set(pxWid - map.width, 0);
   hudStrip.fit(room);
@@ -182,10 +187,9 @@ let entry: {
 };
 let deadFrames = 0;
 let deaths = 0;
-let transition: { frames: number; swapRoom: () => void } | undefined;
-let blackFrames = 0;
 let frames = 0;
 let zoom = 1;
+let lastWon = false;
 
 function checkExit() {
   const { worldX, worldY, worldDepth, pxWid, pxHei } = room.level;
@@ -215,7 +219,8 @@ function checkExit() {
   if (
     room.getGuards().some((guard) => guard.getAlertState() >= AlertState.Alert)
   ) {
-    blackFrames = isMusicOn() ? 102 : 72;
+    const blackFrames = isMusicOn() ? 102 : 72;
+    transition.cutToBlack(blackFrames);
     runDelayedReal(blackFrames * 0.2, () =>
       playGuardVoice(
         ESCAPE_BARK_SOUNDS[
@@ -227,7 +232,7 @@ function checkExit() {
       ),
     );
   } else if (depth !== worldDepth) {
-    blackFrames = 72;
+    transition.cutToBlack(72);
     playSound(
       room.hasTag(player.x, player.y, TileTagName.HoleDown)
         ? LANDING_SOUND
@@ -320,7 +325,9 @@ titleScreen.view.destroy({ children: true });
 const TICK = 1 / FPS;
 let elapsed = 0;
 
-app.ticker.add((t) => {
+app.ticker.add(runGameFrame);
+
+function runGameFrame(t: Ticker) {
   debugOverlay.clear();
   elapsed += t.deltaMS / 1000;
   if (elapsed < TICK) return;
@@ -338,7 +345,7 @@ app.ticker.add((t) => {
   map.view.visible = player.getEggs().has(TileTagName.EggMap);
   map.render();
 
-  renderTransitionSurface();
+  transition.render();
   dimSurface.visible =
     mimicMenu.isOpen() || dialog.isVisible() || settingsMenu.isOpen();
   mimicMenu.render(room);
@@ -367,24 +374,6 @@ app.ticker.add((t) => {
   zoomedGameTexture.update();
   zoomedGameSprite.position.set(screen.x, screen.y);
   zoomedGameSprite.setSize(width, height);
-});
-
-function renderTransitionSurface() {
-  transitionSurface.visible = !!transition || blackFrames > 0;
-  const steps = 4;
-  if (transition) {
-    const framesToNearestEnd = Math.min(
-      transition.frames,
-      60 - transition.frames,
-    );
-    const step = Math.ceil((framesToNearestEnd / 30) * steps);
-    const gray = step / steps;
-    transitionSurface.tint = [gray, gray, gray];
-  } else {
-    const step = Math.ceil(Math.min(blackFrames / 12, 1) * steps);
-    const gray = step / steps;
-    transitionSurface.tint = [gray, gray, gray];
-  }
 }
 
 function update() {
@@ -416,16 +405,8 @@ function update() {
     postprocessFilter.setWalkerSeed(Math.floor(frames / 20));
   }
 
-  if (transition) {
-    transition.frames++;
-    if (transition.frames === 30) transition.swapRoom();
-    if (transition.frames >= 60) transition = undefined;
-    return;
-  }
-  if (blackFrames > 0) {
-    blackFrames--;
-    return;
-  }
+  transition.update();
+  if (transition.shouldPauseGame()) return;
 
   if (mimicMenu.isOpen()) {
     mimicMenu.update();
@@ -437,7 +418,7 @@ function update() {
   if (deadFrames >= 120 / (1 + deaths * 0.5)) {
     deadFrames = 0;
     deaths++;
-    transition = { frames: 0, swapRoom: restartRoom };
+    transition.fadeThroughBlack(restartRoom);
     return;
   }
 
@@ -445,6 +426,11 @@ function update() {
   player.update(room);
   checkExit();
   room.update();
+  if (player.won && !lastWon) {
+    transition.fadeToBlack(6 * FPS);
+    runDelayed(6 * FPS, showWinScreen);
+  }
+  lastWon = player.won;
   vignette.update(room);
   if (!settingsMenu.isVisualFxOn()) {
     zoom = 1;
@@ -459,6 +445,24 @@ function update() {
     Math.sign(dLogZoom) *
       Math.min(dLogZoom > 0 ? 0.001 : 0.00001, Math.abs(dLogZoom)),
   );
+}
+
+function showWinScreen() {
+  app.ticker.remove(runGameFrame);
+  player.view.removeFromParent();
+  room.view.destroy({ children: true });
+  zoomedGameSprite.visible = false;
+  hudStrip.view.visible = false;
+  const winScreen = new WinScreen();
+  app.stage.addChild(winScreen.view);
+  const fitWinScreen = () =>
+    winScreen.fit(
+      screen.x,
+      screen.y - HUD_STRIP_HEIGHT * screen.scale.x,
+      screen.scale.x,
+    );
+  app.renderer.on("resize", fitWinScreen);
+  fitWinScreen();
 }
 
 function restartRoom() {
