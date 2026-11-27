@@ -8,7 +8,11 @@ import {
 } from "./room";
 
 type Tile = { tx: number; ty: number };
-type ReachedEntry<State> = { state: State; cost: number; parentKey: string | null };
+type ReachedEntry<State> = {
+  state: State;
+  cost: number;
+  parentKey: string | null;
+};
 type Reached<State> = Map<string, ReachedEntry<State>>;
 
 export class Pathfinder {
@@ -33,16 +37,20 @@ export class Pathfinder {
       from,
       this.getTileKey,
       ({ tx, ty }) =>
-        this.getWalkableNeighborTiles(tx, ty, to).map(({ tileDist, ...tile }) => ({
-          state: tile,
-          cost: tileDist + getTileExtraCost(tile.tx, tile.ty),
-        })),
+        this.getWalkableNeighborTiles(tx, ty, to).map(
+          ({ tileDist, ...tile }) => ({
+            state: tile,
+            cost: tileDist + getTileExtraCost(tile.tx, tile.ty),
+          }),
+        ),
       ({ tx, ty }) => tx === to.tx && ty === to.ty,
       Infinity,
       ({ tx, ty }) => {
         const tileDx = Math.abs(to.tx - tx);
         const tileDy = Math.abs(to.ty - ty);
-        return Math.max(tileDx, tileDy) + (Math.SQRT2 - 1) * Math.min(tileDx, tileDy);
+        return (
+          Math.max(tileDx, tileDy) + (Math.SQRT2 - 1) * Math.min(tileDx, tileDy)
+        );
       },
     );
     if (!goal) return [];
@@ -55,9 +63,16 @@ export class Pathfinder {
     x: number,
     y: number,
     maxSteps: number,
-  ): { path: { x: number; y: number }[]; isAtEdge: boolean; hasUnreachedNeighbor: boolean }[] {
+  ): {
+    path: { x: number; y: number }[];
+    isAtEdge: boolean;
+    hasUnreachedNeighbor: boolean;
+  }[] {
     const getNextMoves = ({ tx, ty }: Tile) =>
-      this.getWalkableNeighborTiles(tx, ty).map(({ tileDist, ...tile }) => ({ state: tile, cost: 1 }));
+      this.getWalkableNeighborTiles(tx, ty).map(({ tileDist, ...tile }) => ({
+        state: tile,
+        cost: 1,
+      }));
     const { reached } = this.searchPaths(
       this.room.getTile(x, y),
       this.getTileKey,
@@ -70,7 +85,9 @@ export class Pathfinder {
       const { state } = entry;
       const tilePos = this.room.getPosByTile(state.tx, state.ty);
       return {
-        path: this.getPathTo(reached, entry).map(({ tx, ty }) => this.room.getPosByTile(tx, ty)),
+        path: this.getPathTo(reached, entry).map(({ tx, ty }) =>
+          this.room.getPosByTile(tx, ty),
+        ),
         isAtEdge:
           this.room.getTileIndex(tilePos.x, tilePos.y - s) == null ||
           this.room.getTileIndex(tilePos.x, tilePos.y + s) == null ||
@@ -87,19 +104,30 @@ export class Pathfinder {
     x: number,
     y: number,
     facing: Facing,
+    isBackingUp: boolean,
     isTarget: (x: number, y: number, facing: Facing) => boolean,
-  ): { path: { x: number; y: number; facing: Facing }[]; target: { x: number; y: number } } | null {
+  ): {
+    path: { x: number; y: number; facing: Facing; isBackingUp: boolean }[];
+    target: { x: number; y: number };
+  } | null {
     interface Move {
       x: number;
       y: number;
       facing: Facing;
+      isBackingUp: boolean;
       corner: { x: number; y: number } | null;
       target: { x: number; y: number } | null;
     }
     const room = this.room;
     const { reached, goal } = this.searchPaths<Move>(
-      { ...room.getTilePos(x, y), facing, corner: null, target: null },
-      (move) => `${move.x},${move.y},${move.facing}`,
+      {
+        ...room.getTilePos(x, y),
+        facing,
+        isBackingUp,
+        corner: null,
+        target: null,
+      },
+      (move) => `${move.x},${move.y},${move.facing},${move.isBackingUp}`,
       (move) => {
         const forward = room.getTilePosInFront(move.x, move.y, move.facing);
         const backward = room.getTilePosInFront(
@@ -112,6 +140,7 @@ export class Pathfinder {
           {
             ...forward,
             facing: move.facing,
+            isBackingUp: false,
             corner: null,
             clearance: [forward],
             cost: 1,
@@ -120,6 +149,7 @@ export class Pathfinder {
           {
             ...backward,
             facing: move.facing,
+            isBackingUp: true,
             corner: null,
             clearance: [backward],
             cost: 2,
@@ -136,7 +166,11 @@ export class Pathfinder {
               forward.y,
               sideFacing,
             );
-            const forkSwing = room.getTilePosInFront(fork.x, fork.y, sideFacing);
+            const forkSwing = room.getTilePosInFront(
+              fork.x,
+              fork.y,
+              sideFacing,
+            );
             const backwardEnd = room.getTilePosInFront(
               backward.x,
               backward.y,
@@ -156,6 +190,7 @@ export class Pathfinder {
               {
                 ...forwardEnd,
                 facing: sideFacing,
+                isBackingUp: false,
                 corner: forward,
                 clearance: [forward, side, forwardEnd, fork, forkSwing],
                 cost: 1,
@@ -164,6 +199,7 @@ export class Pathfinder {
               {
                 ...backwardEnd,
                 facing: turnFacing,
+                isBackingUp: true,
                 corner: backward,
                 clearance: [
                   backward,
@@ -172,7 +208,7 @@ export class Pathfinder {
                   backwardFork,
                   backwardForkSwing,
                 ],
-                cost: 2,
+                cost: 4,
                 target: null,
               },
             ];
@@ -186,7 +222,10 @@ export class Pathfinder {
                 room.isWalkable(pos.x, pos.y),
             ),
           )
-          .map(({ clearance, cost, ...nextMove }) => ({ state: nextMove, cost }));
+          .map(({ clearance, cost, ...nextMove }) => ({
+            state: nextMove,
+            cost: nextMove.isBackingUp === move.isBackingUp ? cost : cost + 2,
+          }));
       },
       (move) => move.target != null,
       30,
@@ -194,13 +233,23 @@ export class Pathfinder {
     if (!goal) return null;
 
     const moves = this.getPathTo(reached, goal);
-    const path: { x: number; y: number; facing: Facing }[] = [];
+    const path: {
+      x: number;
+      y: number;
+      facing: Facing;
+      isBackingUp: boolean;
+    }[] = [];
     for (let i = 1; i < moves.length; i++) {
-      const { x, y, facing, corner } = moves[i];
-      if (corner) path.push({ ...corner, facing: moves[i - 1].facing });
-      path.push({ x, y, facing });
+      const { x, y, facing, isBackingUp, corner } = moves[i];
+      if (corner) {
+        path.push({ ...corner, facing: moves[i - 1].facing, isBackingUp });
+      }
+      path.push({ x, y, facing, isBackingUp });
     }
-    return { path, target: Preconditions.require(Preconditions.require(moves.at(-1)).target) };
+    return {
+      path,
+      target: Preconditions.require(Preconditions.require(moves.at(-1)).target),
+    };
   }
 
   private searchPaths<State>(
@@ -212,10 +261,15 @@ export class Pathfinder {
     estimateCostToGoal: (state: State) => number = () => 0,
   ): { reached: Reached<State>; goal: ReachedEntry<State> | null } {
     const reached: Reached<State> = new Map();
-    const open: ReachedEntry<State>[] = [{ state: start, cost: 0, parentKey: null }];
+    const open: ReachedEntry<State>[] = [
+      { state: start, cost: 0, parentKey: null },
+    ];
     while (open.length) {
       const entry = open.reduce((a, b) =>
-        b.cost + estimateCostToGoal(b.state) < a.cost + estimateCostToGoal(a.state) ? b : a,
+        b.cost + estimateCostToGoal(b.state) <
+        a.cost + estimateCostToGoal(a.state)
+          ? b
+          : a,
       );
       open.splice(open.indexOf(entry), 1);
       if (entry.cost > maxCost) continue;
@@ -226,13 +280,20 @@ export class Pathfinder {
       reached.set(key, entry);
 
       for (const move of getNextMoves(entry.state)) {
-        open.push({ state: move.state, cost: entry.cost + move.cost, parentKey: key });
+        open.push({
+          state: move.state,
+          cost: entry.cost + move.cost,
+          parentKey: key,
+        });
       }
     }
     return { reached, goal: null };
   }
 
-  private getPathTo<State>(reached: Reached<State>, entry: ReachedEntry<State>): State[] {
+  private getPathTo<State>(
+    reached: Reached<State>,
+    entry: ReachedEntry<State>,
+  ): State[] {
     const path = [entry.state];
     for (
       let parentKey = entry.parentKey;
@@ -244,7 +305,10 @@ export class Pathfinder {
     return path;
   }
 
-  private smoothenPath(path: Tile[], getExtraCost: (tx: number, ty: number) => number): Tile[] {
+  private smoothenPath(
+    path: Tile[],
+    getExtraCost: (tx: number, ty: number) => number,
+  ): Tile[] {
     if (path.length < 3) return path;
 
     let startIndex = 0;
@@ -253,7 +317,11 @@ export class Pathfinder {
       const pathExtraCost = path
         .slice(startIndex + 1, i + 1)
         .reduce((extraCost, { tx, ty }) => extraCost + getExtraCost(tx, ty), 0);
-      if (this.getLineExtraCost(path[startIndex], path[i], getExtraCost) <= pathExtraCost) continue;
+      if (
+        this.getLineExtraCost(path[startIndex], path[i], getExtraCost) <=
+        pathExtraCost
+      )
+        continue;
       startIndex = i - 1;
       smoothPath.push(path[startIndex]);
     }
@@ -281,7 +349,8 @@ export class Pathfinder {
       if (
         movesX &&
         movesY &&
-        (!this.isWalkableAt(tx + stepX, ty) || !this.isWalkableAt(tx, ty + stepY))
+        (!this.isWalkableAt(tx + stepX, ty) ||
+          !this.isWalkableAt(tx, ty + stepY))
       ) {
         return Infinity;
       }
@@ -326,7 +395,9 @@ export class Pathfinder {
         tile.tx === tx ||
         tile.ty === ty ||
         (this.isWalkableAt(tile.tx, ty) && this.isWalkableAt(tx, tile.ty));
-      return (isGoal || this.isWalkableAt(tile.tx, tile.ty)) && isCornerWalkable;
+      return (
+        (isGoal || this.isWalkableAt(tile.tx, tile.ty)) && isCornerWalkable
+      );
     });
   }
 

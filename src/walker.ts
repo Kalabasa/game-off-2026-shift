@@ -74,14 +74,20 @@ export abstract class Walker {
     return { texture: frame.texture, progress };
   }
 
+  collides() {
+    return true;
+  }
+
   protected canWalk(room: Room, x: number, y: number): boolean {
     return room.getTileIndex(x, y) != null && room.isWalkable(x, y);
   }
 
   private resolveWalkerCollisions(room: Room) {
+    if (!this.collides()) return;
+
     const walkers: Walker[] = [...room.creatures, ...room.enemies];
     for (const other of walkers) {
-      if (other === this) continue;
+      if (other === this || !other.collides()) continue;
 
       const awayX = this.x - other.x;
       const awayY = this.y - other.y;

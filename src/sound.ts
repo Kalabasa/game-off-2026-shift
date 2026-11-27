@@ -34,6 +34,7 @@ import guardFootstep3Url from "../assets/sfx/guard_footstep_3.wav?url";
 import guardFootstep4Url from "../assets/sfx/guard_footstep_4.wav?url";
 import crateLiftUrl from "../assets/sfx/crate_lift.wav?url";
 import crateDropUrl from "../assets/sfx/crate_drop.wav?url";
+import forkliftUrl from "../assets/sfx/forklift.wav?url";
 import launcherUrl from "../assets/sfx/launcher.wav?url";
 import spewUrl from "../assets/sfx/spew.wav?url";
 import ballBounceUrl from "../assets/sfx/ball_bounce.wav?url";
@@ -161,10 +162,18 @@ export const FOOTSTEP_SOUNDS = [
 export const CRATE_LIFT_SOUND = Sound.from({
   url: crateLiftUrl,
   preload: true,
+  volume: 0.02,
 });
 export const CRATE_DROP_SOUND = Sound.from({
   url: crateDropUrl,
   preload: true,
+  volume: 0.03,
+});
+export const FORKLIFT_ENGINE_SOUND = Sound.from({
+  url: forkliftUrl,
+  preload: true,
+  loop: true,
+  volume: 0.1,
 });
 export const LAUNCHER_SOUND = Sound.from({
   url: launcherUrl,

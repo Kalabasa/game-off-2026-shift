@@ -1,5 +1,10 @@
 import { Sprite } from "pixi.js";
-import { CRATE_DROP_SOUND, CRATE_LIFT_SOUND, playSound } from "./sound";
+import {
+  CRATE_DROP_SOUND,
+  CRATE_LIFT_SOUND,
+  FORKLIFT_ENGINE_SOUND,
+  playSound,
+} from "./sound";
 import forkliftSheetData from "../assets/generated/forklift.json";
 import forkliftSheetUrl from "../assets/generated/forklift.png?url";
 import {
@@ -35,11 +40,17 @@ export class Forklift extends Enemy {
   private readonly carryingView = new Sprite({ anchor: 0.5 });
   private time = 0;
   private facing = Facing.South;
-  private path: { x: number; y: number; facing: Facing }[] = [];
+  private path: {
+    x: number;
+    y: number;
+    facing: Facing;
+    isBackingUp: boolean;
+  }[] = [];
   private target: { x: number; y: number } | null = null;
   private isCarrying = false;
   private operator: Guard | null = null;
   private pause = 0;
+  private lastIsBackingUp = false;
 
   constructor(
     x: number,
@@ -49,6 +60,9 @@ export class Forklift extends Enemy {
     super(x, y);
     this.faceAngle = (this.facing * Math.PI) / 2;
     this.view.addChild(this.carryingView);
+
+    const engineSound = playSound(FORKLIFT_ENGINE_SOUND);
+    this.view.on("destroyed", async () => (await engineSound)?.stop());
   }
 
   update(room: Room) {
@@ -56,10 +70,7 @@ export class Forklift extends Enemy {
     this.time++;
 
     if (this.operator) {
-      const operatorTilePos = room.getTilePos(
-        this.operator.x,
-        this.operator.y,
-      );
+      const operatorTilePos = room.getTilePos(this.operator.x, this.operator.y);
       const tilePos = room.getTilePos(this.x, this.y);
       const isOperatorNear =
         Math.abs(operatorTilePos.x - tilePos.x) <= room.tileSize &&
@@ -86,9 +97,7 @@ export class Forklift extends Enemy {
         getClockwiseFacing(this.facing),
         getCounterclockwiseFacing(this.facing),
       ]
-        .map((sideFacing) =>
-          room.getTilePosInFront(this.x, this.y, sideFacing),
-        )
+        .map((sideFacing) => room.getTilePosInFront(this.x, this.y, sideFacing))
         .find((pos) => room.isWalkable(pos.x, pos.y));
       if (operatorTilePos) {
         this.operator = new Guard(
@@ -104,8 +113,24 @@ export class Forklift extends Enemy {
       }
     }
 
-    this.faceAngle +=
-      deltaAngle(this.faceAngle, (this.facing * Math.PI) / 2) * 0.03;
+    let targetFaceAngle = (this.facing * Math.PI) / 2;
+    if (this.path.length > 0 && this.path[0].isBackingUp) {
+      let farthestNode = this.path[0];
+      for (const node of this.path) {
+        if (!node.isBackingUp) break;
+        farthestNode = node;
+      }
+      targetFaceAngle = Math.atan2(
+        farthestNode.y - this.y,
+        farthestNode.x - this.x,
+      );
+    } else if (this.path.length > 0 && this.target) {
+      targetFaceAngle = Math.atan2(
+        this.target.y - this.y,
+        this.target.x - this.x,
+      );
+    }
+    this.faceAngle += deltaAngle(this.faceAngle, targetFaceAngle) * 0.03;
     this.updateVision(room);
 
     if (this.pause > 0) {
@@ -114,11 +139,7 @@ export class Forklift extends Enemy {
     }
 
     if (!this.isCarrying) {
-      const posInFront = room.getTilePosInFront(
-        this.x,
-        this.y,
-        this.facing,
-      );
+      const posInFront = room.getTilePosInFront(this.x, this.y, this.facing);
       const isCrateMimicInFront = isCrateMimicAt(
         room,
         posInFront.x,
@@ -150,10 +171,7 @@ export class Forklift extends Enemy {
     ) {
       this.path.shift();
     }
-    if (
-      this.path.length &&
-      !room.isWalkable(this.path[0].x, this.path[0].y)
-    ) {
+    if (this.path.length && !room.isWalkable(this.path[0].x, this.path[0].y)) {
       this.path = [];
       this.target = null;
     }
@@ -163,6 +181,13 @@ export class Forklift extends Enemy {
       const dy = next.y - this.y;
       const dist = Math.hypot(dx, dy);
       this.facing = next.facing;
+
+      if (next.isBackingUp !== this.lastIsBackingUp) {
+        this.lastIsBackingUp = next.isBackingUp;
+        this.pause = 60;
+        return;
+      }
+
       this.move((dx / dist) * FORKLIFT_SPEED, (dy / dist) * FORKLIFT_SPEED);
       return;
     }
@@ -181,6 +206,7 @@ export class Forklift extends Enemy {
       this.x,
       this.y,
       this.facing,
+      this.lastIsBackingUp,
       (x, y, facing) =>
         this.isCarrying
           ? x === this.dropoff.x &&

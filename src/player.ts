@@ -408,6 +408,10 @@ export class Player extends Creature {
     return this.alive && !this.won;
   }
 
+  override collides() {
+    return !this.won;
+  }
+
   onShot(room: Room, fromX: number, fromY: number) {
     this.alive = false;
     const dart = new Dart(this.x, this.y, fromX, fromY, true);
