@@ -431,7 +431,7 @@ function update() {
   checkExit();
   room.update();
   if (player.won && !lastWon) {
-    transition.fadeToBlack(6 * FPS);
+    runDelayed(2 * FPS, () => transition.fadeToBlack(4 * FPS));
     runDelayed(6 * FPS, showWinScreen);
   }
   lastWon = player.won;
