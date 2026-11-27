@@ -18,8 +18,8 @@ export class Particles {
   private readonly particles: Particle[] = [];
 
   addShotTrail(fromX: number, fromY: number, toX: number, toY: number) {
-    const minSpacing = 2;
-    const maxSpacing = 7;
+    const minSpacing = 1;
+    const maxSpacing = 4;
     const maxSpeed = 0.6;
     const baseAccel = 0.004;
     const dampenFactor = 0.95;
