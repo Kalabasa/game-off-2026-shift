@@ -102,6 +102,7 @@ export class Player extends Creature {
   private walkFrame = { texture: Texture.EMPTY, progress: 0 };
   private isInTunnel = false;
   private detectionTileRadius = 24;
+  private detectionTileRadiusSpeed = 0;
   private lastState: {
     x: number;
     y: number;
@@ -176,14 +177,20 @@ export class Player extends Creature {
     );
 
     const tierDetectionTileRadius =
-      [this.isMimicking() ? 9.25 : 24, 5.25, 2.25, 0.75, 0.125][
+      [this.isMimicking() ? 9.5 : 24, 5.5, 2.5, 0.75, 0.2][
         this.mimicEvaluation?.tier ?? 0
-      ] * (this.eggs.has(TileTagName.EggCamo) ? 0.65 : 1);
+      ] * (this.eggs.has(TileTagName.EggCamo) ? 0.75 : 1);
     if (tierDetectionTileRadius < this.detectionTileRadius) {
       this.detectionTileRadius = tierDetectionTileRadius;
+      this.detectionTileRadiusSpeed = 0;
+    } else if (tierDetectionTileRadius > this.detectionTileRadius) {
+      this.detectionTileRadiusSpeed += 0.1;
+      this.detectionTileRadius = Math.min(
+        this.detectionTileRadius + this.detectionTileRadiusSpeed,
+        tierDetectionTileRadius,
+      );
     } else {
-      this.detectionTileRadius +=
-        (tierDetectionTileRadius - this.detectionTileRadius) * 0.05;
+      this.detectionTileRadiusSpeed = 0;
     }
 
     if (!this.alive) {
@@ -493,6 +500,7 @@ export class Player extends Creature {
 
   resetDetectionTileRadius() {
     this.detectionTileRadius = 24;
+    this.detectionTileRadiusSpeed = 0;
   }
 
   protected override canWalk(room: Room, x: number, y: number): boolean {

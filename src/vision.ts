@@ -107,8 +107,8 @@ export class Vision {
     if (this.detectionRadius == null) {
       this.detectionRadius = targetDetectionRadius;
     } else {
-      this.detectionRadius +=
-        (targetDetectionRadius - this.detectionRadius) * 0.2;
+      const d = targetDetectionRadius - this.detectionRadius;
+      this.detectionRadius += d * (d > 0 ? 0.8 : 0.2);
     }
 
     this.detectionCenter = {
