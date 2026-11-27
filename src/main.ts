@@ -187,7 +187,7 @@ let entry: {
 let deadFrames = 0;
 let deaths = 0;
 let frames = 0;
-let zoom = 1;
+let zoom = 0.991;
 let lastWon = false;
 let winScreen: WinScreen | undefined;
 
@@ -270,7 +270,7 @@ function checkExit() {
     mimicTarget: isFoldedInTunnel ? mimicTarget : undefined,
   };
   deaths = 0;
-  zoom = 1;
+  zoom = 0.991;
 }
 
 function getDepthChange() {
@@ -442,8 +442,9 @@ function update() {
   }
 
   const dLogZoom = Math.log(
-    [1, 1, 1, 1.008, 1.009][player.mimicEvaluation?.playerIndicator ?? 0] /
-      zoom,
+    [0.991, 0.991, 0.991, 0.999, 1][
+      player.mimicEvaluation?.playerIndicator ?? 0
+    ] / zoom,
   );
   zoom *= Math.exp(
     Math.sign(dLogZoom) *

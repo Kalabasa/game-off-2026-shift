@@ -1,6 +1,6 @@
 import { Container, Sprite, Texture } from "pixi.js";
 import { findRepeatedFrameAt, getTagFrames, getTagRepeat } from "./animation";
-import { BLACK } from "./colors";
+import { BLACK, RED, WHITE } from "./colors";
 import { LevelFieldName } from "./constants";
 import { getMimicProperties } from "./mimic";
 import { MIMIC_OVERLAY_SHEET, getIndicatorIcon } from "./mimic_overlay";
@@ -54,6 +54,8 @@ export class HudStrip {
     const roomIndicator = roomNameIndicator?.room
       ? roomNameIndicator
       : undefined;
+    this.roomNameText.tint = roomIndicator?.type === "block" ? RED : WHITE;
+
     const roomNameIconName = roomIndicator && getIndicatorIcon(roomIndicator);
     if (roomNameIconName !== this.shownRoomNameIconName) {
       this.shownRoomNameIconName = roomNameIconName;

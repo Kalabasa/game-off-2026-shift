@@ -3366,9 +3366,9 @@
 			"__bgPos": null,
 			"externalRelPath": null,
 			"fieldInstances": [
-				{ "__identifier": "name", "__type": "String", "__value": "Laser alarms", "__tile": null, "defUid": 98, "realEditorValues": [{
+				{ "__identifier": "name", "__type": "String", "__value": "Restricted area", "__tile": null, "defUid": 98, "realEditorValues": [{
 					"id": "V_String",
-					"params": ["Laser alarms"]
+					"params": ["Restricted area"]
 				}] },
 				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] },
 				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": false, "__tile": null, "defUid": 101, "realEditorValues": [] },
@@ -3797,9 +3797,9 @@
 			"__bgPos": null,
 			"externalRelPath": null,
 			"fieldInstances": [
-				{ "__identifier": "name", "__type": "String", "__value": "Automatic lasers", "__tile": null, "defUid": 98, "realEditorValues": [{
+				{ "__identifier": "name", "__type": "String", "__value": "Security checkpoint", "__tile": null, "defUid": 98, "realEditorValues": [{
 					"id": "V_String",
-					"params": ["Automatic lasers"]
+					"params": ["Security checkpoint"]
 				}] },
 				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] },
 				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": false, "__tile": null, "defUid": 101, "realEditorValues": [] },
@@ -8493,9 +8493,9 @@
 			"__bgPos": null,
 			"externalRelPath": null,
 			"fieldInstances": [
-				{ "__identifier": "name", "__type": "String", "__value": "Collections", "__tile": null, "defUid": 98, "realEditorValues": [{
+				{ "__identifier": "name", "__type": "String", "__value": "Storeroom", "__tile": null, "defUid": 98, "realEditorValues": [{
 					"id": "V_String",
-					"params": ["Collections"]
+					"params": ["Storeroom"]
 				}] },
 				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] },
 				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": false, "__tile": null, "defUid": 101, "realEditorValues": [] },
@@ -8889,9 +8889,9 @@
 			"__bgPos": null,
 			"externalRelPath": null,
 			"fieldInstances": [
-				{ "__identifier": "name", "__type": "String", "__value": "Research processing", "__tile": null, "defUid": 98, "realEditorValues": [{
+				{ "__identifier": "name", "__type": "String", "__value": "Processing", "__tile": null, "defUid": 98, "realEditorValues": [{
 					"id": "V_String",
-					"params": ["Research processing"]
+					"params": ["Processing"]
 				}] },
 				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] },
 				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": false, "__tile": null, "defUid": 101, "realEditorValues": [] },
@@ -9694,9 +9694,9 @@
 			"__bgPos": null,
 			"externalRelPath": null,
 			"fieldInstances": [
-				{ "__identifier": "name", "__type": "String", "__value": "Halls", "__tile": null, "defUid": 98, "realEditorValues": [{
+				{ "__identifier": "name", "__type": "String", "__value": "Hallways", "__tile": null, "defUid": 98, "realEditorValues": [{
 					"id": "V_String",
-					"params": ["Halls"]
+					"params": ["Hallways"]
 				}] },
 				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] },
 				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": false, "__tile": null, "defUid": 101, "realEditorValues": [] },
