@@ -11802,34 +11802,6 @@
 							"__worldY": -120
 						},
 						{
-							"__identifier": "TestPlayer",
-							"__grid": [11,10],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "01451a40-e4f0-11f1-be6e-0d7c4d48bbdf",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [184,168],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Launcher", "Suit", "DeskChair" ], "__tile": null, "defUid": 78, "realEditorValues": [ {
-									"id": "V_String",
-									"params": ["Launcher"]
-								}, {
-									"id": "V_String",
-									"params": ["Suit"]
-								}, {
-									"id": "V_String",
-									"params": ["DeskChair"]
-								} ] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
-							],
-							"__worldX": 2744,
-							"__worldY": -24
-						},
-						{
 							"__identifier": "Guard",
 							"__grid": [11,4],
 							"__pivot": [0.5,0.5],
