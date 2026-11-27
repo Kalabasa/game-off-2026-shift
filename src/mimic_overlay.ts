@@ -21,6 +21,8 @@ import {
 } from "./sound";
 import mimicOverlaySheetData from "../assets/generated/mimic_overlay.json";
 import mimicOverlaySheetUrl from "../assets/generated/mimic_overlay.png?url";
+import pixperfSheetData from "../assets/generated/pixperf.json";
+import pixperfSheetUrl from "../assets/generated/pixperf.png?url";
 import {
   findFrameAt,
   findLoopedFrameAt,
@@ -40,12 +42,22 @@ import type {
   MimicEvaluation,
   MimicIndicator,
 } from "./mimic";
-import type { Room } from "./room";
+import { Facing } from "./constants";
+import { findTileIdWithFacing, type Room } from "./room";
 
 export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
   mimicOverlaySheetUrl,
   mimicOverlaySheetData,
 );
+
+const PIXPERF_SHEET = await loadSpritesheet(pixperfSheetUrl, pixperfSheetData);
+const PIXPERF_FRAMES = Object.entries(pixperfSheetData.frames).map(
+  ([name, { duration }]) => ({
+    texture: PIXPERF_SHEET.textures[name],
+    time: duration,
+  }),
+);
+const t4MimicTargets = new Set<number>();
 
 const VIGNETTE_END = 0.3;
 const VIGNETTE_START = -0.4;
@@ -92,9 +104,24 @@ export class MimicIndicators {
       }
     | undefined;
   private playerIndicatorStartMs = 0;
+  private playingPixperf:
+    | {
+        x: number;
+        y: number;
+        anchor: { x: number; y: number };
+        startMs: number;
+      }
+    | undefined;
 
   update(room: Room) {
     const nowMs = performance.now();
+    if (
+      this.playingPixperf &&
+      !findFrameAt(PIXPERF_FRAMES, nowMs - this.playingPixperf.startMs)
+    ) {
+      this.playingPixperf = undefined;
+    }
+
     if (
       this.playingIndicator &&
       !findRepeatedFrameAt(
@@ -114,6 +141,40 @@ export class MimicIndicators {
     }
 
     const evaluation = room.player.mimicEvaluation;
+    const mimicTarget = room.player.getMimicTarget();
+    if (
+      evaluation?.tier === 4 &&
+      mimicTarget != null &&
+      !t4MimicTargets.has(findTileIdWithFacing(mimicTarget, Facing.East))
+    ) {
+      t4MimicTargets.add(findTileIdWithFacing(mimicTarget, Facing.East));
+      const { tileSize } = room;
+      const tilePos = room.getTilePos(room.player.x, room.player.y);
+      const { width, height } = PIXPERF_FRAMES[0].texture.frame;
+      const { pxWid, pxHei } = room.level;
+      const placements = [
+        { x: tilePos.x - tileSize / 2, y: tilePos.y, anchor: { x: 1, y: 0.5 } },
+        { x: tilePos.x + tileSize / 2, y: tilePos.y, anchor: { x: 0, y: 0.5 } },
+        { x: tilePos.x, y: tilePos.y - tileSize / 2, anchor: { x: 0.5, y: 1 } },
+      ].filter(({ x, y, anchor }) => {
+        const left = x - anchor.x * width;
+        const top = y - anchor.y * height;
+        return (
+          left >= 0 && top >= 0 && left + width <= pxWid && top + height <= pxHei
+        );
+      });
+      const placementEnemyDists = placements.map(({ x, y }) =>
+        Math.min(
+          ...room.enemies.map((enemy) => Math.hypot(enemy.x - x, enemy.y - y)),
+        ),
+      );
+      const placement =
+        placements[
+          placementEnemyDists.indexOf(Math.max(...placementEnemyDists))
+        ];
+      this.playingPixperf = { ...placement, startMs: nowMs };
+    }
+
     if (evaluation?.playerIndicator !== this.lastEvaluation?.playerIndicator) {
       this.playerIndicatorStartMs = nowMs;
     }
@@ -170,11 +231,22 @@ export class MimicIndicators {
   render(room: Room) {
     const { player } = room;
     for (const child of this.view.removeChildren()) child.destroy();
+
+    const nowMs = performance.now();
+    if (this.playingPixperf) {
+      const { x, y, anchor, startMs } = this.playingPixperf;
+      const pixperfFrame = findFrameAt(PIXPERF_FRAMES, nowMs - startMs);
+      if (pixperfFrame) {
+        this.view.addChild(
+          new Sprite({ texture: pixperfFrame.texture, anchor, position: { x, y } }),
+        );
+      }
+    }
+
     if (player.won || !player.isMimicking() || !player.mimicEvaluation) {
       return;
     }
 
-    const nowMs = performance.now();
     const { playerIndicator, worldIndicator: indicator } =
       player.mimicEvaluation;
     const playerIndicatorFrames = getTagFrames(
