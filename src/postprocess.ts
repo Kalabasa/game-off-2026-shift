@@ -1,5 +1,11 @@
 import { Color, Filter, GlProgram, type Texture } from "pixi.js";
 import { VISION_LIGHT } from "./colors";
+import { project } from "./ldtk";
+import type { Level } from "./LdtkJson";
+
+const levelDiagonals = project.levels.map((l) => l.worldX + l.worldY);
+const minLevelDiagonal = Math.min(...levelDiagonals);
+const maxLevelDiagonal = Math.max(...levelDiagonals);
 
 export class PostprocessFilter extends Filter {
   constructor(surfaceMask: Texture) {
@@ -40,6 +46,8 @@ export class PostprocessFilter extends Filter {
           uniform float uScreenScale;
           uniform float uScreenSize;
           uniform vec4 uVisionLightColor;
+          uniform float uTemperatureOffset;
+          uniform float uTintOffset;
 
           float spriteSeed;
 
@@ -86,7 +94,7 @@ export class PostprocessFilter extends Filter {
           }
 
           vec3 gradeColor(vec3 c) {
-            c *= vec3(0.84, 0.91, 1.16);
+            c *= vec3(0.84 + uTemperatureOffset, 0.91 - uTintOffset, 1.16 - uTemperatureOffset);
             c = 0.18 * pow(max(c, vec3(0.0)) / 0.18, vec3(0.99));
             c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.29);
             c += vec3(-0.002941, -0.003059, -0.000471) * (1.0 - c);
@@ -165,6 +173,8 @@ export class PostprocessFilter extends Filter {
             value: new Color(VISION_LIGHT).toArray(),
             type: "vec4<f32>",
           },
+          uTemperatureOffset: { value: 0, type: "f32" },
+          uTintOffset: { value: 0, type: "f32" },
         },
         uSurfaceMask: surfaceMask.source,
       },
@@ -186,6 +196,14 @@ export class PostprocessFilter extends Filter {
 
   setScreenSize(size: number) {
     this.resources.postprocessUniforms.uniforms.uScreenSize = size;
+  }
+
+  setLevel(level: Level) {
+    const { uniforms } = this.resources.postprocessUniforms;
+    const roomValue =
+      ((level.worldX + level.worldY - minLevelDiagonal) / (maxLevelDiagonal - minLevelDiagonal)) * 2 - 1;
+    uniforms.uTemperatureOffset = -0.15 * level.worldDepth;
+    uniforms.uTintOffset = 0.3 * roomValue;
   }
 }
 

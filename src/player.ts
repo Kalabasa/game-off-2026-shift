@@ -680,7 +680,7 @@ export class Player extends Creature {
           {
             mode: "player",
             content: createBitmapText(
-              "i can't hold any more forms\ni will FORGET one to make room",
+              "i can't hold any more morphs\ni will FORGET one to make room",
             ),
           },
           openReplaceMenu,

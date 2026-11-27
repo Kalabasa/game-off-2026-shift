@@ -116,6 +116,7 @@ const surfaceMask = RenderTexture.create({
 });
 const postprocessFilter = new PostprocessFilter(surfaceMask);
 postprocessFilter.setSeed(room.level.uid);
+postprocessFilter.setLevel(room.level);
 screen.filters = postprocessFilter;
 
 const vignette = new Vignette();
@@ -252,6 +253,7 @@ function checkExit() {
   map.addExploredLevel(room.level);
   map.setCurrentLevel(room.level);
   postprocessFilter.setSeed(room.level.uid);
+  postprocessFilter.setLevel(room.level);
   if (depth !== worldDepth) {
     const center = room.getTilePos(player.x, player.y);
     player.x = center.x;
