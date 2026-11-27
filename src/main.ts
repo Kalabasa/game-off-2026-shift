@@ -333,9 +333,9 @@ app.ticker.add((t) => {
     elapsed -= TICK;
     update();
   }
+  updateMusic(winScreen ? { won: true } : { room, won: false });
   if (winScreen) return;
 
-  updateMusic(room);
   player.render(room);
   room.render();
   vignette.view.visible = settingsMenu.isVisualFxOn();

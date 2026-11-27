@@ -57,33 +57,36 @@ const FILTER_2: SweepFilter = { period: 4 };
 type Section = 0 | 1;
 type Beat = 0 | 1 | 2 | 3;
 
-type MusicContext = {
-  room: Room | undefined;
-  maxAlertState: AlertState;
-  isTension: boolean;
-  hasTensionChanged: boolean;
-  hasRoomChanged: boolean;
-  isPlayerInVision: boolean;
-  playerLastInVisionTime: number;
-  hasPlayerEnteredVision: boolean;
-  enemyCount: number;
-  isChase: boolean;
-  chaseConditionLastTime: number;
-  hasChaseStarted: boolean;
-  hasChaseEnded: boolean;
-  guardLastAimTime: number;
-  hasGuardAimed: boolean;
-  hasTripwire: boolean;
-  hasSpecialMimicTarget: boolean;
-  isTripwireActive: boolean;
-  tripwireLastTriggerTime: number;
-  hasEnemyLos: boolean;
-  nearestEnemyDistance: number;
-  playerIndicator: number;
-  playerIndicatorLastUpgradeTime: number;
-  mimicMemoryLastAddTime: number;
-  isPlayerMoving: boolean;
+const DEFAULT_CONTEXT = {
+  room: undefined as Room | undefined,
+  maxAlertState: AlertState.Idle,
+  isTension: false,
+  hasTensionChanged: false,
+  hasRoomChanged: false,
+  isPlayerInVision: false,
+  playerLastInVisionTime: -Infinity,
+  hasPlayerEnteredVision: false,
+  enemyCount: 0,
+  isChase: false,
+  chaseConditionLastTime: -Infinity,
+  hasChaseStarted: false,
+  hasChaseEnded: false,
+  guardLastAimTime: -Infinity,
+  hasGuardAimed: false,
+  hasTripwire: false,
+  hasSpecialMimicTarget: false,
+  isTripwireActive: false,
+  tripwireLastTriggerTime: -Infinity,
+  hasEnemyLos: false,
+  nearestEnemyDistance: Infinity,
+  playerIndicator: 0,
+  playerIndicatorLastUpgradeTime: -Infinity,
+  mimicMemoryLastAddTime: -Infinity,
+  isPlayerMoving: false,
+  won: false,
 };
+
+type MusicContext = typeof DEFAULT_CONTEXT;
 
 type Track = {
   urls: string[];
@@ -366,33 +369,7 @@ const MUSIC_SOUNDS: Record<string, Sound> = Object.fromEntries(
 );
 
 let musicOn = true;
-let lastContext: MusicContext = {
-  room: undefined,
-  maxAlertState: AlertState.Idle,
-  isTension: false,
-  hasTensionChanged: false,
-  hasRoomChanged: false,
-  isPlayerInVision: false,
-  playerLastInVisionTime: -Infinity,
-  hasPlayerEnteredVision: false,
-  enemyCount: 0,
-  isChase: false,
-  chaseConditionLastTime: -Infinity,
-  hasChaseStarted: false,
-  hasChaseEnded: false,
-  guardLastAimTime: -Infinity,
-  hasGuardAimed: false,
-  hasTripwire: false,
-  hasSpecialMimicTarget: false,
-  isTripwireActive: false,
-  tripwireLastTriggerTime: -Infinity,
-  hasEnemyLos: false,
-  nearestEnemyDistance: Infinity,
-  playerIndicator: 0,
-  playerIndicatorLastUpgradeTime: -Infinity,
-  mimicMemoryLastAddTime: -Infinity,
-  isPlayerMoving: false,
-};
+let lastContext = DEFAULT_CONTEXT;
 let guardLastAimTime = -Infinity;
 let tripwireLastTriggerTime = -Infinity;
 let mimicMemoryLastAddTime = -Infinity;
@@ -410,7 +387,9 @@ const providedTracks = new Set<Track>();
 let nextBeat:
   { time: number; bar: number; section: Section; beat: Beat } | undefined;
 
-export function updateMusic(room: Room) {
+export function updateMusic(
+  state: { room: Room; won: false } | { won: true },
+) {
   if (!musicOn) return;
 
   const isLoaded = Object.values(MUSIC_SOUNDS).every((sound) => sound.isLoaded);
@@ -442,39 +421,45 @@ export function updateMusic(room: Room) {
     section: 0,
     beat: 0,
   };
-  if (room.getGuards().some((guard) => guard.isAimingAtCreature(room.player))) {
-    guardLastAimTime = audioContext.currentTime;
-  }
-  if (room !== lastContext.room) tripwireLastTriggerTime = -Infinity;
-  if (room.isTripwireActive() && !lastContext.isTripwireActive) {
-    tripwireLastTriggerTime = audioContext.currentTime;
-  }
-  if (room.player.getMimicMemoryAddCount() > lastMimicMemoryAddCount) {
-    mimicMemoryLastAddTime = audioContext.currentTime;
-  }
-  lastMimicMemoryAddCount = room.player.getMimicMemoryAddCount();
+  let context = { ...DEFAULT_CONTEXT, won: true };
+  if (!state.won) {
+    const { room } = state;
+    if (
+      room.getGuards().some((guard) => guard.isAimingAtCreature(room.player))
+    ) {
+      guardLastAimTime = audioContext.currentTime;
+    }
+    if (room !== lastContext.room) tripwireLastTriggerTime = -Infinity;
+    if (room.isTripwireActive() && !lastContext.isTripwireActive) {
+      tripwireLastTriggerTime = audioContext.currentTime;
+    }
+    if (room.player.getMimicMemoryAddCount() > lastMimicMemoryAddCount) {
+      mimicMemoryLastAddTime = audioContext.currentTime;
+    }
+    lastMimicMemoryAddCount = room.player.getMimicMemoryAddCount();
 
-  const context = calculateContext(
-    room,
-    lastContext,
-    nextBeat.time,
-    guardLastAimTime,
-    tripwireLastTriggerTime,
-    mimicMemoryLastAddTime,
-  );
-  if (
-    (context.isTension || context.hasRoomChanged) &&
-    context.hasTensionChanged
-  ) {
-    nextBeat.bar = 0;
-    nextBeat.section = 0;
-    nextBeat.beat = 0;
-    providedTracks.clear();
+    context = calculateContext(
+      room,
+      lastContext,
+      nextBeat.time,
+      guardLastAimTime,
+      tripwireLastTriggerTime,
+      mimicMemoryLastAddTime,
+    );
+    if (
+      (context.isTension || context.hasRoomChanged) &&
+      context.hasTensionChanged
+    ) {
+      nextBeat.bar = 0;
+      nextBeat.section = 0;
+      nextBeat.beat = 0;
+      providedTracks.clear();
+    }
+    lastContext = context;
   }
-  lastContext = context;
 
   const isMusicSilent = Preconditions.require(
-    room.level.fieldInstances.find(
+    Preconditions.require(lastContext.room).level.fieldInstances.find(
       (f) => f.__identifier === LevelFieldName.MusicSilent,
     ),
   ).__value as boolean;
@@ -637,6 +622,7 @@ function calculateContext(
         : lastContext.playerIndicatorLastUpgradeTime,
     mimicMemoryLastAddTime,
     isPlayerMoving: player.isMoving(),
+    won: false,
   };
 }
 
