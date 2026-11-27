@@ -70,7 +70,13 @@ export class Dialog {
   update() {
     if (performance.now() - this.shownTime < 400) return;
 
-    if (!Input.Action.isJustPressed && !Input.Back.isJustPressed) return;
+    if (
+      !Input.Action.isJustPressed &&
+      !Input.Back.isJustPressed &&
+      !Input.Eat.isJustPressed
+    ) {
+      return;
+    }
 
     const nextPage = this.nextPages.shift();
     if (!nextPage) {
