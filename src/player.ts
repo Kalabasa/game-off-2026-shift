@@ -103,6 +103,7 @@ export class Player extends Creature {
   private isInTunnel = false;
   private detectionTileRadius = 24;
   private detectionTileRadiusSpeed = 0;
+  private turnMovingFrames = 0;
   private lastState: {
     x: number;
     y: number;
@@ -133,10 +134,17 @@ export class Player extends Creature {
   update(room: Room) {
     if (this.won) return;
     this.mimicGraphics.update();
+    const mimicFacing =
+      this.mimicTarget == null ? undefined : this.getMimicFacing();
+    if (mimicFacing !== this.lastState.mimicFacing) {
+      this.turnMovingFrames = 6;
+    } else if (this.turnMovingFrames > 0) {
+      this.turnMovingFrames--;
+    }
     this.lastState = {
       x: this.x,
       y: this.y,
-      mimicFacing: this.mimicTarget == null ? undefined : this.getMimicFacing(),
+      mimicFacing,
       cooldown: this.cooldown,
     };
 
@@ -484,6 +492,7 @@ export class Player extends Creature {
       Math.hypot(this.x - x, this.y - y) >= 0.15 ||
       (this.mimicTarget == null ? undefined : this.getMimicFacing()) !==
         mimicFacing ||
+      this.turnMovingFrames > 0 ||
       hasFired
     );
   }
