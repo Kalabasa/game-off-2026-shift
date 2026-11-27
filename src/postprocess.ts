@@ -123,7 +123,7 @@ export class PostprocessFilter extends Filter {
               1.0 - 2.0 * (1.0 - color.rgb) * (1.0 - noise),
               step(0.5, color.rgb)
             );
-            finalColor = vec4(mix(color.rgb, overlay, 0.8), color.a);
+            finalColor = vec4(mix(color.rgb, overlay, 0.4), color.a);
           }
         `,
       }),
