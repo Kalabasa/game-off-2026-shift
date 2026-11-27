@@ -37,6 +37,7 @@ import { Vision } from "./vision";
 import { SurfaceFilter } from "./postprocess";
 import { DetectionCircle, MimicIndicators } from "./mimic_overlay";
 import { InteractableIndicator } from "./interact";
+import { Specimens } from "./specimen";
 import { MechSwitches } from "./switch";
 
 const tilesDef = Preconditions.require(
@@ -158,6 +159,7 @@ export class Room {
   readonly field: PotentialField;
   private readonly tripwires: Tripwires;
   private readonly launchers: Launchers;
+  private readonly specimens: Specimens;
   readonly particles = new Particles();
   private readonly ghosts = new Ghosts();
   private readonly mechSwitches = new MechSwitches();
@@ -295,6 +297,12 @@ export class Room {
           this.isTopFurnitureSprite(sprite) && this.hasTag(sprite.x, sprite.y, TileTagName.Launcher),
       ),
     );
+    this.specimens = new Specimens(
+      this.furnitureSprites.filter(
+        (sprite) =>
+          this.isTopFurnitureSprite(sprite) && this.hasTag(sprite.x, sprite.y, TileTagName.Specimen),
+      ),
+    );
 
     this.drawnUnderObjectsSprites = this.furnitureSprites.filter(
       (sprite) =>
@@ -370,6 +378,7 @@ export class Room {
     }
     for (const enemy of this.enemies) enemy.update(this);
     this.launchers.update(this);
+    this.specimens.update();
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       if (this.projectiles[i].update(this)) {
         this.projectiles[i].view.destroy();
@@ -414,6 +423,7 @@ export class Room {
     for (const dart of this.darts) dart.render();
     for (const projectile of this.projectiles) projectile.render();
     this.launchers.render(this);
+    this.specimens.render();
     this.field.render();
 
     for (const sprite of this.spriteView.children) sprite.zIndex = sprite.y;
