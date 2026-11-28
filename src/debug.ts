@@ -62,6 +62,13 @@ class DebugOverlay {
       .stroke({ color, width: 1 });
   }
 
+  poly(
+    points: { x: number; y: number }[],
+    { color = DEBUG }: { color?: string } = {},
+  ) {
+    this.graphics.poly(points).stroke({ color, width: 1 });
+  }
+
   clear() {
     this.graphics.clear();
     for (const child of this.labels.removeChildren()) child.destroy();

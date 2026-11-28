@@ -145,31 +145,36 @@ export abstract class Enemy extends Walker {
     }
 
     const faceAngleStep = Math.round(this.faceAngle / (Math.PI / 90));
-    const fovKey = `${losKey},${faceAngleStep}`;
-    if (fovKey === this.fovKey) return;
-    this.fovKey = fovKey;
-
-    const getTileDist = ({ x, y }: { x: number; y: number }) =>
-      Math.hypot(x - originCellPos.x, y - originCellPos.y) / s;
-    const fovCellPositions = this.los.filter(
-      (cellPos) => getTileDist(cellPos) <= CIRCLE_TILE_RADIUS,
-    );
-
     const faceAngle = (faceAngleStep * Math.PI) / 90;
     const direction = { x: Math.cos(faceAngle), y: Math.sin(faceAngle) };
     const apexOffset = (CIRCLE_TILE_RADIUS / Math.sin(VIEW_ANGLE / 2)) * s;
-    const apex = {
-      x: originCellPos.x - direction.x * apexOffset,
-      y: originCellPos.y - direction.y * apexOffset,
+    const apexCellPos = getCellPosAt(
+      room,
+      this.x - direction.x * apexOffset,
+      this.y - direction.y * apexOffset,
+    );
+
+    const fovKey = `${apexCellPos.x},${apexCellPos.y},${faceAngleStep}`;
+    if (fovKey === this.fovKey) return;
+    this.fovKey = fovKey;
+
+    const originPos = {
+      x: apexCellPos.x + direction.x * apexOffset,
+      y: apexCellPos.y + direction.y * apexOffset,
     };
+    const getTileDist = ({ x, y }: { x: number; y: number }) =>
+      Math.hypot(x - originPos.x, y - originPos.y) / s;
+    const fovCellPositions = this.los.filter(
+      (cellPos) => getTileDist(cellPos) <= CIRCLE_TILE_RADIUS,
+    );
     const padding = Math.ceil(apexOffset / cellSize);
     const getPaddedCellPos = (cx: number, cy: number) => ({
       x: (cx - padding + 0.5) * cellSize,
       y: (cy - padding + 0.5) * cellSize,
     });
     const isBehindStartLine = (cellPos: { x: number; y: number }) =>
-      (cellPos.x - originCellPos.x) * direction.x +
-        (cellPos.y - originCellPos.y) * direction.y <
+      (cellPos.x - originPos.x) * direction.x +
+        (cellPos.y - originPos.y) * direction.y <
       0;
     const isTransparentRoomCell = (cellPos: { x: number; y: number }) =>
       cellPos.x >= 0 &&
@@ -187,8 +192,8 @@ export abstract class Enemy extends Walker {
       },
     );
     mrpas.compute(
-      Math.floor(apex.x / cellSize) + padding,
-      Math.floor(apex.y / cellSize) + padding,
+      Math.floor(apexCellPos.x / cellSize) + padding,
+      Math.floor(apexCellPos.y / cellSize) + padding,
       Infinity,
       (cx, cy) => {
         const cellPos = getPaddedCellPos(cx, cy);
@@ -196,7 +201,10 @@ export abstract class Enemy extends Walker {
           return;
         }
 
-        const angle = Math.atan2(cellPos.y - apex.y, cellPos.x - apex.x);
+        const angle = Math.atan2(
+          cellPos.y - apexCellPos.y,
+          cellPos.x - apexCellPos.x,
+        );
         if (Math.abs(deltaAngle(faceAngle, angle)) > VIEW_ANGLE / 2) return;
 
         if (getTileDist(cellPos) <= CIRCLE_TILE_RADIUS) return;

@@ -2,7 +2,7 @@ import { Mrpas } from "mrpas";
 import { Color, Filter, GlProgram, Graphics, type Texture } from "pixi.js";
 import { VISION, FLOOR, VISION_LIGHT, WHITE } from "./colors";
 import { TileTagName } from "./constants";
-import { isDebugMode } from "./debug";
+import { debugOverlay, isDebugMode } from "./debug";
 import {
   CIRCLE_TILE_RADIUS,
   deltaAngle,
@@ -342,7 +342,7 @@ export class Vision {
         enemy,
         faceAngle,
         apex,
-        angle,
+        deltaAngle(faceAngle, angle),
         this.wallEdges,
       );
       return (
@@ -480,6 +480,9 @@ function drawVision(
 ) {
   g.clear();
   const cellSize = room.field.cellSize;
+  if (isDebugMode()) {
+    for (const vertex of vertices) debugOverlay.point(vertex.x, vertex.y);
+  }
   for (const enemy of room.enemies) {
     if (!enemy.isProvidingVision()) continue;
     if (isDebugMode()) {
@@ -488,7 +491,6 @@ function drawVision(
           WHITE,
         );
       }
-      continue;
     }
 
     const enemyPosition = { x: Math.round(enemy.x), y: Math.round(enemy.y) };
@@ -550,13 +552,12 @@ function drawVision(
             enemyPosition,
             faceAngle,
             apex,
-            faceAngle + coneRelativeAngle,
+            coneRelativeAngle,
             wallEdges,
           ),
         ),
       startLineEnd,
     ];
-    g.poly(conePoints).fill(WHITE);
 
     const angles: number[] = [];
     for (let i = 0; i < 180; i++) angles.push((i * Math.PI) / 90);
@@ -575,7 +576,17 @@ function drawVision(
           wallEdges,
         ),
     );
-    g.poly(circlePoints).fill(WHITE);
+
+    if (isDebugMode()) {
+      for (const crossing of startLineCrossings) {
+        debugOverlay.point(crossing.x, crossing.y);
+      }
+      debugOverlay.poly(conePoints);
+      debugOverlay.poly(circlePoints);
+    } else {
+      g.poly(conePoints).fill(WHITE);
+      g.poly(circlePoints).fill(WHITE);
+    }
   }
 }
 
@@ -635,13 +646,9 @@ function castViewRay(
   origin: { x: number; y: number },
   faceAngle: number,
   apex: { x: number; y: number },
-  angle: number,
+  relativeAngle: number,
   wallEdges: Edge[],
 ): { x: number; y: number; isBlocked: boolean } {
-  const relativeAngle = Math.atan2(
-    Math.sin(angle - faceAngle),
-    Math.cos(angle - faceAngle),
-  );
   const isInViewCone = Math.abs(relativeAngle) <= VIEW_ANGLE / 2;
   const coneRelativeAngle = Math.max(
     -VIEW_ANGLE / 2,
