@@ -371,7 +371,7 @@ const TRACKS: Track[] = [
           volume: Math.max(0, 2.0 - triggerTimeAgo * 0.1),
         };
       }
-      return { play: laserUrl, playBeat: 0, volume: 0.5 };
+      return { play: laserUrl, playBeat: 0, volume: 0.1 };
     },
   },
   {
