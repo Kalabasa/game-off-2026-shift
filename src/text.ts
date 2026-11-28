@@ -9,10 +9,10 @@ import { getMimicProperties } from "./mimic";
 import { Preconditions } from "./preconditions";
 import { findTileIdWithFacing, getTileTexture } from "./room";
 
-export function createBitmapText(text: string) {
+export function createBitmapText(text: string, fontSize = 8) {
   return new BitmapText({
     text,
-    style: { fontFamily: "m6x11", fontSize: 8 },
+    style: { fontFamily: "m6x11", fontSize },
   });
 }
 

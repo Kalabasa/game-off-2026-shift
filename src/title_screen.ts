@@ -2,6 +2,7 @@ import { Sound } from "@pixi/sound";
 import { Assets, Container, Sprite, Texture, type Ticker } from "pixi.js";
 import titleUrl from "../assets/title.png?url";
 import titleMusicUrl from "../assets/music/title.wav?url";
+import { BLACK } from "./colors";
 import { Input } from "./input";
 import { MenuItems } from "./menu_items";
 import { getMusicVolume, isMusicOn, MUSIC_VOLUME } from "./music";
@@ -22,14 +23,16 @@ const TITLE_MUSIC = Sound.from({
 export class TitleScreen {
   readonly view = new Container();
   private readonly background = new Sprite(TITLE_TEXTURE);
-  private readonly menuItems = new MenuItems([
-    { text: "Start game", select: () => this.start() },
-    { text: "Settings", select: () => this.openSettings() },
-  ]);
+  private readonly menuItems = new MenuItems(
+    [
+      { text: "Start game", select: () => this.start() },
+      { text: "Settings", select: () => this.openSettings() },
+    ],
+    16,
+  );
   private readonly dimSurface = new Sprite({
     texture: Texture.WHITE,
-    blendMode: "subtract",
-    tint: [0.15, 0.15, 0.15],
+    tint: BLACK,
   });
   private resolveStart = () => {};
 
@@ -38,15 +41,15 @@ export class TitleScreen {
   }
 
   fit(x: number, y: number, scale: number) {
-    this.background.scale.set(scale);
+    this.background.scale.set(scale * 2);
     this.background.position.set(x, y);
     this.dimSurface.position.set(x, y);
     this.dimSurface.setSize(this.background.width, this.background.height);
 
     this.menuItems.view.scale.set(scale);
     this.menuItems.view.position.set(
-      Math.floor(x + (this.background.width - this.menuItems.view.width) / 2),
-      Math.floor(y + this.background.height / 2),
+      Math.floor(x + this.background.width / 8),
+      Math.floor(y + (this.background.height - this.menuItems.view.height) / 2),
     );
   }
 

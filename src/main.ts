@@ -149,11 +149,9 @@ function fit() {
   hudStrip.fit(room);
 
   const gameHeight = HUD_STRIP_HEIGHT + pxHei;
-  const scale = Math.max(
-    1,
-    Math.floor(
-      Math.min(app.screen.width / pxWid, app.screen.height / gameHeight),
-    ),
+  const scale = Math.min(
+    app.screen.width / pxWid,
+    app.screen.height / gameHeight,
   );
   screen.scale.set(scale);
   screen.position.set(

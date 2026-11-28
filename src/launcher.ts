@@ -8,12 +8,9 @@ import {
 import projectileSheetData from "../assets/generated/projectile.json";
 import projectileSheetUrl from "../assets/generated/projectile.png?url";
 import { loadSpritesheet } from "./animation";
+import { runDelayed } from "./clock";
 import { TileTagName, type Facing } from "./constants";
-import {
-  findLauncherFiringTileId,
-  getTileTexture,
-  type Room,
-} from "./room";
+import { findLauncherFiringTileId, getTileTexture, type Room } from "./room";
 
 export const LAUNCHER_FIRE_INTERVAL = 120;
 export const LAUNCHER_FIRING_DURATION = 15;
@@ -37,7 +34,12 @@ export class Launchers {
       const facing = room.getFacingAt(sprite.x, sprite.y);
       const front = room.getTilePosInFront(sprite.x, sprite.y, facing);
       room.addProjectile(
-        new Projectile((sprite.x + front.x) / 2, (sprite.y + front.y) / 2, facing, false),
+        new Projectile(
+          (sprite.x + front.x) / 2,
+          (sprite.y + front.y) / 2,
+          facing,
+          false,
+        ),
       );
       playSound(LAUNCHER_SOUND);
     }
@@ -89,27 +91,25 @@ export class Projectile {
           Math.abs(nx - enemy.x) < enemy.radius &&
           Math.abs(ny - enemy.y) < enemy.radius,
       );
-    if (
-      isHittingEnemy ||
-      !canFlyThrough(room, nx, ny)
-    ) {
+    if (isHittingEnemy || !canFlyThrough(room, nx, ny)) {
       if (this.isEgg) {
         playSound(EGG_SPLAT_SOUND);
+        room.field.add(this.x, this.y, 0.15);
         if (isHittingEnemy || room.field.getExposureAt(this.x, this.y) > 0) {
           let { x, y } = this;
-          while (
-            x >= 0 &&
-            y >= 0 &&
-            x < pxWid &&
-            y < pxHei &&
-            canFlyThrough(room, x, y)
-          ) {
-            room.field.add(x, y, 0.05);
-            x -= Math.sign(this.dx) * room.field.cellSize;
-            y -= Math.sign(this.dy) * room.field.cellSize;
-          }
-        } else {
-          room.field.add(this.x, this.y, 0.05);
+          runDelayed(isHittingEnemy ? 0 : 60, () => {
+            while (
+              x >= 0 &&
+              y >= 0 &&
+              x < pxWid &&
+              y < pxHei &&
+              canFlyThrough(room, x, y)
+            ) {
+              room.field.add(x, y, 0.01);
+              x -= Math.sign(this.dx) * room.field.cellSize;
+              y -= Math.sign(this.dy) * room.field.cellSize;
+            }
+          });
         }
       } else {
         playSound(BALL_BOUNCE_SOUND);
@@ -119,6 +119,10 @@ export class Projectile {
     this.x = nx;
     this.y = ny;
     this.time++;
+
+    if (this.isEgg && room.field.getExposureAt(this.x, this.y) > 0) {
+      room.field.add(this.x, this.y, 0.1);
+    }
     return false;
   }
 

@@ -15,10 +15,13 @@ export class MenuItems {
   private readonly texts: BitmapText[];
   private selectedItem = 0;
 
-  constructor(private readonly items: MenuItem[]) {
+  constructor(
+    private readonly items: MenuItem[],
+    fontSize = 8,
+  ) {
     this.texts = items.map((item, i) => {
-      const text = createBitmapText(item.text);
-      text.y = i * 12;
+      const text = createBitmapText(item.text, fontSize);
+      text.y = i * 1.5 * fontSize;
       text.eventMode = "static";
       text.cursor = "pointer";
       text.on("pointerover", () => this.selectItem(i));

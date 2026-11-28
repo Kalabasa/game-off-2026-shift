@@ -47,6 +47,8 @@ export class Dialog {
   private onClose: (() => void) | undefined;
 
   constructor() {
+    this.view.eventMode = "static";
+    this.view.hitArea = { contains: () => true };
     this.view.addChild(this.panel);
   }
 
