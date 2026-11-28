@@ -85,7 +85,7 @@ const ALERT_BEHAVIORS: Record<
     stopPause: 0,
     turnPause: 60,
     enterPause: 60,
-    turnRate: 0.004,
+    turnRate: 0.005,
   },
   [AlertState.Alert]: {
     speed: 1.1,
@@ -368,7 +368,11 @@ export class Guard extends Enemy {
   }
 
   private getSpriteAngle() {
-    return this.faceAngle + this.faceVelocity * 30;
+    return (
+      this.faceAngle +
+      Math.sign(this.faceVelocity) *
+        Math.min(0.1, Math.abs(this.faceVelocity) * 30)
+    );
   }
 
   private updateAlertState(room: Room) {

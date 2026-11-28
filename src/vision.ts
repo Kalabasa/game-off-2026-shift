@@ -18,104 +18,189 @@ const VISION_FLOOR_COLOR = new Color(VISION);
 const VISION_HIGHLIGHT_COLOR = new Color(VISION_LIGHT);
 export const VISION_SHADOW_COLOR = new Color(FLOOR);
 
-type Edge = { start: { x: number; y: number }; end: { x: number; y: number } };
+type Edge = {
+  start: { x: number; y: number };
+  end: { x: number; y: number };
+  normal: { x: number; y: number };
+};
 
 export class Vision {
   readonly view: Graphics;
   private readonly filter: VisionFilter;
   private detectionRadius: number | null = null;
   private detectionCenter = { x: 0, y: 0 };
-  private readonly wallEdges: Edge[] = [];
-  private readonly wallVertices: { x: number; y: number }[] = [];
-  private vertices: { x: number; y: number }[] = [];
+  private wallEdges: Edge[] = [];
+  private wallVertices: { x: number; y: number }[] = [];
 
   constructor(room: Room, visionMask: Texture, drawnUnderObjectsMask: Texture) {
     this.filter = new VisionFilter(visionMask, drawnUnderObjectsMask);
     this.view = new Graphics({ filters: this.filter });
+    this.buildWalls(room);
+  }
 
+  buildWalls(room: Room) {
     const { tileSize } = room;
     const { pxWid, pxHei } = room.level;
-    const isOutsideRoom = (x: number, y: number) =>
-      x < 0 || y < 0 || x >= pxWid || y >= pxHei;
-    const isWallAt = (x: number, y: number) =>
-      isOutsideRoom(x, y) || room.isWall(x, y);
-    const getWallDepth = (normal: { x: number; y: number }) =>
-      normal.y > 0 ? 6 : 2;
 
-    for (let ty = 0; ty < pxHei / tileSize; ty++) {
-      for (let tx = 0; tx < pxWid / tileSize; tx++) {
-        const tilePos = { x: (tx + 0.5) * tileSize, y: (ty + 0.5) * tileSize };
-        if (!isWallAt(tilePos.x, tilePos.y)) continue;
+    this.wallEdges = [];
+    this.wallVertices = [
+      { x: 0, y: 0 },
+      { x: pxWid, y: 0 },
+      { x: 0, y: pxHei },
+      { x: pxWid, y: pxHei },
+    ];
+    const groups = [
+      {
+        isInGroupAt: (x: number, y: number) => isWallAt(room, x, y),
+        getWallDepth: (
+          tilePos: { x: number; y: number },
+          normal: { x: number; y: number },
+        ) => {
+          if (
+            isOutsideRoom(room, tilePos.x, tilePos.y) ||
+            room.isWall(tilePos.x, tilePos.y)
+          ) {
+            return normal.y > 0 ? 6 : 2;
+          }
+          return 1;
+        },
+        normalDirection: 1,
+      },
+      {
+        isInGroupAt: (x: number, y: number) =>
+          room.hasTag(x, y, TileTagName.Highlightable),
+        getWallDepth: () => 0,
+        normalDirection: -1,
+      },
+    ];
+    for (const group of groups) {
+      const addWallEdge = (
+        start: { x: number; y: number },
+        end: { x: number; y: number },
+        normal: { x: number; y: number },
+      ) =>
+        this.wallEdges.push({
+          start,
+          end,
+          normal: {
+            x: normal.x * group.normalDirection,
+            y: normal.y * group.normalDirection,
+          },
+        });
 
-        for (const normal of [
-          { x: 1, y: 0 },
-          { x: -1, y: 0 },
-          { x: 0, y: 1 },
-          { x: 0, y: -1 },
-        ]) {
-          const isFace = !isWallAt(
-            tilePos.x + normal.x * tileSize,
-            tilePos.y + normal.y * tileSize,
-          );
-          if (!isFace) continue;
-
-          const faceDistance = tileSize / 2 - getWallDepth(normal);
-          const faceCenter = {
-            x: tilePos.x + normal.x * faceDistance,
-            y: tilePos.y + normal.y * faceDistance,
+      for (let ty = 0; ty < pxHei / tileSize; ty++) {
+        for (let tx = 0; tx < pxWid / tileSize; tx++) {
+          const tilePos = {
+            x: (tx + 0.5) * tileSize,
+            y: (ty + 0.5) * tileSize,
           };
-          const [start, end] = [-1, 1].map((sign) => {
-            const side = { x: -normal.y * sign, y: normal.x * sign };
-            const isSideWall = isWallAt(
-              tilePos.x + side.x * tileSize,
-              tilePos.y + side.y * tileSize,
-            );
-            const diagonalTilePos = {
-              x: tilePos.x + (side.x + normal.x) * tileSize,
-              y: tilePos.y + (side.y + normal.y) * tileSize,
-            };
-            const isDiagonalWall = isWallAt(
-              diagonalTilePos.x,
-              diagonalTilePos.y,
-            );
-            const isOuterCorner = !isSideWall;
-            const isInnerCorner = isSideWall && isDiagonalWall;
+          if (!group.isInGroupAt(tilePos.x, tilePos.y)) continue;
 
-            let sideDistance = tileSize / 2;
-            if (isOuterCorner) sideDistance -= getWallDepth(side);
-            if (isInnerCorner)
-              sideDistance += getWallDepth({ x: -side.x, y: -side.y });
-            const vertex = {
-              x: Math.min(
-                pxWid,
-                Math.max(0, faceCenter.x + side.x * sideDistance),
-              ),
-              y: Math.min(
-                pxHei,
-                Math.max(0, faceCenter.y + side.y * sideDistance),
-              ),
-            };
-            const isSharedCorner = !isOutsideRoom(
-              diagonalTilePos.x,
-              diagonalTilePos.y,
+          for (const normal of [
+            { x: 1, y: 0 },
+            { x: -1, y: 0 },
+            { x: 0, y: 1 },
+            { x: 0, y: -1 },
+          ]) {
+            const isFace = !group.isInGroupAt(
+              tilePos.x + normal.x * tileSize,
+              tilePos.y + normal.y * tileSize,
             );
-            if (
-              (sign > 0 || !isSharedCorner) &&
-              (isOuterCorner || isInnerCorner)
-            ) {
-              this.wallVertices.push(vertex);
-            }
-            if (normal.y > 0 && isOuterCorner) {
-              const spikeTip = {
-                x: vertex.x,
-                y: vertex.y + getWallDepth(normal) - getWallDepth(side),
+            if (!isFace) continue;
+
+            const faceDistance =
+              tileSize / 2 - group.getWallDepth(tilePos, normal);
+            const faceCenter = {
+              x: tilePos.x + normal.x * faceDistance,
+              y: tilePos.y + normal.y * faceDistance,
+            };
+            const [start, end] = [-1, 1].map((sign) => {
+              const side = { x: -normal.y * sign, y: normal.x * sign };
+              const sideTilePos = {
+                x: tilePos.x + side.x * tileSize,
+                y: tilePos.y + side.y * tileSize,
               };
-              this.wallEdges.push({ start: vertex, end: spikeTip });
-              this.wallVertices.push(spikeTip);
-            }
-            return vertex;
-          });
-          this.wallEdges.push({ start, end });
+              const isSideWall = group.isInGroupAt(
+                sideTilePos.x,
+                sideTilePos.y,
+              );
+              const diagonalTilePos = {
+                x: tilePos.x + (side.x + normal.x) * tileSize,
+                y: tilePos.y + (side.y + normal.y) * tileSize,
+              };
+              const isDiagonalWall = group.isInGroupAt(
+                diagonalTilePos.x,
+                diagonalTilePos.y,
+              );
+              const isOuterCorner = !isSideWall;
+              const isInnerCorner = isSideWall && isDiagonalWall;
+
+              let sideDistance = tileSize / 2;
+              if (isInnerCorner) {
+                sideDistance += group.getWallDepth(diagonalTilePos, {
+                  x: -side.x,
+                  y: -side.y,
+                });
+              }
+              const vertex = {
+                x: Math.min(
+                  pxWid,
+                  Math.max(0, faceCenter.x + side.x * sideDistance),
+                ),
+                y: Math.min(
+                  pxHei,
+                  Math.max(0, faceCenter.y + side.y * sideDistance),
+                ),
+              };
+              if (isOuterCorner) {
+                const tileCorner = {
+                  x: tilePos.x + ((normal.x + side.x) * tileSize) / 2,
+                  y: tilePos.y + ((normal.y + side.y) * tileSize) / 2,
+                };
+                addWallEdge(vertex, tileCorner, { x: -side.x, y: -side.y });
+                this.wallVertices.push(vertex);
+                if (sign > 0) {
+                  this.wallVertices.push(tileCorner);
+                  const faceCrossingDistance =
+                    tileSize / 2 - group.getWallDepth(tilePos, side);
+                  this.wallVertices.push({
+                    x: faceCenter.x + side.x * faceCrossingDistance,
+                    y: faceCenter.y + side.y * faceCrossingDistance,
+                  });
+                }
+              }
+              const isSharedCorner = !isOutsideRoom(
+                room,
+                diagonalTilePos.x,
+                diagonalTilePos.y,
+              );
+              if (isInnerCorner && (sign > 0 || !isSharedCorner)) {
+                this.wallVertices.push(vertex);
+              }
+
+              const stepLength =
+                group.getWallDepth(tilePos, normal) -
+                group.getWallDepth(sideTilePos, normal);
+              if (
+                sign > 0 &&
+                isSideWall &&
+                !isDiagonalWall &&
+                stepLength !== 0
+              ) {
+                const stepEnd = {
+                  x: vertex.x + normal.x * stepLength,
+                  y: vertex.y + normal.y * stepLength,
+                };
+                addWallEdge(vertex, stepEnd, {
+                  x: -side.x * Math.sign(stepLength),
+                  y: -side.y * Math.sign(stepLength),
+                });
+                this.wallVertices.push(vertex, stepEnd);
+              }
+              return vertex;
+            });
+            addWallEdge(start, end, normal);
+          }
         }
       }
     }
@@ -136,31 +221,7 @@ export class Vision {
       y: Math.round(room.player.y),
     };
 
-    const cellSize = room.field.cellSize;
-    this.vertices = [...this.wallVertices];
-    const isOpaqueNonWallCell = (cx: number, cy: number) =>
-      isOpaqueCell(room, cx, cy) &&
-      !room.isWall((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
-    for (let cy = 0; cy <= room.level.pxHei / cellSize; cy++) {
-      for (let cx = 0; cx <= room.level.pxWid / cellSize; cx++) {
-        const isTopLeftOpaque = isOpaqueNonWallCell(cx - 1, cy - 1);
-        const isTopRightOpaque = isOpaqueNonWallCell(cx, cy - 1);
-        const isBottomLeftOpaque = isOpaqueNonWallCell(cx - 1, cy);
-        const isBottomRightOpaque = isOpaqueNonWallCell(cx, cy);
-        const isHorizontalEdge =
-          isTopLeftOpaque === isTopRightOpaque &&
-          isBottomLeftOpaque === isBottomRightOpaque;
-        const isVerticalEdge =
-          isTopLeftOpaque === isBottomLeftOpaque &&
-          isTopRightOpaque === isBottomRightOpaque;
-        const isCorner = !isHorizontalEdge && !isVerticalEdge;
-        if (!isCorner) continue;
-
-        this.vertices.push({ x: cx * cellSize, y: cy * cellSize });
-      }
-    }
-
-    drawVision(this.view, room, this.wallEdges, this.vertices);
+    drawVision(this.view, room, this.wallEdges, this.wallVertices);
     this.filter.setPlayerDetectionRadius(
       this.detectionCenter.x,
       this.detectionCenter.y,
@@ -594,14 +655,8 @@ function castViewRay(
     x: apex.x + Math.cos(coneAngle) * startDistance,
     y: apex.y + Math.sin(coneAngle) * startDistance,
   };
-  const cellSize = room.field.cellSize;
-  const isStartOpaque =
-    isOpaqueCell(
-      room,
-      Math.floor(start.x / cellSize),
-      Math.floor(start.y / cellSize),
-    ) && !room.hasTag(start.x, start.y, TileTagName.Highlightable);
-  const isSpawned = isInViewCone && !isStartOpaque;
+  const isStartInWall = isWallAt(room, start.x, start.y);
+  const isSpawned = isInViewCone && !isStartInWall;
   return castRay(
     room,
     start,
@@ -620,22 +675,10 @@ function castRay(
 ): { x: number; y: number; isBlocked: boolean } {
   const direction = { x: Math.cos(angle), y: Math.sin(angle) };
 
-  const cellSize = room.field.cellSize;
-  let cx = Math.floor(origin.x / cellSize);
-  let cy = Math.floor(origin.y / cellSize);
-  const stepX = Math.sign(direction.x);
-  const stepY = Math.sign(direction.y);
-  const columnDistance = Math.abs(cellSize / direction.x);
-  const rowDistance = Math.abs(cellSize / direction.y);
-  const nextColumnX = (direction.x > 0 ? cx + 1 : cx) * cellSize;
-  const nextRowY = (direction.y > 0 ? cy + 1 : cy) * cellSize;
-  let distanceToNextColumn =
-    direction.x !== 0 ? (nextColumnX - origin.x) / direction.x : Infinity;
-  let distanceToNextRow =
-    direction.y !== 0 ? (nextRowY - origin.y) / direction.y : Infinity;
-
   let wallDistance = Infinity;
-  for (const { start, end } of wallEdges) {
+  for (const { start, end, normal } of wallEdges) {
+    if (direction.x * normal.x + direction.y * normal.y >= 0) continue;
+
     const edgeDx = end.x - start.x;
     const edgeDy = end.y - start.y;
     const denominator = direction.x * edgeDy - direction.y * edgeDx;
@@ -651,34 +694,18 @@ function castRay(
     }
   }
 
-  let distance = 0;
-  let isInsideHighlightable = false;
-  while (distance < Math.min(maxDistance, wallDistance)) {
-    const cellPos = { x: (cx + 0.5) * cellSize, y: (cy + 0.5) * cellSize };
-    if (!room.isWall(cellPos.x, cellPos.y)) {
-      const isOpaque = isOpaqueCell(room, cx, cy);
-      const isHighlightable = room.hasTag(
-        cellPos.x,
-        cellPos.y,
-        TileTagName.Highlightable,
-      );
-      if (isOpaque && !isHighlightable) break;
-      if (!isOpaque && isInsideHighlightable) break;
-      isInsideHighlightable = isOpaque;
-    }
+  const { pxWid, pxHei } = room.level;
+  const getRoomExitDistance = (pos: number, step: number, size: number) =>
+    step > 0 ? (size - pos) / step : step < 0 ? -pos / step : Infinity;
+  const roomExitDistance = Math.min(
+    getRoomExitDistance(origin.x, direction.x, pxWid),
+    getRoomExitDistance(origin.y, direction.y, pxHei),
+  );
 
-    if (distanceToNextColumn < distanceToNextRow) {
-      distance = distanceToNextColumn;
-      distanceToNextColumn += columnDistance;
-      cx += stepX;
-    } else {
-      distance = distanceToNextRow;
-      distanceToNextRow += rowDistance;
-      cy += stepY;
-    }
-  }
-
-  const rayDistance = Math.min(distance, wallDistance, maxDistance);
+  const rayDistance = Math.max(
+    0,
+    Math.min(wallDistance, roomExitDistance, maxDistance),
+  );
   return {
     x: origin.x + direction.x * rayDistance,
     y: origin.y + direction.y * rayDistance,
@@ -686,15 +713,15 @@ function castRay(
   };
 }
 
-function isOpaqueCell(room: Room, cx: number, cy: number): boolean {
-  const cellSize = room.field.cellSize;
-  if (
-    cx < 0 ||
-    cy < 0 ||
-    cx * cellSize >= room.level.pxWid ||
-    cy * cellSize >= room.level.pxHei
-  ) {
-    return true;
-  }
-  return !room.isTransparent((cx + 0.5) * cellSize, (cy + 0.5) * cellSize);
+function isWallAt(room: Room, x: number, y: number): boolean {
+  return (
+    isOutsideRoom(room, x, y) ||
+    room.isWall(x, y) ||
+    (!room.isTransparent(x, y) &&
+      !room.hasTag(x, y, TileTagName.Highlightable))
+  );
+}
+
+function isOutsideRoom(room: Room, x: number, y: number): boolean {
+  return x < 0 || y < 0 || x >= room.level.pxWid || y >= room.level.pxHei;
 }
