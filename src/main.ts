@@ -322,6 +322,7 @@ const fitTitleScreen = () =>
   );
 app.renderer.on("resize", fitTitleScreen);
 fitTitleScreen();
+// This is stupid
 await titleScreen.waitForStart(app.ticker, room);
 app.renderer.off("resize", fitTitleScreen);
 titleScreen.view.destroy({ children: true });
