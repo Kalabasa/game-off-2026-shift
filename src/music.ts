@@ -1,7 +1,8 @@
 import { Sound, webaudio } from "@pixi/sound";
 import beatBaseUrl from "../assets/music/beat-base.wav?url";
 import beatAltUrl from "../assets/music/beat-alt.wav?url";
-import beatCoolUrl from "../assets/music/beat-cool.wav?url";
+import beatCool0Url from "../assets/music/beat-cool0.wav?url";
+import beatCool1Url from "../assets/music/beat-cool1.wav?url";
 import beatTension0Url from "../assets/music/beat-tension0.wav?url";
 import beatTension1Url from "../assets/music/beat-tension1.wav?url";
 import ambienceShortUrl from "../assets/music/ambience-short.wav?url";
@@ -15,6 +16,7 @@ import guard2ExistUrl from "../assets/music/guard-2exist.wav?url";
 import guard3ExistUrl from "../assets/music/guard-3exist.wav?url";
 import guardChaseAUrl from "../assets/music/guard-chase-a.wav?url";
 import guardChaseBUrl from "../assets/music/guard-chase-b.wav?url";
+import guardChaseCUrl from "../assets/music/guard-chase-c.wav?url";
 import guardAimUrl from "../assets/music/guard-aim.wav?url";
 import laserUrl from "../assets/music/laser.wav?url";
 import laserGoUrl from "../assets/music/laser-go.wav?url";
@@ -110,7 +112,8 @@ const TRACKS: Track[] = [
     urls: [
       beatBaseUrl,
       beatAltUrl,
-      beatCoolUrl,
+      beatCool0Url,
+      beatCool1Url,
       beatTension0Url,
       beatTension1Url,
     ],
@@ -134,7 +137,9 @@ const TRACKS: Track[] = [
           context.nearestEnemyDistance <=
             1.5 * Preconditions.require(context.room).tileSize)
       ) {
-        return section === 0 ? { play: beatCoolUrl } : null;
+        return section === 0
+          ? { play: pickRandom([beatCool0Url, beatCool1Url]) }
+          : null;
       }
       return { play: section === 0 ? beatBaseUrl : beatAltUrl };
     },
@@ -172,6 +177,7 @@ const TRACKS: Track[] = [
       guard3ExistUrl,
       guardChaseAUrl,
       guardChaseBUrl,
+      guardChaseCUrl,
       guardAimUrl,
     ],
     sweepFilter: FILTER_1,
@@ -188,7 +194,7 @@ const TRACKS: Track[] = [
       if (beat !== 0) return null;
 
       if (context.isChase) {
-        const guardChaseUrls = [guardChaseAUrl, guardChaseBUrl];
+        const guardChaseUrls = [guardChaseAUrl, guardChaseBUrl, guardChaseCUrl];
         return {
           play:
             lastPlayed &&
