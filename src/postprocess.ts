@@ -176,7 +176,7 @@ export class PostprocessFilter extends Filter {
               1.0 - 2.0 * (1.0 - color.rgb) * (1.0 - noise),
               step(0.5, color.rgb)
             );
-            vec3 linearColor = decodeSrgb(mix(color.rgb, overlay, 0.4));
+            vec3 linearColor = decodeSrgb(mix(color.rgb, overlay, 0.6));
             finalColor = vec4(encodeSrgb(gradeColor(linearColor)), color.a);
           }
         `,

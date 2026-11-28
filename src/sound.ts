@@ -116,7 +116,7 @@ export const PLAYER_FOOTSTEP_SOUNDS = [
   playerFootstep2Url,
   playerFootstep3Url,
   playerFootstep4Url,
-].map((url) => Sound.from({ url, preload: true, volume: 0.1 }));
+].map((url) => Sound.from({ url, preload: true, volume: 0.04 }));
 
 export const GUNSHOT_SOUND = Sound.from({ url: gunshotUrl, preload: true });
 export const CLICK_SOUND = Sound.from({
