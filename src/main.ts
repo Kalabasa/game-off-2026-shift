@@ -305,12 +305,14 @@ document.addEventListener("visibilitychange", () => {
   if (wasMusicOn) toggleMusic();
 });
 
-BitmapFont.install({
-  name: "m6x11",
-  style: { fontFamily: "m6x11", fontSize: 8, fill: WHITE },
-  resolution: screen.scale.x,
-  textureStyle: { scaleMode: "nearest" },
-});
+for (const fontSize of [8, 16, 32]) {
+  BitmapFont.install({
+    name: `m6x11-${fontSize}`,
+    style: { fontFamily: "m6x11", fontSize, fill: WHITE },
+    resolution: screen.scale.x,
+    textureStyle: { scaleMode: "nearest" },
+  });
+}
 
 const titleScreen = new TitleScreen(settingsMenu, postprocessFilter);
 app.stage.addChild(titleScreen.view, settingsMenu.view);

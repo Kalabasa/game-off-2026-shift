@@ -11,9 +11,10 @@ import { Preconditions } from "./preconditions";
 import { findTileIdWithFacing, getTileTexture } from "./room";
 
 export function createBitmapText(text: string, style: TextStyleOptions = {}) {
+  const fontSize = style.fontSize ?? 8;
   return new BitmapText({
     text,
-    style: { fontFamily: "m6x11", fontSize: 8, ...style },
+    style: { ...style, fontFamily: `m6x11-${fontSize}`, fontSize },
   });
 }
 
