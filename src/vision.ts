@@ -35,8 +35,10 @@ export class Vision {
 
     const { tileSize } = room;
     const { pxWid, pxHei } = room.level;
+    const isOutsideRoom = (x: number, y: number) =>
+      x < 0 || y < 0 || x >= pxWid || y >= pxHei;
     const isWallAt = (x: number, y: number) =>
-      x < 0 || y < 0 || x >= pxWid || y >= pxHei || room.isWall(x, y);
+      isOutsideRoom(x, y) || room.isWall(x, y);
     const getWallDepth = (normal: { x: number; y: number }) =>
       normal.y > 0 ? 6 : 2;
 
@@ -68,9 +70,13 @@ export class Vision {
               tilePos.x + side.x * tileSize,
               tilePos.y + side.y * tileSize,
             );
+            const diagonalTilePos = {
+              x: tilePos.x + (side.x + normal.x) * tileSize,
+              y: tilePos.y + (side.y + normal.y) * tileSize,
+            };
             const isDiagonalWall = isWallAt(
-              tilePos.x + (side.x + normal.x) * tileSize,
-              tilePos.y + (side.y + normal.y) * tileSize,
+              diagonalTilePos.x,
+              diagonalTilePos.y,
             );
             const isOuterCorner = !isSideWall;
             const isInnerCorner = isSideWall && isDiagonalWall;
@@ -80,11 +86,25 @@ export class Vision {
             if (isInnerCorner)
               sideDistance += getWallDepth({ x: -side.x, y: -side.y });
             const vertex = {
-              x: faceCenter.x + side.x * sideDistance,
-              y: faceCenter.y + side.y * sideDistance,
+              x: Math.min(
+                pxWid,
+                Math.max(0, faceCenter.x + side.x * sideDistance),
+              ),
+              y: Math.min(
+                pxHei,
+                Math.max(0, faceCenter.y + side.y * sideDistance),
+              ),
             };
-            if (sign > 0 && (isOuterCorner || isInnerCorner))
+            const isSharedCorner = !isOutsideRoom(
+              diagonalTilePos.x,
+              diagonalTilePos.y,
+            );
+            if (
+              (sign > 0 || !isSharedCorner) &&
+              (isOuterCorner || isInnerCorner)
+            ) {
               this.wallVertices.push(vertex);
+            }
             if (normal.y > 0 && isOuterCorner) {
               const spikeTip = {
                 x: vertex.x,
