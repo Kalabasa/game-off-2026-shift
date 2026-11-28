@@ -215,12 +215,13 @@ export const LANDING_SOUND = Sound.from({ url: landingUrl, preload: true });
 export const GET_SOUND = Sound.from({ url: getUrl, preload: true });
 export const DOOR_SOUND = Sound.from({ url: doorUrl, preload: true });
 
-let isSoundsOn = true;
+let soundsEnabled = true;
+let soundsVolume = 8;
 
 export function playSound(sound: Sound, options?: PlayOptions) {
-  if (!isSoundsOn) return;
+  if (!areSoundsOn()) return;
 
-  return sound.play(options);
+  return sound.play({ ...options, volume: soundsVolume / 5 });
 }
 
 export function createSweepFilter(
@@ -240,9 +241,17 @@ export function createSweepFilter(
 }
 
 export function areSoundsOn() {
-  return isSoundsOn;
+  return soundsEnabled && soundsVolume > 0;
 }
 
 export function toggleSounds() {
-  isSoundsOn = !isSoundsOn;
+  soundsEnabled = !soundsEnabled;
+}
+
+export function getSoundsVolume() {
+  return soundsVolume;
+}
+
+export function setSoundsVolume(volume: number) {
+  soundsVolume = volume;
 }

@@ -2,9 +2,20 @@ import { Container, Sprite } from "pixi.js";
 import { Dialog } from "./dialog";
 import { Input } from "./input";
 import { MenuItems } from "./menu_items";
-import { isMusicOn, toggleMusic } from "./music";
+import {
+  getMusicVolume,
+  isMusicOn,
+  setMusicVolume,
+  toggleMusic,
+} from "./music";
 import type { Room } from "./room";
-import { areSoundsOn, toggleSounds } from "./sound";
+import { Slider } from "./slider";
+import {
+  areSoundsOn,
+  getSoundsVolume,
+  setSoundsVolume,
+  toggleSounds,
+} from "./sound";
 
 export class SettingsMenu {
   readonly view = new Container();
@@ -17,6 +28,12 @@ export class SettingsMenu {
   }
 
   open(isOnTitleScreen: boolean) {
+    const musicSlider = new Slider(isMusicOn, getMusicVolume, setMusicVolume);
+    const soundsSlider = new Slider(
+      areSoundsOn,
+      getSoundsVolume,
+      setSoundsVolume,
+    );
     this.menuItems = new MenuItems([
       { text: isOnTitleScreen ? "Back" : "Resume", select: () => this.close() },
       ...(isOnTitleScreen
@@ -31,17 +48,19 @@ export class SettingsMenu {
             },
           ]),
       {
-        text: getMusicItemText(),
-        select: (text) => {
+        text: "Music",
+        slider: musicSlider,
+        select: () => {
           toggleMusic();
-          text.text = getMusicItemText();
+          musicSlider.render();
         },
       },
       {
-        text: getSoundsItemText(),
-        select: (text) => {
+        text: "Sounds",
+        slider: soundsSlider,
+        select: () => {
           toggleSounds();
-          text.text = getSoundsItemText();
+          soundsSlider.render();
         },
       },
       {
@@ -87,12 +106,4 @@ export class SettingsMenu {
     this.dialog.close();
     this.dialog.removeClosedContent();
   }
-}
-
-function getMusicItemText() {
-  return isMusicOn() ? "Music ON" : "Music OFF";
-}
-
-function getSoundsItemText() {
-  return areSoundsOn() ? "Sounds ON" : "Sounds OFF";
 }

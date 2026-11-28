@@ -4,7 +4,7 @@ import titleUrl from "../assets/title.png?url";
 import titleMusicUrl from "../assets/music/title.wav?url";
 import { Input } from "./input";
 import { MenuItems } from "./menu_items";
-import { isMusicOn } from "./music";
+import { getMusicVolume, isMusicOn } from "./music";
 import type { Room } from "./room";
 import type { SettingsMenu } from "./settings_menu";
 
@@ -57,6 +57,7 @@ export class TitleScreen {
           TITLE_MUSIC.play();
         }
         if (!isMusicOn() && TITLE_MUSIC.isPlaying) TITLE_MUSIC.stop();
+        TITLE_MUSIC.volume = getMusicVolume() / 5;
 
         Input.update();
         if (this.settingsMenu.isOpen()) {

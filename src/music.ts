@@ -391,7 +391,8 @@ const MUSIC_SOUNDS: Record<string, Sound> = Object.fromEntries(
   ]),
 );
 
-let musicOn = true;
+let musicEnabled = true;
+let musicVolume = 8;
 let lastContext = DEFAULT_CONTEXT;
 let guardLastAimTime = -Infinity;
 let tripwireLastTriggerTime = -Infinity;
@@ -411,7 +412,7 @@ let nextBeat:
   { time: number; bar: number; section: Section; beat: Beat } | undefined;
 
 export function updateMusic(state: { room: Room; won: false } | { won: true }) {
-  if (!musicOn) return;
+  if (!isMusicOn()) return;
 
   const isLoaded = Object.values(MUSIC_SOUNDS).every((sound) => sound.isLoaded);
   if (!isLoaded) return;
@@ -422,7 +423,7 @@ export function updateMusic(state: { room: Room; won: false } | { won: true }) {
   const { audioContext } = mediaContext;
   if (!musicGain) {
     musicGain = audioContext.createGain();
-    musicGain.gain.value = MUSIC_VOLUME;
+    musicGain.gain.value = (MUSIC_VOLUME * musicVolume) / 5;
     musicGain.connect(mediaContext.destination);
 
     for (const sweepFilter of [FILTER_1, FILTER_2]) {
@@ -541,13 +542,25 @@ export function updateMusic(state: { room: Room; won: false } | { won: true }) {
 }
 
 export function isMusicOn() {
-  return musicOn;
+  return musicEnabled && musicVolume > 0;
 }
 
 export function toggleMusic() {
-  musicOn = !musicOn;
-  if (musicOn) return;
+  musicEnabled = !musicEnabled;
+  if (!isMusicOn()) stopMusic();
+}
 
+export function getMusicVolume() {
+  return musicVolume;
+}
+
+export function setMusicVolume(volume: number) {
+  musicVolume = volume;
+  if (musicGain) musicGain.gain.value = (MUSIC_VOLUME * musicVolume) / 5;
+  if (!isMusicOn()) stopMusic();
+}
+
+function stopMusic() {
   musicGain?.disconnect();
   musicGain = undefined;
   for (const { oscillator } of sweepFilterNodes.values()) oscillator.stop();
