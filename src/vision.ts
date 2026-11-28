@@ -504,31 +504,61 @@ function drawVision(
 
     const side = { x: -Math.sin(faceAngle), y: Math.cos(faceAngle) };
     const startHalfWidth = apexOffset * Math.tan(VIEW_ANGLE / 2);
-    const [startLineStart, startLineEnd] = [-1, 1].map((sign) => ({
-      x: enemyPosition.x + side.x * startHalfWidth * sign,
-      y: enemyPosition.y + side.y * startHalfWidth * sign,
-    }));
-    const startLineCrossings: { x: number; y: number }[] = [];
-    for (const axis of ["x", "y"] as const) {
-      const min = Math.min(startLineStart[axis], startLineEnd[axis]);
-      const max = Math.max(startLineStart[axis], startLineEnd[axis]);
-      for (
-        let line = (Math.floor(min / cellSize) + 1) * cellSize;
-        line < max;
-        line += cellSize
-      ) {
-        const t =
-          (line - startLineStart[axis]) /
-          (startLineEnd[axis] - startLineStart[axis]);
-        startLineCrossings.push({
-          x: startLineStart.x + (startLineEnd.x - startLineStart.x) * t,
-          y: startLineStart.y + (startLineEnd.y - startLineStart.y) * t,
-        });
-      }
-    }
+    const [startLineStart, startLineEnd] = [-1, 1].map((sign) => {
+      const end = {
+        x: enemyPosition.x + side.x * startHalfWidth * sign,
+        y: enemyPosition.y + side.y * startHalfWidth * sign,
+      };
+      const getPosAt = (fraction: number) => ({
+        x: enemyPosition.x + (end.x - enemyPosition.x) * fraction,
+        y: enemyPosition.y + (end.y - enemyPosition.y) * fraction,
+      });
 
-    const coneRelativeAngles = [-VIEW_ANGLE / 2, VIEW_ANGLE / 2];
-    for (const vertex of [...vertices, ...startLineCrossings]) {
+      const crossingFractions = [0, 1];
+      for (const axis of ["x", "y"] as const) {
+        const min = Math.min(enemyPosition[axis], end[axis]);
+        const max = Math.max(enemyPosition[axis], end[axis]);
+        for (
+          let line = (Math.floor(min / room.tileSize) + 1) * room.tileSize;
+          line < max;
+          line += room.tileSize
+        ) {
+          crossingFractions.push(
+            (line - enemyPosition[axis]) / (end[axis] - enemyPosition[axis]),
+          );
+        }
+      }
+      crossingFractions.sort((a, b) => a - b);
+
+      let clipFraction = 1;
+      for (let i = 0; i + 1 < crossingFractions.length; i++) {
+        const middle = getPosAt(
+          (crossingFractions[i] + crossingFractions[i + 1]) / 2,
+        );
+        if (
+          isOutsideRoom(room, middle.x, middle.y) ||
+          !room.isTransparent(middle.x, middle.y)
+        ) {
+          clipFraction = crossingFractions[i];
+          break;
+        }
+      }
+      return {
+        pos: getPosAt(clipFraction),
+        coneRelativeAngle:
+          sign *
+          Math.min(
+            VIEW_ANGLE / 2,
+            Math.atan2(clipFraction * startHalfWidth, apexOffset),
+          ),
+      };
+    });
+
+    const coneRelativeAngles = [
+      startLineStart.coneRelativeAngle + 1e-4,
+      startLineEnd.coneRelativeAngle - 1e-4,
+    ];
+    for (const vertex of vertices) {
       const coneRelativeAngle = deltaAngle(
         faceAngle,
         Math.atan2(vertex.y - apex.y, vertex.x - apex.x),
@@ -540,10 +570,12 @@ function drawVision(
       );
     }
     const conePoints = [
-      startLineStart,
+      startLineStart.pos,
       ...coneRelativeAngles
         .filter(
-          (coneRelativeAngle) => Math.abs(coneRelativeAngle) <= VIEW_ANGLE / 2,
+          (coneRelativeAngle) =>
+            coneRelativeAngle >= startLineStart.coneRelativeAngle &&
+            coneRelativeAngle <= startLineEnd.coneRelativeAngle,
         )
         .sort((a, b) => a - b)
         .map((coneRelativeAngle) =>
@@ -556,7 +588,7 @@ function drawVision(
             wallEdges,
           ),
         ),
-      startLineEnd,
+      startLineEnd.pos,
     ];
 
     const angles: number[] = [];
@@ -578,9 +610,6 @@ function drawVision(
     );
 
     if (isDebugMode()) {
-      for (const crossing of startLineCrossings) {
-        debugOverlay.point(crossing.x, crossing.y);
-      }
       debugOverlay.poly(conePoints);
       debugOverlay.poly(circlePoints);
     } else {
