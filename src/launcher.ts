@@ -121,7 +121,9 @@ export class Projectile {
     this.time++;
 
     if (this.isEgg && room.field.getExposureAt(this.x, this.y) > 0) {
-      room.field.add(this.x, this.y, 0.1);
+      runDelayed(6, () => {
+        room.field.add(this.x, this.y, 0.1);
+      });
     }
     return false;
   }

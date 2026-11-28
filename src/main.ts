@@ -312,7 +312,7 @@ BitmapFont.install({
   textureStyle: { scaleMode: "nearest" },
 });
 
-const titleScreen = new TitleScreen(settingsMenu);
+const titleScreen = new TitleScreen(settingsMenu, postprocessFilter);
 app.stage.addChild(titleScreen.view, settingsMenu.view);
 const fitTitleScreen = () =>
   titleScreen.fit(

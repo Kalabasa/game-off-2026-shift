@@ -6,6 +6,7 @@ import { BLACK } from "./colors";
 import { Input } from "./input";
 import { MenuItems } from "./menu_items";
 import { getMusicVolume, isMusicOn, MUSIC_VOLUME } from "./music";
+import type { PostprocessFilter } from "./postprocess";
 import type { Room } from "./room";
 import type { SettingsMenu } from "./settings_menu";
 
@@ -36,8 +37,12 @@ export class TitleScreen {
   });
   private resolveStart = () => {};
 
-  constructor(private readonly settingsMenu: SettingsMenu) {
+  constructor(
+    private readonly settingsMenu: SettingsMenu,
+    private readonly postprocessFilter: PostprocessFilter,
+  ) {
     this.view.addChild(this.background, this.menuItems.view, this.dimSurface);
+    this.view.filters = postprocessFilter;
   }
 
   fit(x: number, y: number, scale: number) {
@@ -69,6 +74,7 @@ export class TitleScreen {
           this.menuItems.update();
         }
         this.dimSurface.visible = this.settingsMenu.isOpen();
+        this.postprocessFilter.enabled = this.settingsMenu.isVisualFxOn();
         this.settingsMenu.render(room);
       };
       ticker.add(checkInput);
