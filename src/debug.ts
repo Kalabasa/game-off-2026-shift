@@ -98,7 +98,7 @@ export const debugOverlay = new DebugOverlay();
 let isDebugModeEnabled = false;
 
 addEventListener("keydown", (e) => {
-  if (e.code !== "F4" || e.repeat) return;
+  if (!import.meta.env.DEV || e.code !== "F4" || e.repeat) return;
   e.preventDefault();
   isDebugModeEnabled = !isDebugModeEnabled;
 });
