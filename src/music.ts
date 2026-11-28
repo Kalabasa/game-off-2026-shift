@@ -49,7 +49,7 @@ import { AlertState } from "./guard";
 import { Preconditions } from "./preconditions";
 import type { Room } from "./room";
 
-const MUSIC_VOLUME = 1;
+export const MUSIC_VOLUME = 0.42;
 
 type SweepFilter = { period: number };
 
@@ -392,7 +392,7 @@ const MUSIC_SOUNDS: Record<string, Sound> = Object.fromEntries(
 );
 
 let musicEnabled = true;
-let musicVolume = 8;
+let musicVolume = 5;
 let lastContext = DEFAULT_CONTEXT;
 let guardLastAimTime = -Infinity;
 let tripwireLastTriggerTime = -Infinity;
@@ -423,7 +423,7 @@ export function updateMusic(state: { room: Room; won: false } | { won: true }) {
   const { audioContext } = mediaContext;
   if (!musicGain) {
     musicGain = audioContext.createGain();
-    musicGain.gain.value = (MUSIC_VOLUME * musicVolume) / 5;
+    musicGain.gain.value = MUSIC_VOLUME * musicVolume;
     musicGain.connect(mediaContext.destination);
 
     for (const sweepFilter of [FILTER_1, FILTER_2]) {
@@ -556,7 +556,7 @@ export function getMusicVolume() {
 
 export function setMusicVolume(volume: number) {
   musicVolume = volume;
-  if (musicGain) musicGain.gain.value = (MUSIC_VOLUME * musicVolume) / 5;
+  if (musicGain) musicGain.gain.value = MUSIC_VOLUME * musicVolume;
   if (!isMusicOn()) stopMusic();
 }
 
@@ -595,6 +595,8 @@ function calculateContext(
   const isPlayerInVision = room.enemies.some(
     (enemy) =>
       enemy.isProvidingVision() &&
+      enemy.isDetectingCreature() &&
+      enemy.getDetectedCreatures().includes(room.player) &&
       room.vision.isCreatureInVision(room, enemy, room.player),
   );
 

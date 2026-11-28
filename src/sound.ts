@@ -48,6 +48,8 @@ import landingUrl from "../assets/sfx/landing.wav?url";
 import getUrl from "../assets/sfx/get.wav?url";
 import doorUrl from "../assets/sfx/door.wav?url";
 
+const SOUNDS_VOLUME = 0.42;
+
 export const DIALOG_OPEN_SOUND = Sound.from({
   url: dialogOpenUrl,
   preload: true,
@@ -216,12 +218,12 @@ export const GET_SOUND = Sound.from({ url: getUrl, preload: true });
 export const DOOR_SOUND = Sound.from({ url: doorUrl, preload: true });
 
 let soundsEnabled = true;
-let soundsVolume = 8;
+let soundsVolume = 6;
 
 export function playSound(sound: Sound, options?: PlayOptions) {
   if (!areSoundsOn()) return;
 
-  return sound.play({ ...options, volume: soundsVolume / 5 });
+  return sound.play({ ...options, volume: SOUNDS_VOLUME * soundsVolume });
 }
 
 export function createSweepFilter(
