@@ -108,7 +108,7 @@ export class Forklift extends Enemy {
         );
         room.addGuard(this.operator);
         this.clearVision();
-        this.creatureDetectedTime = 0;
+        this.recognitionProgress = 0;
         return;
       }
     }

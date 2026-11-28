@@ -558,7 +558,7 @@ export class Player extends Creature {
 
   isRecognizable(room: Room, distance: number) {
     return (
-      !this.isMimicking() || distance <= room.tileSize * 1.25 || this.isMoving()
+      !this.isMimicking() || distance <= room.tileSize * 1.0 || this.isMoving()
     );
   }
 

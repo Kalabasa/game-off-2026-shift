@@ -26,7 +26,7 @@ import { forEachVisibleCellPos } from "./vision";
 
 export const MIN_TARGET_P = 1e-4;
 const AIM_REACHABLE_TILE_RANGE = 3;
-const AIM_CREATURE_DETECTED_TIME = 30;
+const AIM_MIN_RECOGNITION = 1.7;
 const AIM_TIME_FAR = 50;
 const AIM_TIME_CLOSE = 15;
 const AIM_CLOSE_RANGE = 2;
@@ -153,12 +153,14 @@ export class Guard extends Enemy {
     }
     this.isAiming = false;
 
+    const lastRecognitionProgress = this.recognitionProgress;
     this.updateVision(room);
     this.updateAlertState(room);
     if (
       creature &&
       this.alertState === AlertState.Alert &&
-      this.creatureDetectedTime === 1
+      lastRecognitionProgress === 0 &&
+      this.recognitionProgress > 0
     ) {
       const creatureProb = room.field.getProbabilityAt(creature.x, creature.y);
       if (
@@ -211,10 +213,10 @@ export class Guard extends Enemy {
       creature &&
       creature.isTargetable() &&
       this.alertState === AlertState.Alert &&
-      this.creatureDetectedTime > 0 &&
+      this.recognitionProgress > 0 &&
       room.vision.isCreatureInVision(room, this, creature) &&
       (this.aimTime > 0 ||
-        this.creatureDetectedTime > AIM_CREATURE_DETECTED_TIME ||
+        this.recognitionProgress > AIM_MIN_RECOGNITION ||
         this.creatureCantEscapeAim(room, creature) ||
         isCloseRange)
     ) {

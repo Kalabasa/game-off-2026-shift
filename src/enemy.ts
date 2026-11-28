@@ -13,7 +13,6 @@ const NEAR_TILE_RADIUS = 6;
 const FAR_TILE_RADIUS = 30;
 const NEAR_EXPOSURE = 1.0;
 const FAR_EXPOSURE = 1e-9;
-const RECOGNIZE_TIME = 18;
 export abstract class Enemy extends Walker {
   abstract readonly view: Sprite;
   readonly glow = new Glow(VISION_LIGHT, VISION, 64, 0.02);
@@ -22,7 +21,7 @@ export abstract class Enemy extends Walker {
   private fov: { x: number; y: number; exposure: number }[] = [];
   private fovKey: string | null = null;
   protected faceAngle = 0;
-  protected creatureDetectedTime = 0;
+  protected recognitionProgress = 0;
   protected readonly lastDetectedCreaturePositions = new Map<
     Creature,
     { x: number; y: number }
@@ -37,12 +36,12 @@ export abstract class Enemy extends Walker {
   }
 
   isDetectingCreature() {
-    return this.creatureDetectedTime > 0;
+    return this.recognitionProgress > 0;
   }
 
   isCreatureRecognized(room: Room, creature: Creature) {
     return (
-      this.creatureDetectedTime > RECOGNIZE_TIME &&
+      this.recognitionProgress >= 1 &&
       creature.alive &&
       creature.isRecognizable(
         room,
@@ -74,13 +73,21 @@ export abstract class Enemy extends Walker {
       this.detectsCreature(room, creature),
     );
     if (detectedCreatures.length) {
-      const creature = detectedCreatures.reduce((a, b) =>
-        Math.hypot(b.x - this.x, b.y - this.y) <
-        Math.hypot(a.x - this.x, a.y - this.y)
-          ? b
-          : a,
-      );
-      this.creatureDetectedTime++;
+      const { creature, distance } = detectedCreatures
+        .map((creature) => ({
+          creature,
+          distance: Math.hypot(creature.x - this.x, creature.y - this.y),
+        }))
+        .reduce((a, b) => (b.distance < a.distance ? b : a));
+
+      if (creature.isRecognizable(room, distance)) {
+        this.recognitionProgress += 0.08;
+      }
+
+      const detectionDepth =
+        creature.getDetectionTileRadius() - distance / room.tileSize;
+      this.recognitionProgress += 0.01 + 0.02 * detectionDepth;
+
       this.detectedCreatures = detectedCreatures;
       this.nearestDetectedCreature = creature;
       for (const detectedCreature of detectedCreatures) {
@@ -90,7 +97,9 @@ export abstract class Enemy extends Walker {
         });
       }
     } else if (!this.isAnyCreatureInVision(room)) {
-      this.creatureDetectedTime = 0;
+      this.recognitionProgress = 0;
+    } else {
+      this.recognitionProgress = Math.max(0, this.recognitionProgress - 0.004);
     }
   }
 
