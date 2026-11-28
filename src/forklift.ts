@@ -225,6 +225,7 @@ export class Forklift extends Enemy {
 
   render() {
     this.view.position.set(Math.round(this.x), Math.round(this.y));
+    this.glow.render(this.x, this.y);
     const faceAngle = (this.facing * Math.PI) / 2;
     const direction = getDirection(faceAngle);
     const tagName = this.operator ? `unoccupied-${direction}` : direction;

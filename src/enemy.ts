@@ -1,5 +1,7 @@
 import type { Sprite } from "pixi.js";
+import { VISION, VISION_LIGHT } from "./colors";
 import type { Creature } from "./creature";
+import { Glow } from "./glow";
 import type { Room } from "./room";
 import { forEachVisibleCellPos } from "./vision";
 import { Walker } from "./walker";
@@ -11,9 +13,9 @@ const NEAR_TILE_RADIUS = 6;
 const NEAR_EXPOSURE = 1.0;
 const FAR_EXPOSURE = 1e-9;
 const RECOGNIZE_TIME = 18;
-
 export abstract class Enemy extends Walker {
   abstract readonly view: Sprite;
+  readonly glow = new Glow(VISION_LIGHT, VISION, 64, 0.02);
   protected los: { x: number; y: number; exposure: number; fov: boolean }[] =
     [];
   protected faceAngle = 0;

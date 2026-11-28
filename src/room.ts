@@ -38,6 +38,7 @@ import { SurfaceFilter } from "./postprocess";
 import { DetectionCircle, MimicIndicators } from "./mimic_overlay";
 import { InteractableIndicator } from "./interact";
 import { Specimens } from "./specimen";
+import { Eggs } from "./egg";
 import { MechSwitches } from "./switch";
 
 const tilesDef = Preconditions.require(
@@ -170,6 +171,7 @@ export class Room {
   private readonly tripwires: Tripwires;
   private readonly launchers: Launchers;
   private readonly specimens: Specimens;
+  private readonly eggs: Eggs;
   readonly particles = new Particles();
   private readonly ghosts = new Ghosts();
   private readonly mechSwitches = new MechSwitches();
@@ -313,6 +315,15 @@ export class Room {
           this.isTopFurnitureSprite(sprite) && this.hasTag(sprite.x, sprite.y, TileTagName.Specimen),
       ),
     );
+    this.eggs = new Eggs(
+      this.furnitureSprites.filter(
+        (sprite) =>
+          this.isTopFurnitureSprite(sprite) &&
+          (this.hasTag(sprite.x, sprite.y, TileTagName.EggMap) ||
+            this.hasTag(sprite.x, sprite.y, TileTagName.EggCamo) ||
+            this.hasTag(sprite.x, sprite.y, TileTagName.EggDecoy)),
+      ),
+    );
 
     this.drawnUnderObjectsSprites = this.furnitureSprites.filter(
       (sprite) =>
@@ -385,7 +396,10 @@ export class Room {
       this.particles.view,
       this.ghosts.view,
       ...this.getGuards().map((guard) => guard.alertIcon.view),
-      player.glowSprite,
+      this.eggs.view,
+      this.specimens.view,
+      ...this.enemies.map((enemy) => enemy.glow.view),
+      player.glow.view,
     );
   }
 
@@ -441,6 +455,7 @@ export class Room {
     for (const projectile of this.projectiles) projectile.render();
     this.launchers.render(this);
     this.specimens.render();
+    this.eggs.render();
     this.field.render();
 
     for (const sprite of this.spriteView.children) sprite.zIndex = sprite.y;
@@ -577,6 +592,7 @@ export class Room {
     this.spriteView.addChild(guard.view);
     this.view.addChildAt(guard.aimLineView, this.view.getChildIndex(this.particles.view));
     this.view.addChild(guard.alertIcon.view);
+    this.view.addChild(guard.glow.view);
   }
 
   removeGuard(guard: Guard) {
@@ -584,6 +600,7 @@ export class Room {
     guard.view.destroy();
     guard.aimLineView.destroy();
     guard.alertIcon.view.destroy();
+    guard.glow.view.destroy();
   }
 
   getTilePos(x: number, y: number) {

@@ -175,7 +175,7 @@ export function getRecoloredTexture(srcTexture: Texture, tier: number) {
   return texture;
 }
 
-function getImageData(texture: Texture) {
+export function getImageData(texture: Texture) {
   const { source, frame } = texture;
   const canvas = new OffscreenCanvas(frame.width, frame.height);
   const context = Preconditions.require(canvas.getContext("2d"));

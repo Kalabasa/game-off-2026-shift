@@ -146,6 +146,10 @@ export class Guard extends Enemy {
     if (!creature?.alive) creature = null;
 
     this.faceAngle += this.faceVelocity;
+    console.log(this.faceAngle, this.faceVelocity);
+    if (Math.abs(this.faceVelocity) < 1e-4) {
+      this.faceVelocity = 0;
+    }
     this.faceVelocity *= 0.92;
     this.isAiming = false;
 
@@ -339,6 +343,7 @@ export class Guard extends Enemy {
     this.view.scale.x = isWestward ? -1 : 1;
 
     this.alertIcon.render(this.x, this.y - 16);
+    this.glow.render(this.x, this.y);
 
     this.aimLineView.clear();
     if (this.isAiming && this.aimedCreature) {
@@ -545,10 +550,7 @@ export class Guard extends Enemy {
       this.retarget(room, target);
     }
 
-    if (
-      this.path?.length &&
-      !room.isWalkable(this.path[0].x, this.path[0].y)
-    ) {
+    if (this.path?.length && !room.isWalkable(this.path[0].x, this.path[0].y)) {
       this.path = null;
     }
 
@@ -636,10 +638,10 @@ export class Guard extends Enemy {
 
   private turnTo(x: number, y: number) {
     const d = deltaAngle(
-      this.faceAngle + this.faceVelocity * 8,
+      this.faceAngle + Math.sign(this.faceVelocity) * this.faceVelocity ** 2,
       Math.atan2(y - this.y, x - this.x),
     );
-    if (Math.abs(d) >= 0.005) {
+    if (Math.abs(d) >= 0.2) {
       const { turnRate } = ALERT_BEHAVIORS[this.alertState];
       this.faceVelocity += Math.min(turnRate, Math.max(-turnRate, d / 8));
     }

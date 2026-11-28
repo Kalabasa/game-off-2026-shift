@@ -246,7 +246,7 @@ function checkExit() {
   player.x += worldX - next.worldX;
   player.y += worldY - next.worldY;
   player.view.removeFromParent();
-  player.glowSprite.removeFromParent();
+  player.glow.view.removeFromParent();
   room.view.destroy({ children: true });
   player.unlockPendingEggs();
   player.rescueCarriedSpecimen();
@@ -462,7 +462,7 @@ function update() {
 
 function showWinScreen() {
   player.view.removeFromParent();
-  player.glowSprite.removeFromParent();
+  player.glow.view.removeFromParent();
   room.view.destroy({ children: true });
   zoomedGameSprite.visible = false;
   hudStrip.view.visible = false;
@@ -495,7 +495,7 @@ function restartRoom() {
   lastDepthChange = entry.lastDepthChange;
   room.destroyAttachedDarts();
   player.view.removeFromParent();
-  player.glowSprite.removeFromParent();
+  player.glow.view.removeFromParent();
   room.view.destroy({ children: true });
   room = new Room(room.level, player);
   room.removeUnwalkableTiles(player.x, player.y);
