@@ -20,7 +20,7 @@ export class MenuItems {
     fontSize = 8,
   ) {
     this.texts = items.map((item, i) => {
-      const text = createBitmapText(item.text, fontSize);
+      const text = createBitmapText(item.text, { fontSize });
       text.y = i * 1.5 * fontSize;
       text.eventMode = "static";
       text.cursor = "pointer";

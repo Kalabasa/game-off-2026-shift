@@ -3,16 +3,17 @@ import {
   BitmapText,
   Container,
   Sprite,
+  type TextStyleOptions,
 } from "pixi.js";
 import { Facing } from "./constants";
 import { getMimicProperties } from "./mimic";
 import { Preconditions } from "./preconditions";
 import { findTileIdWithFacing, getTileTexture } from "./room";
 
-export function createBitmapText(text: string, fontSize = 8) {
+export function createBitmapText(text: string, style: TextStyleOptions = {}) {
   return new BitmapText({
     text,
-    style: { fontFamily: "m6x11", fontSize },
+    style: { fontFamily: "m6x11", fontSize: 8, ...style },
   });
 }
 

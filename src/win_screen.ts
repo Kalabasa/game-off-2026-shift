@@ -19,10 +19,10 @@ export class WinScreen {
   private readonly background = new Sprite(WIN_TEXTURE);
   private readonly escapedText = createBitmapText(
     "You have escaped.\nBut to where?",
-    16,
+    { fontSize: 16 },
   );
   private readonly statsText: BitmapText;
-  private readonly thanksText = createBitmapText("Thanks for playing!", 16);
+  private readonly thanksText = createBitmapText("Thanks for playing!", { fontSize: 16 });
 
   constructor(
     learnedCount: number,
@@ -34,7 +34,7 @@ export class WinScreen {
     this.statsText = createBitmapText(
       `${learnedCount}/${mimicTargetCount} objects learned\n` +
         `${rescuedCount}/${specimenCount} hatchlings rescued`,
-      16,
+      { fontSize: 16 },
     );
     this.thanksText.anchor.set(0, 1);
     this.view.addChild(

@@ -2,13 +2,14 @@ import { Sound } from "@pixi/sound";
 import { Assets, Container, Sprite, Texture, type Ticker } from "pixi.js";
 import titleUrl from "../assets/title.png?url";
 import titleMusicUrl from "../assets/music/title.wav?url";
-import { BLACK } from "./colors";
+import { BLACK, PLAYER } from "./colors";
 import { Input } from "./input";
 import { MenuItems } from "./menu_items";
 import { getMusicVolume, isMusicOn, MUSIC_VOLUME } from "./music";
 import type { PostprocessFilter } from "./postprocess";
 import type { Room } from "./room";
 import type { SettingsMenu } from "./settings_menu";
+import { createBitmapText } from "./text";
 
 const TITLE_TEXTURE = await Assets.load<Texture>({
   src: titleUrl,
@@ -24,6 +25,11 @@ const TITLE_MUSIC = Sound.from({
 export class TitleScreen {
   readonly view = new Container();
   private readonly background = new Sprite(TITLE_TEXTURE);
+  private readonly title = createBitmapText("INKOGiTA", {
+    fontSize: 32,
+    fill: PLAYER,
+    letterSpacing: 6,
+  });
   private readonly menuItems = new MenuItems(
     [
       { text: "Start game", select: () => this.start() },
@@ -41,7 +47,12 @@ export class TitleScreen {
     private readonly settingsMenu: SettingsMenu,
     postprocessFilter: PostprocessFilter,
   ) {
-    this.view.addChild(this.background, this.menuItems.view, this.dimSurface);
+    this.view.addChild(
+      this.background,
+      this.title,
+      this.menuItems.view,
+      this.dimSurface,
+    );
     this.view.filters = postprocessFilter;
   }
 
@@ -51,9 +62,13 @@ export class TitleScreen {
     this.dimSurface.position.set(x, y);
     this.dimSurface.setSize(this.background.width, this.background.height);
 
+    const margin = this.background.width / 8;
+    this.title.scale.set(scale);
+    this.title.position.set(Math.floor(x + margin), Math.floor(y + margin));
+
     this.menuItems.view.scale.set(scale);
     this.menuItems.view.position.set(
-      Math.floor(x + this.background.width / 8),
+      Math.floor(x + margin),
       Math.floor(y + (this.background.height - this.menuItems.view.height) / 2),
     );
   }
