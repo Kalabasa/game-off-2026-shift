@@ -66,6 +66,7 @@ const DEFAULT_CONTEXT = {
   hasTensionChanged: false,
   hasRoomChanged: false,
   isPlayerInVision: false,
+  isPlayerInHighProbabilityArea: false,
   playerLastInVisionTime: -Infinity,
   hasPlayerEnteredVision: false,
   enemyCount: 0,
@@ -252,7 +253,12 @@ const TRACKS: Track[] = [
       if (context.hasChaseStarted) {
         return { play: stingPrechaseUrl, playBeat: beat - 1 };
       }
-      if (bar % 8 < 2 || bar % 8 >= 6 || beat !== 2 || !context.isChase) {
+      if (
+        bar < 2 ||
+        beat !== 2 ||
+        !context.isChase ||
+        !context.isPlayerInHighProbabilityArea
+      ) {
         return null;
       }
       return {
@@ -590,6 +596,7 @@ function calculateContext(
     hasTensionChanged: isTension !== lastContext.isTension,
     hasRoomChanged,
     isPlayerInVision,
+    isPlayerInHighProbabilityArea,
     playerLastInVisionTime: isPlayerInVision
       ? time
       : lastContext.playerLastInVisionTime,

@@ -3422,25 +3422,6 @@
 							],
 							"__worldX": 2312,
 							"__worldY": 88
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [15,3],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "538898d0-e4f0-11f1-835e-8dd871ce1ef2",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [248,56],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
-							],
-							"__worldX": 2488,
-							"__worldY": 56
 						}
 					]
 				},
@@ -4336,6 +4317,25 @@
 							],
 							"__worldX": 1752,
 							"__worldY": 24
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [14,7],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "538898d0-e4f0-11f1-835e-8dd871ce1ef2",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [232,120],
+							"fieldInstances": [
+								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] },
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
+							],
+							"__worldX": 1832,
+							"__worldY": 120
 						}
 					]
 				},
