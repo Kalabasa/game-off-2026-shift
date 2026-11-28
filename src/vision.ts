@@ -426,7 +426,7 @@ class VisionFilter extends Filter {
               texelFetch(uDrawnUnderObjectsMask, ivec2(vPosition), 0).a > 0.0;
             bool isInDetectionRadius =
               distance(vPosition, uPlayerPosition) <= uDetectionRadius;
-            bool isDot = int(vPosition.x) % 2 == 0 && int(vPosition.y) % 2 == 0;
+            bool isDot = int(vPosition.x + vPosition.y) % 2 == 0;
             if (mask.a == 0.0 || (isDrawnUnderObjects && !isInDetectionRadius && !isDot)) {
               finalColor = vec4(0.0);
               return;
@@ -693,13 +693,7 @@ function castViewRay(
   };
   const isStartInWall = isWallAt(room, start.x, start.y);
   const isSpawned = isInViewCone && !isStartInWall;
-  return castRay(
-    room,
-    start,
-    coneAngle,
-    isSpawned ? Infinity : 0,
-    wallEdges,
-  );
+  return castRay(room, start, coneAngle, isSpawned ? Infinity : 0, wallEdges);
 }
 
 function castRay(
@@ -753,8 +747,7 @@ function isWallAt(room: Room, x: number, y: number): boolean {
   return (
     isOutsideRoom(room, x, y) ||
     room.isWall(x, y) ||
-    (!room.isTransparent(x, y) &&
-      !room.hasTag(x, y, TileTagName.Highlightable))
+    (!room.isTransparent(x, y) && !room.hasTag(x, y, TileTagName.Highlightable))
   );
 }
 

@@ -469,6 +469,7 @@ function showWinScreen() {
     countMimicTargets(),
     player.getRescuedSpecimens().size,
     countSpecimens(),
+    postprocessFilter,
   );
   winScreen = shownWinScreen;
   app.stage.addChild(shownWinScreen.view);

@@ -249,8 +249,8 @@ export class PostprocessFilter extends Filter {
         (maxLevelDiagonal - minLevelDiagonal)) *
         2 -
       1;
-    uniforms.uTemperatureOffset = -0.15 * level.worldDepth;
-    uniforms.uTintOffset = 0.3 * roomValue;
+    uniforms.uTemperatureOffset = -0.2 * level.worldDepth;
+    uniforms.uTintOffset = 0.1 * roomValue;
   }
 }
 

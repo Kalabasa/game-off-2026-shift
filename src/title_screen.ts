@@ -39,7 +39,7 @@ export class TitleScreen {
 
   constructor(
     private readonly settingsMenu: SettingsMenu,
-    private readonly postprocessFilter: PostprocessFilter,
+    postprocessFilter: PostprocessFilter,
   ) {
     this.view.addChild(this.background, this.menuItems.view, this.dimSurface);
     this.view.filters = postprocessFilter;
@@ -74,7 +74,6 @@ export class TitleScreen {
           this.menuItems.update();
         }
         this.dimSurface.visible = this.settingsMenu.isOpen();
-        this.postprocessFilter.enabled = this.settingsMenu.isVisualFxOn();
         this.settingsMenu.render(room);
       };
       ticker.add(checkInput);
