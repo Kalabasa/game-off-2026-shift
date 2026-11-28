@@ -1,3 +1,4 @@
+import { Mrpas } from "mrpas";
 import type { Sprite } from "pixi.js";
 import { VISION, VISION_LIGHT } from "./colors";
 import type { Creature } from "./creature";
@@ -16,8 +17,10 @@ const RECOGNIZE_TIME = 18;
 export abstract class Enemy extends Walker {
   abstract readonly view: Sprite;
   readonly glow = new Glow(VISION_LIGHT, VISION, 64, 0.02);
-  protected los: { x: number; y: number; exposure: number; fov: boolean }[] =
-    [];
+  protected los: { x: number; y: number }[] = [];
+  private losKey: string | null = null;
+  private fov: { x: number; y: number; exposure: number }[] = [];
+  private fovKey: string | null = null;
   protected faceAngle = 0;
   protected creatureDetectedTime = 0;
   protected readonly lastDetectedCreaturePositions = new Map<
@@ -57,9 +60,12 @@ export abstract class Enemy extends Walker {
   }
 
   getFov(): { x: number; y: number; exposure: number }[] {
-    return this.los
-      .filter(({ fov }) => fov)
-      .map(({ x, y, exposure }) => ({ x, y, exposure }));
+    return this.fov;
+  }
+
+  override onTileChange() {
+    this.losKey = null;
+    this.fovKey = null;
   }
 
   protected updateVision(room: Room) {
@@ -117,42 +123,92 @@ export abstract class Enemy extends Walker {
     return room.vision.isCreatureInVision(room, this, creature);
   }
 
-  private renderLineOfSights(room: Room) {
-    const s = room.tileSize;
+  protected clearVision() {
     this.los = [];
-    forEachVisibleCellPos(
-      room,
-      this.x,
-      this.y,
-      Infinity,
-      ({ x, y }) => {
-        const tileDx = (x - this.x) / s;
-        const tileDy = (y - this.y) / s;
-        const tileDist = Math.hypot(tileDx, tileDy);
-        this.los.push({
-          x,
-          y,
-          exposure: getExposure(tileDist),
-          fov:
-            tileDist <= CIRCLE_TILE_RADIUS || this.isInViewCone(tileDx, tileDy),
-        });
-      },
-    );
+    this.losKey = null;
+    this.fov = [];
+    this.fovKey = null;
   }
 
-  private isInViewCone(tileDx: number, tileDy: number): boolean {
-    if (
-      tileDx * Math.cos(this.faceAngle) + tileDy * Math.sin(this.faceAngle) <
-      0
-    ) {
-      return false;
+  private renderLineOfSights(room: Room) {
+    const s = room.tileSize;
+    const cellSize = room.field.cellSize;
+    const originCellPos = getCellPosAt(room, this.x, this.y);
+
+    const losKey = `${originCellPos.x},${originCellPos.y}`;
+    if (losKey !== this.losKey) {
+      this.losKey = losKey;
+      this.los = [];
+      forEachVisibleCellPos(room, this.x, this.y, Infinity, (cellPos) =>
+        this.los.push(cellPos),
+      );
     }
-    const offset = CIRCLE_TILE_RADIUS / Math.sin(VIEW_ANGLE / 2);
-    const angle = Math.atan2(
-      tileDy + Math.sin(this.faceAngle) * offset,
-      tileDx + Math.cos(this.faceAngle) * offset,
+
+    const faceAngleStep = Math.round(this.faceAngle / (Math.PI / 90));
+    const fovKey = `${losKey},${faceAngleStep}`;
+    if (fovKey === this.fovKey) return;
+    this.fovKey = fovKey;
+
+    const getTileDist = ({ x, y }: { x: number; y: number }) =>
+      Math.hypot(x - originCellPos.x, y - originCellPos.y) / s;
+    const fovCellPositions = this.los.filter(
+      (cellPos) => getTileDist(cellPos) <= CIRCLE_TILE_RADIUS,
     );
-    return Math.abs(deltaAngle(this.faceAngle, angle)) <= VIEW_ANGLE / 2;
+
+    const faceAngle = (faceAngleStep * Math.PI) / 90;
+    const direction = { x: Math.cos(faceAngle), y: Math.sin(faceAngle) };
+    const apexOffset = (CIRCLE_TILE_RADIUS / Math.sin(VIEW_ANGLE / 2)) * s;
+    const apex = {
+      x: originCellPos.x - direction.x * apexOffset,
+      y: originCellPos.y - direction.y * apexOffset,
+    };
+    const padding = Math.ceil(apexOffset / cellSize);
+    const getPaddedCellPos = (cx: number, cy: number) => ({
+      x: (cx - padding + 0.5) * cellSize,
+      y: (cy - padding + 0.5) * cellSize,
+    });
+    const isBehindStartLine = (cellPos: { x: number; y: number }) =>
+      (cellPos.x - originCellPos.x) * direction.x +
+        (cellPos.y - originCellPos.y) * direction.y <
+      0;
+    const isTransparentRoomCell = (cellPos: { x: number; y: number }) =>
+      cellPos.x >= 0 &&
+      cellPos.y >= 0 &&
+      cellPos.x < room.level.pxWid &&
+      cellPos.y < room.level.pxHei &&
+      room.isTransparent(cellPos.x, cellPos.y);
+
+    const mrpas = new Mrpas(
+      room.level.pxWid / cellSize + padding * 2,
+      room.level.pxHei / cellSize + padding * 2,
+      (cx, cy) => {
+        const cellPos = getPaddedCellPos(cx, cy);
+        return isBehindStartLine(cellPos) || isTransparentRoomCell(cellPos);
+      },
+    );
+    mrpas.compute(
+      Math.floor(apex.x / cellSize) + padding,
+      Math.floor(apex.y / cellSize) + padding,
+      Infinity,
+      (cx, cy) => {
+        const cellPos = getPaddedCellPos(cx, cy);
+        if (!isTransparentRoomCell(cellPos) || isBehindStartLine(cellPos)) {
+          return;
+        }
+
+        const angle = Math.atan2(cellPos.y - apex.y, cellPos.x - apex.x);
+        if (Math.abs(deltaAngle(faceAngle, angle)) > VIEW_ANGLE / 2) return;
+
+        if (getTileDist(cellPos) <= CIRCLE_TILE_RADIUS) return;
+
+        fovCellPositions.push(cellPos);
+      },
+    );
+
+    this.fov = fovCellPositions.map((cellPos) => ({
+      ...cellPos,
+      exposure: getExposure(getTileDist(cellPos)),
+    }));
   }
 }
 

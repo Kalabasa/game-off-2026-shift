@@ -107,7 +107,7 @@ export class Forklift extends Enemy {
           [operatorTilePos],
         );
         room.addGuard(this.operator);
-        this.los = [];
+        this.clearVision();
         this.creatureDetectedTime = 0;
         return;
       }

@@ -30,6 +30,8 @@ export abstract class Walker {
     this.velocity.y *= this.dampenFactor;
   }
 
+  onTileChange() {}
+
   move(dx: number, dy: number) {
     const convergenceRatio =
       (1 - this.dampenFactor + this.dampenFactor * this.moveFactor) /

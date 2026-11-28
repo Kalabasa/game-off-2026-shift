@@ -648,6 +648,7 @@ export class Room {
     }
     if (this.hasTag(x, y, TileTagName.Specimen)) this.specimens.addSprite(sprite);
     this.field.setWalkableAt(x, y, this.isWalkable(x, y));
+    this.notifyWalkersOfTileChange();
   }
 
   removeTile(x: number, y: number) {
@@ -663,8 +664,11 @@ export class Room {
       this.drawnUnderObjectsSprites.push(Preconditions.require(this.findFurnitureSprite(x, y)));
     }
     this.field.setWalkableAt(x, y, this.isWalkable(x, y));
-    // quick fix
-    for (const guard of this.getGuards()) guard.clearPath();
+    this.notifyWalkersOfTileChange();
+  }
+
+  private notifyWalkersOfTileChange() {
+    for (const walker of [...this.creatures, ...this.enemies]) walker.onTileChange();
   }
 
   removeUnwalkableTiles(x: number, y: number) {
@@ -691,6 +695,7 @@ export class Room {
       this.drawnUnderObjectsSprites.push(sprite);
 
       this.field.setWalkableAt(x, y, this.isWalkable(x, y));
+      this.notifyWalkersOfTileChange();
 
       const tilePos = this.getTilePos(x, y);
       const dist = Math.hypot(dx, dy);

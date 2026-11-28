@@ -315,7 +315,8 @@ export class Guard extends Enemy {
     return this.target?.anchor ?? null;
   }
 
-  clearPath() {
+  override onTileChange() {
+    super.onTileChange();
     this.path = null;
   }
 
