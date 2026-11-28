@@ -261,7 +261,9 @@ export class Player extends Creature {
         getNearestFacing(this.faceAngle);
 
     const wasEating = this.eating;
-    if (this.eating && isTurned) this.stopEating();
+    if (this.eating && this.eating.frames < EAT_DURATION / 2 && isTurned) {
+      this.stopEating();
+    }
     if (!this.eating && (d.x || d.y)) this.faceAngle = Math.atan2(d.y, d.x);
     if (Input.Eat.isJustPressed && !wasEating && !this.isMimicking()) {
       const tilePos = findInteractableTilePos(
