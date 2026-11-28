@@ -5,8 +5,8 @@ import { TileTagName } from "./constants";
 import { isDebugMode } from "./debug";
 import {
   CIRCLE_TILE_RADIUS,
+  deltaAngle,
   VIEW_ANGLE,
-  VIEW_TILE_RADIUS,
   type Enemy,
 } from "./enemy";
 import type { Creature } from "./creature";
@@ -398,7 +398,6 @@ function drawVision(
 ) {
   g.clear();
   const cellSize = room.field.cellSize;
-  const viewRadius = VIEW_TILE_RADIUS * room.tileSize;
   for (const enemy of room.enemies) {
     if (!enemy.isProvidingVision()) continue;
     if (isDebugMode()) {
@@ -419,18 +418,66 @@ function drawVision(
       y: enemyPosition.y - Math.sin(faceAngle) * apexOffset,
     };
 
-    const angles = [faceAngle - VIEW_ANGLE / 2, faceAngle + VIEW_ANGLE / 2];
-    for (let i = 0; i < 180; i++) angles.push((i * Math.PI) / 90);
+    const side = { x: -Math.sin(faceAngle), y: Math.cos(faceAngle) };
+    const startHalfWidth = apexOffset * Math.tan(VIEW_ANGLE / 2);
+    const [startLineStart, startLineEnd] = [-1, 1].map((sign) => ({
+      x: enemyPosition.x + side.x * startHalfWidth * sign,
+      y: enemyPosition.y + side.y * startHalfWidth * sign,
+    }));
+    const startLineCrossings: { x: number; y: number }[] = [];
+    for (const axis of ["x", "y"] as const) {
+      const min = Math.min(startLineStart[axis], startLineEnd[axis]);
+      const max = Math.max(startLineStart[axis], startLineEnd[axis]);
+      for (
+        let line = (Math.floor(min / cellSize) + 1) * cellSize;
+        line < max;
+        line += cellSize
+      ) {
+        const t =
+          (line - startLineStart[axis]) /
+          (startLineEnd[axis] - startLineStart[axis]);
+        startLineCrossings.push({
+          x: startLineStart.x + (startLineEnd.x - startLineStart.x) * t,
+          y: startLineStart.y + (startLineEnd.y - startLineStart.y) * t,
+        });
+      }
+    }
 
-    const conePoints = getRayPolygon(
-      apex,
-      apexOffset + viewRadius,
-      angles,
-      vertices,
-      (angle) =>
-        castViewRay(room, enemyPosition, faceAngle, apex, angle, wallEdges),
-    );
+    const coneRelativeAngles = [-VIEW_ANGLE / 2, VIEW_ANGLE / 2];
+    for (const vertex of [...vertices, ...startLineCrossings]) {
+      const coneRelativeAngle = deltaAngle(
+        faceAngle,
+        Math.atan2(vertex.y - apex.y, vertex.x - apex.x),
+      );
+      coneRelativeAngles.push(
+        coneRelativeAngle - 1e-4,
+        coneRelativeAngle,
+        coneRelativeAngle + 1e-4,
+      );
+    }
+    const conePoints = [
+      startLineStart,
+      ...coneRelativeAngles
+        .filter(
+          (coneRelativeAngle) => Math.abs(coneRelativeAngle) <= VIEW_ANGLE / 2,
+        )
+        .sort((a, b) => a - b)
+        .map((coneRelativeAngle) =>
+          castViewRay(
+            room,
+            enemyPosition,
+            faceAngle,
+            apex,
+            faceAngle + coneRelativeAngle,
+            wallEdges,
+          ),
+        ),
+      startLineEnd,
+    ];
     g.poly(conePoints).fill(WHITE);
+
+    const angles: number[] = [];
+    for (let i = 0; i < 180; i++) angles.push((i * Math.PI) / 90);
 
     const circlePoints = getRayPolygon(
       enemyPosition,
@@ -521,13 +568,7 @@ function castViewRay(
   const coneAngle = faceAngle + coneRelativeAngle;
 
   const apexOffset = Math.hypot(origin.x - apex.x, origin.y - apex.y);
-  const viewRadius = VIEW_TILE_RADIUS * room.tileSize;
   const startDistance = apexOffset / Math.cos(coneRelativeAngle);
-  const endDistance =
-    apexOffset * Math.cos(coneRelativeAngle) +
-    Math.sqrt(
-      viewRadius ** 2 - (apexOffset * Math.sin(coneRelativeAngle)) ** 2,
-    );
   const start = {
     x: apex.x + Math.cos(coneAngle) * startDistance,
     y: apex.y + Math.sin(coneAngle) * startDistance,
@@ -544,7 +585,7 @@ function castViewRay(
     room,
     start,
     coneAngle,
-    isSpawned ? endDistance - startDistance : 0,
+    isSpawned ? Infinity : 0,
     wallEdges,
   );
 }

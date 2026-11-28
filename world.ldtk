@@ -2114,25 +2114,6 @@
 							}] }],
 							"__worldX": 2272,
 							"__worldY": -176
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [4,4],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "759d15d0-e4f0-11f1-8e37-433cf97c02e0",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [72,72],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
-							],
-							"__worldX": 2312,
-							"__worldY": -120
 						}
 					]
 				},
@@ -2213,10 +2194,6 @@
 						{ "px": [160,112], "src": [0,176], "f": 0, "t": 88, "d": [150], "a": 1 },
 						{ "px": [272,112], "src": [32,208], "f": 0, "t": 106, "d": [157], "a": 1 },
 						{ "px": [288,112], "src": [32,192], "f": 0, "t": 98, "d": [158], "a": 1 },
-						{ "px": [0,128], "src": [48,432], "f": 0, "t": 219, "d": [160], "a": 1 },
-						{ "px": [16,128], "src": [64,432], "f": 0, "t": 220, "d": [161], "a": 1 },
-						{ "px": [32,128], "src": [80,432], "f": 0, "t": 221, "d": [162], "a": 1 },
-						{ "px": [48,128], "src": [96,432], "f": 0, "t": 222, "d": [163], "a": 1 },
 						{ "px": [64,128], "src": [80,16], "f": 0, "t": 13, "d": [164], "a": 1 },
 						{ "px": [288,128], "src": [80,16], "f": 0, "t": 13, "d": [178], "a": 1 },
 						{ "px": [64,144], "src": [48,160], "f": 0, "t": 83, "d": [184], "a": 1 },
@@ -3879,6 +3856,25 @@
 							],
 							"__worldX": 2200,
 							"__worldY": 168
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [14,5],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "3b0e55e0-e4f0-11f1-8e37-3bff04ad3bae",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [232,88],
+							"fieldInstances": [
+								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] },
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
+							],
+							"__worldX": 2152,
+							"__worldY": 88
 						}
 					]
 				},

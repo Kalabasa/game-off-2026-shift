@@ -13,7 +13,7 @@ import {
   playSound,
 } from "./sound";
 import { GuardVoice } from "./guard_voice";
-import { deltaAngle, Enemy, getCellPosAt, VIEW_TILE_RADIUS } from "./enemy";
+import { deltaAngle, Enemy, getCellPosAt } from "./enemy";
 import type { Creature } from "./creature";
 import { Dart } from "./dart";
 import { debugOverlay, isDebugMode } from "./debug";
@@ -34,6 +34,7 @@ const BEEP_INTERVAL = 6;
 const BEEP_MAX_SPEED_OFFSET = 0.12;
 const ALERT_STATE_UP_COOLDOWN = 12;
 const ALERT_STATE_DOWN_COOLDOWN = 150;
+const FACE_VELOCITY_FRICTION = 0.89;
 
 export const GUARD_SHEET = await loadSpritesheet(guardSheetUrl, guardSheetData);
 export const ICONS_SHEET = await loadSpritesheet(iconsSheetUrl, iconsSheetData);
@@ -137,7 +138,7 @@ export class Guard extends Enemy {
     super.update(room);
     this.walkFrame = this.updateWalk(
       GUARD_SHEET,
-      `walk-${getDirection(this.faceAngle + this.faceVelocity * 15)}`,
+      `walk-${getDirection(this.getSpriteAngle())}`,
       ALERT_BEHAVIORS[AlertState.Sus].speed,
       FOOTSTEP_SOUNDS,
     );
@@ -146,11 +147,10 @@ export class Guard extends Enemy {
     if (!creature?.alive) creature = null;
 
     this.faceAngle += this.faceVelocity;
-    console.log(this.faceAngle, this.faceVelocity);
-    if (Math.abs(this.faceVelocity) < 1e-4) {
+    this.faceVelocity *= FACE_VELOCITY_FRICTION;
+    if (Math.abs(this.faceVelocity) < 1e-6) {
       this.faceVelocity = 0;
     }
-    this.faceVelocity *= 0.92;
     this.isAiming = false;
 
     this.updateVision(room);
@@ -320,7 +320,7 @@ export class Guard extends Enemy {
   }
 
   render(room: Room) {
-    const spriteAngle = this.faceAngle + this.faceVelocity * 15;
+    const spriteAngle = this.getSpriteAngle();
     const direction = getDirection(spriteAngle);
 
     const walkBob =
@@ -364,6 +364,10 @@ export class Guard extends Enemy {
     if (isDebugMode() && this.target) {
       debugOverlay.line(this.x, this.y, this.target.x, this.target.y);
     }
+  }
+
+  private getSpriteAngle() {
+    return this.faceAngle + this.faceVelocity * 30;
   }
 
   private updateAlertState(room: Room) {
@@ -638,12 +642,18 @@ export class Guard extends Enemy {
 
   private turnTo(x: number, y: number) {
     const d = deltaAngle(
-      this.faceAngle + Math.sign(this.faceVelocity) * this.faceVelocity ** 2,
+      this.faceAngle + this.faceVelocity / (1 - FACE_VELOCITY_FRICTION),
       Math.atan2(y - this.y, x - this.x),
     );
-    if (Math.abs(d) >= 0.2) {
+    if (Math.abs(d) >= 0.001) {
       const { turnRate } = ALERT_BEHAVIORS[this.alertState];
-      this.faceVelocity += Math.min(turnRate, Math.max(-turnRate, d / 8));
+      const rate = Math.min(
+        turnRate,
+        0.00001 +
+          turnRate * 100 * Math.abs(this.faceVelocity) +
+          (this.isAiming ? 0.1 : 0),
+      );
+      this.faceVelocity += Math.min(rate, Math.max(-rate, d));
     }
   }
 
@@ -721,12 +731,8 @@ function getVisibleCellPositions(
   y: number,
 ): Set<string> {
   const cellPositions = new Set<string>();
-  forEachVisibleCellPos(
-    room,
-    x,
-    y,
-    VIEW_TILE_RADIUS * room.tileSize,
-    (cellPos) => cellPositions.add(`${cellPos.x},${cellPos.y}`),
+  forEachVisibleCellPos(room, x, y, Infinity, (cellPos) =>
+    cellPositions.add(`${cellPos.x},${cellPos.y}`),
   );
   return cellPositions;
 }

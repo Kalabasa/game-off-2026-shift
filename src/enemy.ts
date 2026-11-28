@@ -6,10 +6,10 @@ import type { Room } from "./room";
 import { forEachVisibleCellPos } from "./vision";
 import { Walker } from "./walker";
 
-export const VIEW_TILE_RADIUS = 30;
 export const VIEW_ANGLE = Math.PI * 0.2;
 export const CIRCLE_TILE_RADIUS = 0.75;
 const NEAR_TILE_RADIUS = 6;
+const FAR_TILE_RADIUS = 30;
 const NEAR_EXPOSURE = 1.0;
 const FAR_EXPOSURE = 1e-9;
 const RECOGNIZE_TIME = 18;
@@ -124,7 +124,7 @@ export abstract class Enemy extends Walker {
       room,
       this.x,
       this.y,
-      VIEW_TILE_RADIUS * s,
+      Infinity,
       ({ x, y }) => {
         const tileDx = (x - this.x) / s;
         const tileDy = (y - this.y) / s;
@@ -141,12 +141,6 @@ export abstract class Enemy extends Walker {
   }
 
   private isInViewCone(tileDx: number, tileDy: number): boolean {
-    if (
-      tileDx * tileDx + tileDy * tileDy >=
-      VIEW_TILE_RADIUS * VIEW_TILE_RADIUS
-    ) {
-      return false;
-    }
     if (
       tileDx * Math.cos(this.faceAngle) + tileDy * Math.sin(this.faceAngle) <
       0
@@ -173,8 +167,8 @@ export function getCellPosAt(room: Room, x: number, y: number) {
 function getExposure(tileDist: number): number {
   if (tileDist <= NEAR_TILE_RADIUS) return NEAR_EXPOSURE;
   const t =
-    (1 / tileDist - 1 / VIEW_TILE_RADIUS) /
-    (1 / NEAR_TILE_RADIUS - 1 / VIEW_TILE_RADIUS);
+    (1 / tileDist - 1 / FAR_TILE_RADIUS) /
+    (1 / NEAR_TILE_RADIUS - 1 / FAR_TILE_RADIUS);
   return FAR_EXPOSURE + (NEAR_EXPOSURE - FAR_EXPOSURE) * t;
 }
 
