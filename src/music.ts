@@ -347,14 +347,14 @@ const TRACKS: Track[] = [
     evaluate: ({ time, beatDuration, context }) => {
       if (!context.hasTripwire) return null;
       const triggerTimeAgo = time - context.tripwireLastTriggerTime;
-      if (triggerTimeAgo < 12 * beatDuration) {
+      if (triggerTimeAgo < 16 * beatDuration) {
         return {
           play: laserGoUrl,
           playBeat: 0,
-          volume: Math.max(0, 0.7 - triggerTimeAgo * 0.04),
+          volume: Math.max(0, 2.0 - triggerTimeAgo * 0.1),
         };
       }
-      return { play: laserUrl, playBeat: 0, volume: 0.1 };
+      return { play: laserUrl, playBeat: 0, volume: 0.5 };
     },
   },
   {
@@ -393,9 +393,7 @@ const providedTracks = new Set<Track>();
 let nextBeat:
   { time: number; bar: number; section: Section; beat: Beat } | undefined;
 
-export function updateMusic(
-  state: { room: Room; won: false } | { won: true },
-) {
+export function updateMusic(state: { room: Room; won: false } | { won: true }) {
   if (!musicOn) return;
 
   const isLoaded = Object.values(MUSIC_SOUNDS).every((sound) => sound.isLoaded);
@@ -420,7 +418,7 @@ export function updateMusic(
     }
   }
 
-  const beatDuration = beatBaseSound.duration / 4;
+  const beatDuration = 60 / 50; // 50 bpm
   nextBeat ??= {
     time: audioContext.currentTime,
     bar: 0,

@@ -9,8 +9,27 @@ const GENERATED_ASSETS_DIR = "assets/generated";
 
 export default defineConfig({
   base: "./",
-  plugins: [exportAsepriteFiles()],
+  plugins: [exportAsepriteFiles(), encodeWavFilesToMp3()],
 });
+
+function encodeWavFilesToMp3(): Plugin {
+  return {
+    name: "encode-wav-files-to-mp3",
+    apply: "build",
+    enforce: "pre",
+    load(id) {
+      const [file, query] = id.split("?");
+      if (extname(file) !== ".wav" || query !== "url") return;
+
+      const referenceId = this.emitFile({
+        type: "asset",
+        name: `${basename(file, ".wav")}.mp3`,
+        source: execFileSync("ffmpeg", ["-v", "error", "-i", file, "-b:a", "192k", "-f", "mp3", "-"]),
+      });
+      return `export default import.meta.ROLLUP_FILE_URL_${referenceId};`;
+    },
+  };
+}
 
 function exportAsepriteFiles(): Plugin {
   return {
