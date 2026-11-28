@@ -4,6 +4,7 @@ import { project } from "./ldtk";
 import type { Level } from "./LdtkJson";
 import { FPS } from "./constants";
 import type { Room } from "./room";
+import { FUP_SOUND, playSound } from "./sound";
 
 const levelDiagonals = project.levels.map((l) => l.worldX + l.worldY);
 const minLevelDiagonal = Math.min(...levelDiagonals);
@@ -223,7 +224,12 @@ export class PostprocessFilter extends Filter {
   update(room: Room) {
     this.pulseFrames++;
     const playerIndicator = room.player.mimicEvaluation?.playerIndicator ?? 0;
-    if (playerIndicator > this.lastPlayerIndicator) this.pulseFrames = 0;
+    if (playerIndicator > this.lastPlayerIndicator) {
+      this.pulseFrames = 0;
+      if (this.enabled) {
+        playSound(FUP_SOUND, { volume: playerIndicator });
+      }
+    }
     this.lastPlayerIndicator = playerIndicator;
   }
 
