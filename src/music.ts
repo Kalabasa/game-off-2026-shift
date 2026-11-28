@@ -62,8 +62,8 @@ type Beat = 0 | 1 | 2 | 3;
 const DEFAULT_CONTEXT = {
   room: undefined as Room | undefined,
   maxAlertState: AlertState.Idle,
+  notIdleLastTime: -Infinity,
   isTension: false,
-  hasTensionChanged: false,
   hasRoomChanged: false,
   isPlayerInVision: false,
   isPlayerInHighProbabilityArea: false,
@@ -194,19 +194,27 @@ const TRACKS: Track[] = [
 
       if (beat !== 0) return null;
 
-      if (context.isChase) {
+      if (
+        Preconditions.require(context.room).player.alive &&
+        time - context.chaseConditionLastTime < 4
+      ) {
         const guardChaseUrls = [guardChaseAUrl, guardChaseBUrl, guardChaseCUrl];
         return {
           play:
             lastPlayed &&
             guardChaseUrls.includes(lastPlayed.url) &&
-            time - lastPlayed.time <= 6
+            time - lastPlayed.time <= 5
               ? lastPlayed.url
               : pickRandom(guardChaseUrls),
         };
       }
 
-      if (bar % 6 < 4 && context.enemyCount > 0 && !context.isTension) {
+      if (
+        bar >= 2 &&
+        bar % 6 < 4 &&
+        context.enemyCount > 0 &&
+        !context.isTension
+      ) {
         const guardExistUrls = [guard1ExistUrl, guard2ExistUrl, guard3ExistUrl];
         return {
           play: guardExistUrls[Math.min(context.enemyCount, 3) - 1],
@@ -277,7 +285,10 @@ const TRACKS: Track[] = [
     allowsOverlap: true,
     evaluate: ({ time, beat, context }) => {
       if (context.enemyCount === 0) return null;
-      if (context.isChase) {
+      if (
+        Preconditions.require(context.room).player.alive &&
+        time - context.chaseConditionLastTime < 5
+      ) {
         if (beat % 2 !== 0) return null;
         return { play: guitarChaseUrl };
       }
@@ -457,8 +468,9 @@ export function updateMusic(state: { room: Room; won: false } | { won: true }) {
       mimicMemoryLastAddTime,
     );
     if (
-      (context.isTension || context.hasRoomChanged) &&
-      context.hasTensionChanged
+      context.hasRoomChanged ||
+      context.isTension !== lastContext.isTension ||
+      context.isChase !== lastContext.isChase
     ) {
       nextBeat.bar = 0;
       nextBeat.section = 0;
@@ -558,9 +570,12 @@ function calculateContext(
     ...room.getGuards().map((guard) => guard.getAlertState()),
   );
 
+  let { notIdleLastTime } = lastContext;
+  if (maxAlertState !== AlertState.Idle) notIdleLastTime = time;
+
   let { isTension } = lastContext;
   if (maxAlertState > lastContext.maxAlertState) isTension = true;
-  if (maxAlertState === AlertState.Idle || !room.player.alive) {
+  if (time - notIdleLastTime >= 6 || !room.player.alive) {
     isTension = false;
   }
 
@@ -584,7 +599,7 @@ function calculateContext(
   let { chaseConditionLastTime } = lastContext;
   if (hasRoomChanged) chaseConditionLastTime = -Infinity;
   if (isChaseCondition) chaseConditionLastTime = time;
-  const isChase = room.player.alive && time - chaseConditionLastTime < 4;
+  const isChase = room.player.alive && time - chaseConditionLastTime < 4.5;
 
   const { player } = room;
   const playerIndicator = player.mimicEvaluation?.playerIndicator ?? 0;
@@ -592,8 +607,8 @@ function calculateContext(
   return {
     room,
     maxAlertState,
+    notIdleLastTime,
     isTension,
-    hasTensionChanged: isTension !== lastContext.isTension,
     hasRoomChanged,
     isPlayerInVision,
     isPlayerInHighProbabilityArea,
