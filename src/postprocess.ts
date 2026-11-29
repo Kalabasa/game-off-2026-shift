@@ -92,6 +92,11 @@ export class PostprocessFilter extends Filter {
             );
           }
 
+          bool isGraded(highp vec2 screenPosition) {
+            ivec2 surfaceTexel = ivec2(floor((screenPosition - uScreenPosition) / uScreenScale));
+            return round(texelFetch(uSurfaceMask, surfaceTexel, 0).a * 255.0) != 128.0;
+          }
+
           bool isGlowy(vec3 color) {
             return all(lessThan(abs(color - uVisionLightColor.rgb), vec3(0.5 / 255.0)));
           }
@@ -177,7 +182,8 @@ export class PostprocessFilter extends Filter {
               step(0.5, color.rgb)
             );
             vec3 linearColor = decodeSrgb(mix(color.rgb, overlay, 0.6));
-            finalColor = vec4(encodeSrgb(gradeColor(linearColor)), color.a);
+            if (isGraded(vPosition)) linearColor = gradeColor(linearColor);
+            finalColor = vec4(encodeSrgb(linearColor), color.a);
           }
         `,
       }),
@@ -312,5 +318,9 @@ export class SurfaceFilter extends Filter {
       ((((x >> 8) & 15) << 4) | ((y >> 8) & 15)) / 255,
       1,
     ];
+  }
+
+  setUngraded() {
+    this.resources.surfaceUniforms.uniforms.uSurfaceColor = [0, 0, 0, 128 / 255];
   }
 }

@@ -1,8 +1,11 @@
 import {
   Assets,
   Container,
+  Matrix,
   NineSliceSprite,
   Rectangle,
+  type Renderer,
+  type RenderTexture,
   Texture,
 } from "pixi.js";
 import { Preconditions } from "./preconditions";
@@ -11,6 +14,7 @@ import dialogSheetData from "../assets/generated/dialog.json";
 import dialogSheetUrl from "../assets/generated/dialog.png?url";
 import { Input } from "./input";
 import { Room } from "./room";
+import { SurfaceFilter } from "./postprocess";
 
 const PADDING = 16;
 const DIALOG_SHEET_TEXTURE = await Assets.load<Texture>({
@@ -45,8 +49,10 @@ export class Dialog {
   private open = false;
   private shownTime = 0;
   private onClose: (() => void) | undefined;
+  private readonly surfaceFilter = new SurfaceFilter();
 
   constructor() {
+    this.surfaceFilter.setUngraded();
     this.view.eventMode = "static";
     this.view.hitArea = { contains: () => true };
     this.view.addChild(this.panel);
@@ -129,6 +135,16 @@ export class Dialog {
       Math.round((pxWid - this.panel.width) / 2),
       Math.round((pxHei - this.panel.height) / 2),
     );
+  }
+
+  renderSurfaceMask(renderer: Renderer, surfaceMask: RenderTexture) {
+    this.view.filters = this.surfaceFilter;
+    renderer.render({
+      container: this.view,
+      target: surfaceMask,
+      transform: new Matrix(1, 0, 0, 1, this.view.x, this.view.y),
+    });
+    this.view.filters = [];
   }
 }
 
