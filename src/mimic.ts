@@ -442,6 +442,13 @@ function evaluateBinMimic(room: Room, player?: Player): MimicEvaluation {
   }
 
   const playerTilePos = room.getTilePos(x, y);
+  const eastOrWestVendingPos = getAdjacentPositions(room, x, y).find(
+    (pos) =>
+      pos.y === playerTilePos.y &&
+      room.hasTag(pos.x, pos.y, TileTagName.Vending),
+  );
+  if (eastOrWestVendingPos) return makeEvaluation(3, eastOrWestVendingPos);
+
   const cornerWallPos = getRingPositions(room, x, y).find(
     (pos) =>
       room.isWall(pos.x, pos.y) &&
