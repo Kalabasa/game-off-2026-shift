@@ -351,7 +351,7 @@ export class Guard extends Enemy {
     const isWestward = isAngleWestward(spriteAngle);
     this.view.scale.x = isWestward ? -1 : 1;
 
-    this.alertIcon.render(this.x, this.y - 16, this.recognitionProgress);
+    this.alertIcon.render(this.x, this.y - 19, this.recognitionProgress);
     this.glow.render(this.x, this.y);
 
     this.aimLineView.clear();
