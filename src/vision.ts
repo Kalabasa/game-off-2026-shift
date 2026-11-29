@@ -429,7 +429,7 @@ class VisionFilter extends Filter {
               texelFetch(uDrawnUnderObjectsMask, ivec2(position), 0).a > 0.0;
             bool isInDetectionRadius =
               distance(position, uPlayerPosition) <= uDetectionRadius;
-            bool isDot = int(position.x) % 2 == 0 || int(position.y) % 2 == 0;
+            bool isDot = int(position.x + position.y) % 4 < 2;
             if (mask.a == 0.0 || (isDrawnUnderObjects && !isInDetectionRadius && !isDot)) {
               finalColor = vec4(0.0);
               return;

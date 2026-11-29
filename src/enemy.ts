@@ -81,12 +81,12 @@ export abstract class Enemy extends Walker {
         .reduce((a, b) => (b.distance < a.distance ? b : a));
 
       if (creature.isRecognizable(room, distance)) {
-        this.recognitionProgress += 0.08;
+        this.recognitionProgress += 0.04;
       }
 
       const detectionDepth =
         creature.getDetectionTileRadius() - distance / room.tileSize;
-      this.recognitionProgress += 0.01 + 0.02 * detectionDepth;
+      this.recognitionProgress += 0.002 + 0.003 * detectionDepth;
 
       this.detectedCreatures = detectedCreatures;
       this.nearestDetectedCreature = creature;
@@ -96,9 +96,9 @@ export abstract class Enemy extends Walker {
           y: detectedCreature.y,
         });
       }
-    } else if (this.isAnyCreatureInVision(room)) {
+    } else if (this.recognitionProgress < 1) {
       this.recognitionProgress = Math.max(0, this.recognitionProgress - 0.004);
-    } else {
+    } else if (!this.isAnyCreatureInVision(room)) {
       this.recognitionProgress = 0;
     }
   }

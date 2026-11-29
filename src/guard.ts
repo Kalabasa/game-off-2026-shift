@@ -1,6 +1,6 @@
-import { Graphics, Sprite, Texture } from "pixi.js";
+import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import { getDirection, isAngleWestward, loadSpritesheet } from "./animation";
-import { RED } from "./colors";
+import { RED, WHITE } from "./colors";
 import { FPS } from "./constants";
 import { Preconditions } from "./preconditions";
 import {
@@ -47,7 +47,7 @@ export enum AlertState {
 
 const ALERT_ICONS: Record<AlertState, Texture> = {
   [AlertState.Idle]: ICONS_SHEET.textures["idle-0"],
-  [AlertState.Sus]: ICONS_SHEET.textures["sus-0"],
+  [AlertState.Sus]: ICONS_SHEET.textures["sus-1"],
   [AlertState.Alert]: ICONS_SHEET.textures["alert-0"],
 };
 
@@ -350,7 +350,7 @@ export class Guard extends Enemy {
     const isWestward = isAngleWestward(spriteAngle);
     this.view.scale.x = isWestward ? -1 : 1;
 
-    this.alertIcon.render(this.x, this.y - 16);
+    this.alertIcon.render(this.x, this.y - 16, this.recognitionProgress);
     this.glow.render(this.x, this.y);
 
     this.aimLineView.clear();
@@ -720,8 +720,16 @@ export class Guard extends Enemy {
       }
     }
 
-    const speed = Math.min(ALERT_BEHAVIORS[this.alertState].speed, len);
+    const speed = Math.min(this.getWalkSpeed(), len);
     this.move(directionX * speed, directionY * speed);
+  }
+
+  private getWalkSpeed() {
+    const { speed } = ALERT_BEHAVIORS[this.alertState];
+    if (this.alertState !== AlertState.Sus) return speed;
+
+    const progress = Math.min(Math.max(this.recognitionProgress, 0), 1);
+    return speed * (0.25 + 0.75 * progress);
   }
 }
 
@@ -785,7 +793,13 @@ function getVisibleCellPositions(
 }
 
 class AlertIcon {
-  readonly view = new Sprite({ anchor: 0.5, visible: false });
+  readonly view = new Container({ visible: false });
+  private readonly sprite = new Sprite({ anchor: 0.5 });
+  private readonly unfilledSprite = new Sprite({
+    texture: ICONS_SHEET.textures["sus-0"],
+    anchor: 0.5,
+  });
+  private readonly unfilledMask = new Graphics();
   private alertState = AlertState.Idle;
   private lastAlertState = AlertState.Idle;
   private height = 0;
@@ -793,10 +807,13 @@ class AlertIcon {
   private timeout = 0;
   private delay = 0;
 
-  constructor(private readonly voice: GuardVoice) {}
+  constructor(private readonly voice: GuardVoice) {
+    this.unfilledSprite.mask = this.unfilledMask;
+    this.view.addChild(this.sprite, this.unfilledSprite, this.unfilledMask);
+  }
 
   show(alertState: AlertState, lastAlertState: AlertState, delay: number) {
-    this.view.texture = ALERT_ICONS[alertState];
+    this.sprite.texture = ALERT_ICONS[alertState];
     this.alertState = alertState;
     this.lastAlertState = lastAlertState;
     this.height = 0;
@@ -823,8 +840,28 @@ class AlertIcon {
     }
   }
 
-  render(x: number, y: number) {
-    this.view.visible = this.delay <= 0 && this.timeout > 0;
+  render(x: number, y: number, recognitionProgress: number) {
+    const isSus = this.alertState === AlertState.Sus;
+    const isSusInProgress =
+      isSus && recognitionProgress > 0 && recognitionProgress < 1;
+    this.view.visible =
+      this.delay <= 0 &&
+      (this.timeout > 0 || (this.view.visible && isSusInProgress));
     this.view.position.set(Math.round(x), Math.round(y - this.height));
+
+    this.unfilledSprite.visible = isSus;
+    const { frame } = this.sprite.texture;
+    const filledRows = Math.floor(
+      Math.min(recognitionProgress, 1) * frame.height,
+    );
+    this.unfilledMask
+      .clear()
+      .rect(
+        -frame.width / 2,
+        -frame.height / 2,
+        frame.width,
+        frame.height - filledRows,
+      )
+      .fill(WHITE);
   }
 }
