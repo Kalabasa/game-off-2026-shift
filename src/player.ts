@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from "pixi.js";
-import { PLAYER, PLAYER_DARK } from "./colors";
+import { PLAYER, PLAYER_DARK, RED, STEALTH, STEALTH_DARK } from "./colors";
 import { Glow } from "./glow";
 import { Preconditions } from "./preconditions";
 import {
@@ -71,7 +71,7 @@ export class Player extends Creature {
     anchor: { x: 0.5, y: 0.67 },
   });
   private readonly specimenSprite = new Sprite({ anchor: { x: 0.5, y: 1 } });
-  readonly glow = new Glow(PLAYER, PLAYER_DARK, 48, 0);
+  readonly glow = new Glow(STEALTH, PLAYER_DARK, 48, 0);
   readonly mimicGraphics: MimicGraphics;
   won = false;
   private deadFrames = 0;
