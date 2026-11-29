@@ -430,7 +430,7 @@ class VisionFilter extends Filter {
             bool isInDetectionRadius =
               distance(position, uPlayerPosition) <= uDetectionRadius;
             bool isDot = int(position.x + position.y) % 4 < 2;
-            if (mask.a == 0.0 || (isDrawnUnderObjects && !isInDetectionRadius && !isDot)) {
+            if (mask.a == 0.0) {
               finalColor = vec4(0.0);
               return;
             }
@@ -440,6 +440,9 @@ class VisionFilter extends Filter {
             vec4 color = isHighlight
               ? uHighlightColor
               : isDrawnUnderObjects ? uFloorColor : uShadowColor;
+            if (isDrawnUnderObjects && !isInDetectionRadius && !isDot) {
+              color.rgb *= 0.75;
+            }
             finalColor = vec4(color.rgb * color.a, color.a) * coverage;
           }
         `,
