@@ -650,9 +650,9 @@ export class Guard extends Enemy {
     this.turnTo(next.x, next.y);
     if (
       room.player.alive &&
-      (isInLosRange ? turnAmount < 0.3 * Math.PI : turnAmount < 0.4 * Math.PI)
+      (isInLosRange ? turnAmount < 0.2 * Math.PI : turnAmount < 0.4 * Math.PI)
     ) {
-      this.followPath(this.path);
+      this.followPath(room, this.path);
     }
   }
 
@@ -682,7 +682,7 @@ export class Guard extends Enemy {
     }
   }
 
-  private followPath(path: { x: number; y: number }[]) {
+  private followPath(room: Room, path: { x: number; y: number }[]) {
     while (path.length) {
       const n = path[0];
       if (Math.hypot(n.x - this.x, n.y - this.y) >= 1) break;
@@ -690,16 +690,38 @@ export class Guard extends Enemy {
     }
     if (!path.length) return;
 
-    this.moveToward(path[0].x, path[0].y);
+    this.moveToward(room, path[0].x, path[0].y);
   }
 
-  private moveToward(targetX: number, targetY: number) {
+  private moveToward(room: Room, targetX: number, targetY: number) {
     const dx = targetX - this.x;
     const dy = targetY - this.y;
     const len = Math.hypot(dx, dy);
     if (len < 1) return;
+    let directionX = dx / len;
+    let directionY = dy / len;
+
+    const { player } = room;
+    const aheadX = this.x + directionX * 0.25 * room.tileSize;
+    const aheadY = this.y + directionY * 0.25 * room.tileSize;
+    if (
+      player.isMimicking() &&
+      Math.hypot(player.x - aheadX, player.y - aheadY) <= 0.75 * room.tileSize
+    ) {
+      const awayX = this.x - player.x;
+      const awayY = this.y - player.y;
+      const awayDist = Math.hypot(awayX, awayY);
+      const pushedX = directionX + (awayX / awayDist) * 0.6;
+      const pushedY = directionY + (awayY / awayDist) * 0.6;
+      const pushedLen = Math.hypot(pushedX, pushedY);
+      if (pushedLen) {
+        directionX = pushedX / pushedLen;
+        directionY = pushedY / pushedLen;
+      }
+    }
+
     const speed = Math.min(ALERT_BEHAVIORS[this.alertState].speed, len);
-    this.move((dx / len) * speed, (dy / len) * speed);
+    this.move(directionX * speed, directionY * speed);
   }
 }
 
