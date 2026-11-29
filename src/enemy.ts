@@ -1,6 +1,6 @@
 import { Mrpas } from "mrpas";
 import type { Sprite } from "pixi.js";
-import { VISION, VISION_LIGHT } from "./colors";
+import { DARK_RED, RED, VISION, VISION_LIGHT } from "./colors";
 import type { Creature } from "./creature";
 import { Glow } from "./glow";
 import type { Room } from "./room";
@@ -15,7 +15,7 @@ const NEAR_EXPOSURE = 1.0;
 const FAR_EXPOSURE = 1e-18;
 export abstract class Enemy extends Walker {
   abstract readonly view: Sprite;
-  readonly glow = new Glow(VISION_LIGHT, VISION, 128, 0.4);
+  readonly glow = new Glow(RED, DARK_RED, 128, 0.5);
   protected los: { x: number; y: number }[] = [];
   private losKey: string | null = null;
   private fov: { x: number; y: number; exposure: number }[] = [];
