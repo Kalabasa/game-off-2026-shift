@@ -487,20 +487,21 @@ class DetectionCircleFilter extends Filter {
           uniform float uEnemyRadius;
 
           void main() {
-            vec2 offset = vPosition - round(uCenter);
+            vec2 position = floor(vPosition) + 0.5;
+            vec2 offset = position - round(uCenter);
             for (int i = 0; i < uEnemyCount; i++) {
               vec2 enemyPosition = round(uEnemyPositions[i]);
-              float enemyDistance = distance(vPosition, enemyPosition);
+              float enemyDistance = distance(position, enemyPosition);
               if (enemyDistance > 0.0) {
                 offset -=
-                  normalize(vPosition - enemyPosition)
+                  normalize(position - enemyPosition)
                   * 0.15
                   * uEnemyRadius
                   * (1.0 - smoothstep(0.0, uEnemyRadius, 0.25 * enemyDistance));
               }
             }
             float ringDistance = abs(length(offset) - round(uRadius));
-            ivec2 cell = ivec2(floor(vPosition / uCellSize));
+            ivec2 cell = ivec2(floor(position / uCellSize));
             ivec2 cellCount = textureSize(uCellColors, 0);
             if (
               ringDistance > 0.625 ||
@@ -515,6 +516,7 @@ class DetectionCircleFilter extends Filter {
           }
         `,
       }),
+      resolution: 1,
       resources: {
         uCellColors: cellColors,
         detectionCircleUniforms: {

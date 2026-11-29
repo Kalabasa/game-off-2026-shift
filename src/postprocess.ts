@@ -128,13 +128,13 @@ export class PostprocessFilter extends Filter {
             highp vec2 position = vPosition - surfacePosition * uScreenScale;
             float lengthScale = uScreenSize / 1169.0;
 
-            vec2 pulseOffset = (vPosition - uScreenPosition) / uScreenScale - uPulsePosition;
+            vec2 pulseOffset = floor((vPosition - uScreenPosition) / uScreenScale) + 0.5 - uPulsePosition;
             float pulseDist = length(pulseOffset);
             vec2 textureCoord = vTextureCoord;
             if (pulseDist >= uPulseInnerRadius && pulseDist <= uPulseOuterRadius) {
               float ringPosition = (pulseDist - uPulseInnerRadius) / (uPulseOuterRadius - uPulseInnerRadius);
               textureCoord -=
-                pulseOffset / pulseDist * uPulseDisplacement * sin(3.1415927 * ringPosition) * uScreenScale * uInputSize.zw;
+                round(pulseOffset / pulseDist * uPulseDisplacement * sin(3.1415927 * ringPosition)) * uScreenScale * uInputSize.zw;
             }
 
             float displacementNoiseScale = (surfacePosition == vec2(0.0) ? 90.0 : 4.0) * lengthScale;

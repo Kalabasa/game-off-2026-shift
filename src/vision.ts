@@ -410,6 +410,7 @@ class VisionFilter extends Filter {
           out vec4 finalColor;
 
           uniform sampler2D uTexture;
+          uniform highp vec4 uInputSize;
           uniform sampler2D uVisionMask;
           uniform sampler2D uDrawnUnderObjectsMask;
           uniform float uMinBrightness;
@@ -420,13 +421,14 @@ class VisionFilter extends Filter {
           uniform float uDetectionRadius;
 
           void main() {
-            float coverage = texture(uTexture, vTextureCoord).a;
-            vec4 mask = texelFetch(uVisionMask, ivec2(vPosition), 0);
+            vec2 position = floor(vPosition) + 0.5;
+            float coverage = texture(uTexture, vTextureCoord + (position - vPosition) * uInputSize.zw).a;
+            vec4 mask = texelFetch(uVisionMask, ivec2(position), 0);
             bool isDrawnUnderObjects =
-              texelFetch(uDrawnUnderObjectsMask, ivec2(vPosition), 0).a > 0.0;
+              texelFetch(uDrawnUnderObjectsMask, ivec2(position), 0).a > 0.0;
             bool isInDetectionRadius =
-              distance(vPosition, uPlayerPosition) <= uDetectionRadius;
-            bool isDot = int(vPosition.x + vPosition.y) % 2 == 0;
+              distance(position, uPlayerPosition) <= uDetectionRadius;
+            bool isDot = int(position.x) % 2 == 0 || int(position.y) % 2 == 0;
             if (mask.a == 0.0 || (isDrawnUnderObjects && !isInDetectionRadius && !isDot)) {
               finalColor = vec4(0.0);
               return;
@@ -462,6 +464,7 @@ class VisionFilter extends Filter {
         uVisionMask: visionMask.source,
         uDrawnUnderObjectsMask: drawnUnderObjectsMask.source,
       },
+      resolution: 1,
     });
   }
 

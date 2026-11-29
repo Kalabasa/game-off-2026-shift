@@ -5,6 +5,7 @@ import {
   BitmapFont,
   BitmapText,
   Container,
+  Filter,
   Rectangle,
   RenderTexture,
   Sprite,
@@ -45,6 +46,8 @@ import {
 import { TitleScreen } from "./title_screen";
 import { Transition } from "./transition";
 import { WinScreen } from "./win_screen";
+
+Filter.defaultOptions.resolution = "inherit";
 
 const app = new Application();
 await app.init({
@@ -105,7 +108,8 @@ world.addChild(room.view);
 const worldTexture = RenderTexture.create({
   width: room.level.pxWid,
   height: room.level.pxHei,
-  scaleMode: "nearest",
+  scaleMode: "linear",
+  autoGenerateMipmaps: true,
 });
 screen.addChild(new Sprite(worldTexture));
 
@@ -141,7 +145,6 @@ app.stage.addChild(hudStrip.view);
 function fit() {
   const { pxWid, pxHei } = room.level;
   gameTexture.resize(app.screen.width, app.screen.height);
-  worldTexture.resize(pxWid, pxHei);
   surfaceMask.resize(pxWid, pxHei);
   transition.view.setSize(pxWid, pxHei);
   dimSurface.setSize(pxWid, pxHei);
@@ -153,6 +156,7 @@ function fit() {
     app.screen.width / pxWid,
     app.screen.height / gameHeight,
   );
+  worldTexture.resize(pxWid, pxHei, Math.ceil(scale * 2));
   screen.scale.set(scale);
   screen.position.set(
     Math.floor((app.screen.width - pxWid * scale) / 2),
@@ -368,6 +372,7 @@ app.ticker.add((t) => {
     room.renderSurfaceMask(app.renderer, surfaceMask);
   }
   app.renderer.render({ container: world, target: worldTexture });
+  worldTexture.source.updateMipmaps();
   app.renderer.render({ container: game, target: gameTexture });
 
   const { pxWid, pxHei } = room.level;
