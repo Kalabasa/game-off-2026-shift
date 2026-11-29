@@ -86,8 +86,7 @@ export class Ghosts {
       const tileKey = `${tilePos.x},${tilePos.y}`;
       if (
         occupiedTiles.has(tileKey) ||
-        (tilePos.x === playerTilePos.x &&
-          tilePos.y === playerTilePos.y) ||
+        (tilePos.x === playerTilePos.x && tilePos.y === playerTilePos.y) ||
         room.field.getMaxProbabilityInTile(icon.x, icon.y) <= MIN_TARGET_P / 2
       ) {
         continue;
@@ -98,8 +97,9 @@ export class Ghosts {
 
     this.view.clear();
     for (const [tileKey, icon] of this.lastShownIcons) {
+      const lingerDuration = 0.1;
       const lingerSeconds = seconds - icon.lastShownSeconds;
-      if (lingerSeconds > 0.5) {
+      if (lingerSeconds > lingerDuration) {
         this.lastShownIcons.delete(tileKey);
         continue;
       }
@@ -107,8 +107,8 @@ export class Ghosts {
       const { texture, x, y, angle, steps } = icon;
       const wave =
         0.6 - 0.4 * Math.cos(Math.PI * seconds - (2 * Math.PI * steps) / 8);
-      const fade = 1 - lingerSeconds / 0.5;
-      const brightness = Math.round(wave * fade * 5) / 5;
+      const fade = 1 - lingerSeconds / lingerDuration;
+      const brightness = Math.round(wave * fade * 4) / 4;
       const tint = new Color([brightness, brightness, brightness]);
       this.view
         .save()
