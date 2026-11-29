@@ -72,7 +72,7 @@ const ALERT_BEHAVIORS: Record<
   }
 > = {
   [AlertState.Idle]: {
-    speed: 0.5,
+    speed: 0.4,
     stopTileRange: 0,
     stopPause: 300,
     turnPause: 240,
@@ -643,7 +643,11 @@ export class Guard extends Enemy {
   }
 
   private startPause(pauseType: "enterPause" | "stopPause" | "turnPause") {
-    this.pause = ALERT_BEHAVIORS[this.alertState][pauseType];
+    const pause = ALERT_BEHAVIORS[this.alertState][pauseType];
+    this.pause =
+      pauseType === "stopPause" && this.patrol.length === 1
+        ? pause * 1.3
+        : pause;
     this.pauseType = pauseType;
   }
 
