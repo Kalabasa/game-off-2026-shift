@@ -24,6 +24,14 @@ const exitLevels = new Set(
   ),
 );
 
+const specimenLevels = project.levels.filter((level) =>
+  Preconditions.require(level.layerInstances).some(
+    (layer) =>
+      layer.__identifier === LayerName.Furniture &&
+      layer.gridTiles.some((t) => hasTileTag(t.t, TileTagName.Specimen)),
+  ),
+);
+
 const connections: [Level, Level][] = [];
 const levelsWithDepthExit = new Set<Level>();
 for (const level of levels) {
@@ -90,7 +98,7 @@ export class WorldMap {
   private readonly exploredLevelUids = new Set<number>();
   private currentLevel: Level | undefined;
 
-  constructor() {
+  constructor(private readonly rescuedSpecimens: ReadonlySet<number>) {
     this.view.addChild(this.graphics, this.playerSprite);
   }
 
@@ -173,6 +181,19 @@ export class WorldMap {
       if (this.isLevelHidden(level)) continue;
       const center = getMapCenter(level);
       this.graphics.rect(center.x - 1, center.y - 1, 2, 2).fill(RED);
+    }
+
+    for (const level of specimenLevels) {
+      if (
+        this.rescuedSpecimens.has(level.uid) ||
+        !this.exploredLevelUids.has(level.uid)
+      ) {
+        continue;
+      }
+      const mapLevel = findLevelAt(level.worldX, level.worldY, 0);
+      if (!mapLevel || this.isLevelHidden(mapLevel)) continue;
+      const center = getMapCenter(mapLevel);
+      this.graphics.rect(center.x + 2, center.y + 1, 1, 1).fill(PLAYER);
     }
 
     if (!this.currentLevel) return;

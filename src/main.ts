@@ -106,7 +106,7 @@ const player = new Player(
   mimicMenu,
   dialog,
 );
-const map = new WorldMap();
+const map = new WorldMap(player.getRescuedSpecimens());
 let room = new Room(start.level, player);
 map.addExploredLevel(room.level);
 map.setCurrentLevel(room.level);
