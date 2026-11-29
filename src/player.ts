@@ -566,6 +566,10 @@ export class Player extends Creature {
 
   getMimicFacing() {
     const mimicTarget = Preconditions.require(this.mimicTarget);
+    if (hasTileTag(mimicTarget, TileTagName.Suit)) {
+      return getNearestFacing(this.faceAngle);
+    }
+
     const isFlippedEast =
       getNearestFacing(this.faceAngle) === Facing.West &&
       hasTileTag(mimicTarget, TileTagName.Facing + Facing[Facing.East]);

@@ -1,4 +1,4 @@
-import { TileTagName } from "./constants";
+import { Facing, TileTagName } from "./constants";
 import {
   arePathsBlocked,
   findBlocked,
@@ -145,7 +145,7 @@ const mimicProperties: Partial<
     comment: "it won't fool anyone up close",
     moveSpeedFactor: 0.5,
     moveAnimationName: "suit-walk",
-    evaluate: withCommon(() => ({ tier: 1, playerIndicator: 1 })),
+    evaluate: withCommon(evaluateSuitMimic),
   },
 };
 
@@ -419,7 +419,8 @@ function evaluateBinMimic(room: Room, player?: Player): MimicEvaluation {
     !room.hadTag(TileTagName.DiningTable) &&
     !room.hadTag(TileTagName.Bar) &&
     !room.hadTag(TileTagName.BarStool) &&
-    !room.hadTag(TileTagName.Vending)
+    !room.hadTag(TileTagName.Vending) &&
+    !room.hadTag(TileTagName.Toilet)
   ) {
     return {
       tier: 0,
@@ -443,12 +444,15 @@ function evaluateBinMimic(room: Room, player?: Player): MimicEvaluation {
   }
 
   const playerTilePos = room.getTilePos(x, y);
-  const eastOrWestVendingPos = getAdjacentPositions(room, x, y).find(
+  const eastOrWestVendingOrToiletPos = getAdjacentPositions(room, x, y).find(
     (pos) =>
       pos.y === playerTilePos.y &&
-      room.hasTag(pos.x, pos.y, TileTagName.Vending),
+      (room.hasTag(pos.x, pos.y, TileTagName.Vending) ||
+        room.hasTag(pos.x, pos.y, TileTagName.Toilet)),
   );
-  if (eastOrWestVendingPos) return makeEvaluation(3, eastOrWestVendingPos);
+  if (eastOrWestVendingOrToiletPos) {
+    return makeEvaluation(3, eastOrWestVendingOrToiletPos);
+  }
 
   const cornerWallPos = getRingPositions(room, x, y).find(
     (pos) =>
@@ -548,7 +552,8 @@ function evaluateGasTankMimic(room: Room, player?: Player): MimicEvaluation {
     !room.hadTag(TileTagName.Desk) &&
     !room.hadTag(TileTagName.LabFurniture) &&
     !room.hadTag(TileTagName.HazardFloor) &&
-    !room.hadTag(TileTagName.Pipes)
+    !room.hadTag(TileTagName.Pipes) &&
+    !room.hadTag(TileTagName.Toilet)
   ) {
     return {
       tier: 0,
@@ -580,6 +585,14 @@ function evaluateGasTankMimic(room: Room, player?: Player): MimicEvaluation {
     room.hasTag(pos.x, pos.y, TileTagName.Pipes),
   );
   if (adjacentPipesPos) return makeEvaluation(3, adjacentPipesPos);
+
+  const playerTilePos = room.getTilePos(x, y);
+  const eastOrWestToiletPos = adjacentPositions.find(
+    (pos) =>
+      pos.y === playerTilePos.y &&
+      room.hasTag(pos.x, pos.y, TileTagName.Toilet),
+  );
+  if (eastOrWestToiletPos) return makeEvaluation(3, eastOrWestToiletPos);
 
   const adjacentLabFurniturePos = adjacentPositions.find((pos) =>
     room.hasTag(pos.x, pos.y, TileTagName.LabFurniture),
@@ -812,6 +825,19 @@ function evaluateStatueMimic(room: Room, player?: Player): MimicEvaluation {
   }
 
   return makeEvaluation(3, room.getTilePos(player.x, player.y));
+}
+
+function evaluateSuitMimic(room: Room, player?: Player): MimicEvaluation {
+  if (!player || player.getMimicFacing() !== Facing.North) {
+    return { tier: 1, playerIndicator: 1 };
+  }
+
+  const posInFront = getPosInFront(room, player);
+  if (room.hasTag(posInFront.x, posInFront.y, TileTagName.Toilet)) {
+    return makeEvaluation(3, posInFront);
+  }
+
+  return { tier: 1, playerIndicator: 1 };
 }
 
 function findBlockedIndicator(
