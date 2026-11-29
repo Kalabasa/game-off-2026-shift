@@ -269,7 +269,7 @@ export class PotentialField {
               center,
               enemies,
               this.cellSize * FIELD_SCALE,
-            ) * (isIntoTripwire ? 1e-20 : 1),
+            ) * (isIntoTripwire ? 1e-10 : 1),
         };
       });
       const totalWeight = moves.reduce((sum, m) => sum + m.weight, 0);
