@@ -367,6 +367,14 @@ export class Guard extends Enemy {
     if (isDebugMode() && this.target) {
       debugOverlay.line(this.x, this.y, this.target.x, this.target.y);
     }
+    if (isDebugMode()) {
+      debugOverlay.text(
+        this.x,
+        this.y - 8,
+        `${this.pauseType?.[0].toUpperCase()} ${(this.pause / FPS).toFixed(1)}`,
+        { color: RED },
+      );
+    }
   }
 
   private getSpriteAngle() {
@@ -577,6 +585,7 @@ export class Guard extends Enemy {
     const isInStopRange =
       Math.hypot(target.x - this.x, target.y - this.y) <=
       stopTileRange * room.tileSize;
+    const isInFov = this.isInFov(room, target.x, target.y);
 
     const tilePos = room.getTilePos(this.x, this.y);
     const targetTilePos = room.getTilePos(target.x, target.y);
@@ -585,9 +594,9 @@ export class Guard extends Enemy {
 
     // reached target?
     if (
-      (this.alertState > AlertState.Idle && isTargetStale) ||
+      (this.alertState > AlertState.Idle && isTargetStale && isInFov) ||
       (!this.path.length && isInTargetTile) ||
-      (isTargetStale && isInStopRange && this.isInFov(room, target.x, target.y))
+      (isTargetStale && isInStopRange && isInFov)
     ) {
       this.target = null;
       this.path = null;
