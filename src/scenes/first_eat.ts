@@ -26,10 +26,7 @@ export const firstEatScene: Scene = {
       },
       {
         mode: "player",
-        content: createTextWithMimicName(
-          "I have gained the ability to mimic ",
-          mimicTarget,
-        ),
+        content: createTextWithMimicName("I can now MORPH into ", mimicTarget),
       },
       { mode: "system", content: createBitmapText("[press SPACE to MORPH]") },
     ]);

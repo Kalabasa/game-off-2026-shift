@@ -59,7 +59,8 @@ export const detectionScene: Scene = {
         let elapsedMs = 0;
         const animateCircle = ({ deltaMS }: Ticker) => {
           elapsedMs += deltaMS;
-          const offset = 4 * Math.abs(Math.sin((Math.PI * elapsedMs) / 2000));
+          const phase = (elapsedMs / 2000) % 1;
+          const offset = 4 * 4 * phase * (1 - phase);
           circle
             .clear()
             .circle(
