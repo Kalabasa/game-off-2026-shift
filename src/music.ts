@@ -447,7 +447,9 @@ export function updateMusic(state: { room: Room; won: false } | { won: true }) {
   if (!state.won) {
     const { room } = state;
     if (
-      room.getGuards().some((guard) => guard.isAimingAtCreature(room.player))
+      room
+        .getGuards()
+        .some((guard) => guard.getAim(room)?.creature === room.player)
     ) {
       guardLastAimTime = audioContext.currentTime;
     }

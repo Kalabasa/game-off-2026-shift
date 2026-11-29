@@ -316,8 +316,12 @@ export class Guard extends Enemy {
     return this.alertState;
   }
 
-  isAimingAtCreature(creature: Creature) {
-    return this.isAiming && this.aimedCreature === creature;
+  getAim(room: Room) {
+    if (!this.isAiming || !this.aimedCreature) return null;
+    return {
+      creature: this.aimedCreature,
+      progress: this.aimTime / this.calcAimDuration(this.aimedCreature, room),
+    };
   }
 
   getTargetAnchor() {
