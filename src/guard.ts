@@ -58,7 +58,9 @@ interface Target {
   x: number;
   y: number;
   anchor: { x: number; y: number };
+  probability: number;
   visibleCellPositions: Set<string>;
+  staleness: number;
 }
 
 const ALERT_BEHAVIORS: Record<
@@ -522,18 +524,25 @@ export class Guard extends Enemy {
 
     const betterTarget = this.findHighestScoringCell(
       room,
-      room.field.getProbabilityAt(target.x, target.y) * 1e6,
-      (x, y) => isReachable(x, y),
+      target.probability * 1e6,
+      (x, y) =>
+        isReachable(x, y) &&
+        Math.abs(
+          deltaAngle(this.faceAngle, Math.atan2(y - this.y, x - this.x)),
+        ) <=
+          Math.PI * 0.5,
     );
     if (!betterTarget) return;
 
     target.x = betterTarget.x;
     target.y = betterTarget.y;
+    target.probability = room.field.getProbabilityAt(target.x, target.y);
     target.visibleCellPositions = getVisibleCellPositions(
       room,
       target.x,
       target.y,
     );
+    target.staleness = 0;
     this.path = null;
   }
 
@@ -592,8 +601,10 @@ export class Guard extends Enemy {
   private followTarget(room: Room, target: Target) {
     const { stopTileRange } = ALERT_BEHAVIORS[this.alertState];
 
-    const isTargetStale =
-      room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P * 0.05;
+    if (room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P * 0.05) {
+      target.staleness += 0.05;
+    }
+    const isTargetStale = target.staleness >= 1;
 
     if (this.alertState > AlertState.Idle) {
       this.retarget(room, target);
@@ -652,16 +663,17 @@ export class Guard extends Enemy {
 
     const next = isInLosRange
       ? target
-      : getPointAlongPath(this, this.path, 1.3 * room.tileSize);
+      : getPointAlongPath(this, this.path, 2.0 * room.tileSize);
 
     const turnAmount = Math.abs(
       deltaAngle(this.faceAngle, Math.atan2(next.y - this.y, next.x - this.x)),
     );
 
+    // god help this boolean expression
     if (
       isNewPath &&
       turnAmount > 0.3 * Math.PI &&
-      !isInLosRange &&
+      (!isInLosRange || turnAmount > 0.5 * Math.PI) &&
       !(
         this.pause > 0 ||
         this.pauseType === "enterPause" ||
@@ -675,7 +687,7 @@ export class Guard extends Enemy {
     this.turnTo(next.x, next.y);
     if (
       room.player.alive &&
-      (isInLosRange ? turnAmount < 0.2 * Math.PI : turnAmount < 0.4 * Math.PI)
+      (isInLosRange ? turnAmount < 0.3 * Math.PI : turnAmount < 0.4 * Math.PI)
     ) {
       this.followPath(room, this.path);
     }
@@ -684,8 +696,10 @@ export class Guard extends Enemy {
   private startPause(pauseType: "enterPause" | "stopPause" | "turnPause") {
     const pause = ALERT_BEHAVIORS[this.alertState][pauseType];
     this.pause =
-      pauseType === "stopPause" && this.patrol.length === 1
-        ? pause * 1.3
+      this.alertState === AlertState.Idle &&
+      pauseType === "stopPause" &&
+      this.patrol.length === 1
+        ? pause * 1.2
         : pause;
     this.pauseType = pauseType;
   }
@@ -805,7 +819,9 @@ function createTarget(room: Room, x: number, y: number): Target {
     x,
     y,
     anchor: { x, y },
+    probability: room.field.getProbabilityAt(x, y),
     visibleCellPositions: getVisibleCellPositions(room, x, y),
+    staleness: 0,
   };
 }
 

@@ -195,11 +195,14 @@ export class PotentialField {
     for (const { x, y } of positions) {
       const cx = Math.floor(x / this.cellSize);
       const cy = Math.floor(y / this.cellSize);
-      const cells = MOVES.filter(
-        ([cellDx, cellDy]) =>
-          (!cellDx && !cellDy) ||
-          this.cells[cy + cellDy]?.[cx + cellDx]?.walkable,
-      ).map(([cellDx, cellDy]) => this.cells[cy + cellDy][cx + cellDx]);
+      const cell = this.cells[cy][cx];
+      const cells = cell.isTripwire
+        ? [cell]
+        : MOVES.filter(
+            ([cellDx, cellDy]) =>
+              (!cellDx && !cellDy) ||
+              this.cells[cy + cellDy]?.[cx + cellDx]?.walkable,
+          ).map(([cellDx, cellDy]) => this.cells[cy + cellDy][cx + cellDx]);
       for (const cell of cells)
         cell.value += 1 / cells.length / positions.length;
     }
@@ -266,7 +269,7 @@ export class PotentialField {
               center,
               enemies,
               this.cellSize * FIELD_SCALE,
-            ) * (isIntoTripwire ? 0.0000001 : 1),
+            ) * (isIntoTripwire ? 1e-20 : 1),
         };
       });
       const totalWeight = moves.reduce((sum, m) => sum + m.weight, 0);

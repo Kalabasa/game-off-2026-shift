@@ -3403,26 +3403,23 @@
 							"__worldY": 88
 						},
 						{
-							"__identifier": "Guard",
-							"__grid": [4,5],
+							"__identifier": "TestPlayer",
+							"__grid": [14,4],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
-							"__tile": { "tilesetUid": 76, "x": 0, "y": 16, "w": 16, "h": 16 },
-							"__smartColor": "#D04040",
-							"iid": "9aba4b70-e4f0-11f1-8025-03265b0d5a67",
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "431467a0-e4f0-11f1-835e-3392c68d71f1",
 							"width": 10,
 							"height": 10,
-							"defUid": 5,
-							"px": [72,88],
+							"defUid": 77,
+							"px": [232,72],
 							"fieldInstances": [
-								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [{ "cx": 3, "cy": 4 }], "__tile": null, "defUid": 7, "realEditorValues": [{
-									"id": "V_String",
-									"params": ["3,4"]
-								}] },
-								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 18, "realEditorValues": [] }
+								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] },
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
 							],
-							"__worldX": 2312,
-							"__worldY": 88
+							"__worldX": 2472,
+							"__worldY": 72
 						}
 					]
 				},
