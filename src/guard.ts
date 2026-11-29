@@ -1,6 +1,7 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import { getDirection, isAngleWestward, loadSpritesheet } from "./animation";
 import { RED, WHITE } from "./colors";
+import { runDelayed } from "./clock";
 import { FPS } from "./constants";
 import { Preconditions } from "./preconditions";
 import {
@@ -401,6 +402,31 @@ export class Guard extends Enemy {
         : ALERT_STATE_DOWN_COOLDOWN;
     if (this.framesSinceAlertStateSwitch < cooldown) return;
 
+    this.setAlertState(room, alertState);
+    if (alertState === AlertState.Alert) this.alertOtherGuards(room);
+  }
+
+  private alertOtherGuards(room: Room) {
+    const alertedGuards = room
+      .getGuards()
+      .filter(
+        (guard) =>
+          guard !== this &&
+          guard.alertState !== AlertState.Alert &&
+          (this.isInLos(room, guard.x, guard.y) ||
+            Math.hypot(guard.x - this.x, guard.y - this.y) <
+              5.25 * room.tileSize),
+      );
+    runDelayed(30, () => {
+      for (const guard of alertedGuards) {
+        if (!room.enemies.includes(guard)) continue;
+        if (guard.alertState === AlertState.Alert) continue;
+        guard.setAlertState(room, AlertState.Alert);
+      }
+    });
+  }
+
+  private setAlertState(room: Room, alertState: AlertState) {
     const lastAlertState = this.alertState;
     this.alertState = alertState;
     this.framesSinceAlertStateSwitch = 0;
