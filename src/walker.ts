@@ -7,7 +7,6 @@ import { playSound } from "./sound";
 
 export abstract class Walker {
   protected abstract readonly dampenFactor: number;
-  protected abstract readonly moveFactor: number;
   protected abstract readonly mass: number;
   abstract readonly radius: number;
   private velocity = { x: 0, y: 0 };
@@ -33,13 +32,8 @@ export abstract class Walker {
   onTileChange() {}
 
   move(dx: number, dy: number) {
-    const convergenceRatio =
-      (1 - this.dampenFactor + this.dampenFactor * this.moveFactor) /
-      this.moveFactor;
-    this.velocity.x +=
-      (dx * convergenceRatio - this.velocity.x) * this.moveFactor;
-    this.velocity.y +=
-      (dy * convergenceRatio - this.velocity.y) * this.moveFactor;
+    this.velocity.x += dx * (1 - this.dampenFactor);
+    this.velocity.y += dy * (1 - this.dampenFactor);
 
     const distance = Math.hypot(dx, dy);
     if (!distance) return;

@@ -11,7 +11,6 @@ const DEATH_FRAMES = getTagFrames(DECOY_SHEET, "death");
 
 export class Decoy extends Creature {
   protected readonly dampenFactor = 0.8;
-  protected readonly moveFactor = 0.7;
   protected readonly mass = 0.1;
   readonly radius = 4;
   readonly view = new Sprite({

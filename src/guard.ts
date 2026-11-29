@@ -99,8 +99,7 @@ const ALERT_BEHAVIORS: Record<
 };
 
 export class Guard extends Enemy {
-  protected readonly dampenFactor = 0.8;
-  protected readonly moveFactor = 0.1;
+  protected readonly dampenFactor = 0.72;
   protected readonly mass = 2 + Math.random();
   readonly radius = 4;
   readonly view = new Sprite({

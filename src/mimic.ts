@@ -500,13 +500,17 @@ function evaluateCabinetMimic(room: Room, player?: Player): MimicEvaluation {
   }
 
   const facing = player.getMimicFacing();
-  const backPositions = getRingPositions(room, x, y).filter((pos) =>
-    isInDirection(room, "back", facing, pos.x - x, pos.y - y),
+  const playerTilePos = room.getTilePos(x, y);
+  const posBehind = getAdjacentPositions(room, x, y).find((pos) =>
+    isInDirection(
+      room,
+      "backStraight",
+      facing,
+      pos.x - playerTilePos.x,
+      pos.y - playerTilePos.y,
+    ),
   );
-  const posBehind = backPositions.find((pos) =>
-    isInDirection(room, "backStraight", facing, pos.x - x, pos.y - y),
-  );
-  if (posBehind && backPositions.every((pos) => room.isWall(pos.x, pos.y))) {
+  if (posBehind && room.isWall(posBehind.x, posBehind.y)) {
     return makeEvaluation(3, posBehind);
   }
 

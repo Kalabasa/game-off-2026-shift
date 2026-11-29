@@ -32,8 +32,7 @@ const FORKLIFT_SHEET = await loadSpritesheet(
 );
 
 export class Forklift extends Enemy {
-  protected readonly dampenFactor = 0.8;
-  protected readonly moveFactor = 0.1;
+  protected readonly dampenFactor = 0.72;
   protected readonly mass = 20;
   readonly radius = 8;
   readonly view = new Sprite({ anchor: 0.5 });

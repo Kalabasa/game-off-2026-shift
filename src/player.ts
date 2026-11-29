@@ -68,8 +68,6 @@ const DIE_FRAMES = getTagFrames(PLAYER_SHEET, "die");
 const TRANSFORM_FRAMES = getTagFrames(PLAYER_SHEET, "transform");
 
 export class Player extends Creature {
-  protected readonly dampenFactor = 0.4;
-  protected readonly moveFactor = 0.7;
   protected readonly mass = 1;
   readonly radius = 6;
   readonly view = new Container();
@@ -144,6 +142,14 @@ export class Player extends Creature {
       this.eatenMimicTargets.add(findTileIdWithFacing(tileId, Facing.East));
     });
     for (const egg of eggs) this.eggs.set(egg, EggState.Got);
+  }
+
+  protected get dampenFactor() {
+    const d = Input.getDirection();
+    if (this.isMimicking() && (d.x != 0 || d.y !== 0)) {
+      return 0.85;
+    }
+    return 0.12;
   }
 
   update(room: Room) {
