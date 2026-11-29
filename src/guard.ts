@@ -192,7 +192,7 @@ export class Guard extends Enemy {
           this.turnTo(faceTarget.x, faceTarget.y);
         }
 
-        if (this.pauseType === "enterPause") {
+        if (this.pauseType === "enterPause" && this.pause <= 150) {
           const enemiesInLos = room.enemies.filter(
             (enemy) => enemy !== this && this.isInLos(room, enemy.x, enemy.y),
           );
