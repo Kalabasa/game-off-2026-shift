@@ -504,7 +504,7 @@ class DetectionCircleFilter extends Filter {
             ivec2 cell = ivec2(floor(position / uCellSize));
             ivec2 cellCount = textureSize(uCellColors, 0);
             if (
-              ringDistance > 0.625 ||
+              ringDistance > 0.75 ||
               cell.x < 0 || cell.y < 0 || cell.x >= cellCount.x || cell.y >= cellCount.y
             ) {
               finalColor = vec4(0.0);
