@@ -270,6 +270,7 @@ export class Vision {
           ),
         ),
       );
+      if (!enemyHalfAngle) continue;
       enemyAngleRanges.push({
         start: getPlayerAngle(enemyPosition) - enemyHalfAngle,
         size: enemyHalfAngle * 2,
