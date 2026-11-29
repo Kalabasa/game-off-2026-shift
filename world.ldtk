@@ -4734,7 +4734,7 @@
 						},
 						{
 							"__identifier": "Guard",
-							"__grid": [13,7],
+							"__grid": [14,7],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
 							"__tile": { "tilesetUid": 76, "x": 0, "y": 16, "w": 16, "h": 16 },
@@ -4743,7 +4743,7 @@
 							"width": 10,
 							"height": 10,
 							"defUid": 5,
-							"px": [216,120],
+							"px": [232,120],
 							"fieldInstances": [
 								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [ { "cx": 15, "cy": 5 }, { "cx": 9, "cy": 7 } ], "__tile": null, "defUid": 7, "realEditorValues": [ {
 									"id": "V_String",
@@ -4757,7 +4757,7 @@
 									"params": ["7,7"]
 								}] }
 							],
-							"__worldX": 1816,
+							"__worldX": 1832,
 							"__worldY": 312
 						}
 					]
