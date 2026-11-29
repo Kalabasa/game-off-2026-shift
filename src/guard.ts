@@ -754,8 +754,12 @@ export class Guard extends Enemy {
     const { speed } = ALERT_BEHAVIORS[this.alertState];
     if (this.alertState !== AlertState.Sus) return speed;
 
-    const progress = Math.min(Math.max(this.recognitionProgress, 0), 1);
-    return speed * (0.5 + 0.5 * progress);
+    const speedFactor = this.isDetectingCreature()
+      ? this.recognitionProgress < 1
+        ? 0.75
+        : 0.5
+      : 1;
+    return speed * speedFactor;
   }
 }
 

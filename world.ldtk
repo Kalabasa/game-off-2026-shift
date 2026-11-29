@@ -2073,7 +2073,7 @@
 					"entityInstances": [
 						{
 							"__identifier": "Guard",
-							"__grid": [12,5],
+							"__grid": [12,6],
 							"__pivot": [0.5,0.5],
 							"__tags": [],
 							"__tile": { "tilesetUid": 76, "x": 0, "y": 16, "w": 16, "h": 16 },
@@ -2082,7 +2082,7 @@
 							"width": 10,
 							"height": 10,
 							"defUid": 5,
-							"px": [200,88],
+							"px": [200,104],
 							"fieldInstances": [
 								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [ { "cx": 14, "cy": 10 }, { "cx": 17, "cy": 2 } ], "__tile": null, "defUid": 7, "realEditorValues": [ {
 									"id": "V_String",
@@ -2094,7 +2094,7 @@
 								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 18, "realEditorValues": [] }
 							],
 							"__worldX": 2440,
-							"__worldY": -104
+							"__worldY": -88
 						},
 						{
 							"__identifier": "RectRegion",
