@@ -156,7 +156,12 @@ function fit() {
     app.screen.width / pxWid,
     app.screen.height / gameHeight,
   );
-  worldTexture.resize(pxWid, pxHei, Math.ceil(scale * 2));
+  const referenceScale = 1920 / pxWid;
+  worldTexture.resize(
+    pxWid,
+    pxHei,
+    Math.ceil(2 * Math.min(scale, referenceScale)),
+  );
   screen.scale.set(scale);
   screen.position.set(
     Math.floor((app.screen.width - pxWid * scale) / 2),
