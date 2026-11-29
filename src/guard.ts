@@ -755,7 +755,7 @@ export class Guard extends Enemy {
     if (this.alertState !== AlertState.Sus) return speed;
 
     const progress = Math.min(Math.max(this.recognitionProgress, 0), 1);
-    return speed * (0.25 + 0.75 * progress);
+    return speed * (0.5 + 0.5 * progress);
   }
 }
 
@@ -868,8 +868,7 @@ class AlertIcon {
 
   render(x: number, y: number, recognitionProgress: number) {
     const isSus = this.alertState === AlertState.Sus;
-    const isSusInProgress =
-      isSus && recognitionProgress > 0 && recognitionProgress < 1;
+    const isSusInProgress = isSus && recognitionProgress > 0;
     this.view.visible =
       this.delay <= 0 &&
       (this.timeout > 0 || (this.view.visible && isSusInProgress));
