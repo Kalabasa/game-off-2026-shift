@@ -437,7 +437,7 @@ export class Player extends Creature {
     }
     this.reticle.clear();
     if (aimProgress != null) {
-      drawCircle(this.reticle, 0, 0, 16 - 15 * aimProgress, {
+      drawCircle(this.reticle, 0, 0, 16 - 15 * aimProgress ** 2, {
         color: RED,
       });
     }
