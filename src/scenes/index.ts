@@ -8,6 +8,7 @@ import { detectionScene } from "./detection";
 import { firstEatScene } from "./first_eat";
 import { firstEatOfTypeScene } from "./first_eat_of_type";
 import { mapScene } from "./map";
+import { roomBlockScene } from "./room_block";
 import { secondEatScene } from "./second_eat";
 import { shippingIntroScene } from "./shipping_intro";
 import { specimenScene } from "./specimen";
@@ -28,4 +29,5 @@ export const scenes: Scene[] = [
   decoyScene,
   shippingIntroScene,
   specimenScene,
+  roomBlockScene,
 ];
