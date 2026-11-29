@@ -13,7 +13,7 @@ export class IntroScreen {
   readonly view = new Container();
   private readonly background = new Sprite(INTRO_TEXTURE);
   private readonly text = createBitmapText(
-    "SUBJECT: INKOGITA\nSTATUS: UNSTABLE",
+    "SUBJECT: INKOGITA\nSTATUS: UNSTABLE\n\nTERMINATION INITIATED",
     {
       fontSize: 16,
     },
@@ -41,7 +41,7 @@ export class IntroScreen {
       const checkInput = () => {
         Input.update();
         if (
-          performance.now() - shownTime < 2000 &&
+          performance.now() - shownTime < 6000 &&
           !Input.Action.isJustPressed &&
           !Input.Back.isJustPressed &&
           !Input.Eat.isJustPressed

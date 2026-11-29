@@ -10,7 +10,7 @@ export const awakeScene: Scene = {
     isPlayed = true;
     dialog.show({
       mode: "player",
-      content: createBitmapText("I need to find a WAY OUT"),
+      content: createBitmapText("I need to find a WAY OUT before they find me"),
     });
   },
 };
