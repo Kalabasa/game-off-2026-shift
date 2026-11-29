@@ -156,18 +156,23 @@ export class Guard extends Enemy {
     const lastRecognitionProgress = this.recognitionProgress;
     this.updateVision(room);
     this.updateAlertState(room);
-    if (
-      creature &&
-      this.alertState === AlertState.Alert &&
-      lastRecognitionProgress === 0 &&
-      this.recognitionProgress > 0
-    ) {
-      const creatureProb = room.field.getProbabilityAt(creature.x, creature.y);
-      if (
-        creatureProb > 0 &&
-        creatureProb < room.field.getMaxProbability() * 1e-9
+    if (lastRecognitionProgress === 0 && this.recognitionProgress > 0) {
+      if (creature && this.alertState === AlertState.Alert) {
+        const creatureProb = room.field.getProbabilityAt(
+          creature.x,
+          creature.y,
+        );
+        if (
+          creatureProb > 0 &&
+          creatureProb < room.field.getMaxProbability() * 1e-9
+        ) {
+          this.alertIcon.show(AlertState.Alert, this.alertState, 0);
+        }
+      } else if (
+        this.alertState === AlertState.Sus &&
+        this.framesSinceAlertStateSwitch > 0
       ) {
-        this.alertIcon.show(AlertState.Alert, this.alertState, 0);
+        this.alertIcon.show(AlertState.Sus, this.alertState, 0);
       }
     }
     this.alertIcon.update();
