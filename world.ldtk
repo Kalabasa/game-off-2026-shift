@@ -12782,7 +12782,10 @@
 			"fieldInstances": [
 				{ "__identifier": "name", "__type": "String", "__value": "", "__tile": null, "defUid": 98, "realEditorValues": [] },
 				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] },
-				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": false, "__tile": null, "defUid": 101, "realEditorValues": [] },
+				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": true, "__tile": null, "defUid": 101, "realEditorValues": [{
+					"id": "V_Bool",
+					"params": [ true ]
+				}] },
 				{ "__identifier": "exit", "__type": "Bool", "__value": false, "__tile": null, "defUid": 102, "realEditorValues": [] }
 			],
 			"layerInstances": [
