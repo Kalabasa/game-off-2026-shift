@@ -47,7 +47,7 @@ import {
   type Room,
 } from "./room";
 
-export const PLAYER_SPEED = 1.0;
+export const PLAYER_SPEED = 1.1;
 const EAT_DURATION = 60;
 const LAUNCHER_COOLDOWN = 60;
 

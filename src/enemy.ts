@@ -9,10 +9,10 @@ import { Walker } from "./walker";
 
 export const VIEW_ANGLE = Math.PI * 0.2;
 export const CIRCLE_TILE_RADIUS = 0.75;
-const NEAR_TILE_RADIUS = 6;
+const NEAR_TILE_RADIUS = 8;
 const FAR_TILE_RADIUS = 30;
 const NEAR_EXPOSURE = 1.0;
-const FAR_EXPOSURE = 1e-9;
+const FAR_EXPOSURE = 1e-18;
 export abstract class Enemy extends Walker {
   abstract readonly view: Sprite;
   readonly glow = new Glow(VISION_LIGHT, VISION, 64, 0.02);

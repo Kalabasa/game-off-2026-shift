@@ -72,7 +72,7 @@ const ALERT_BEHAVIORS: Record<
   }
 > = {
   [AlertState.Idle]: {
-    speed: 0.25,
+    speed: 0.5,
     stopTileRange: 0,
     stopPause: 300,
     turnPause: 240,
@@ -80,7 +80,7 @@ const ALERT_BEHAVIORS: Record<
     turnRate: 0.003,
   },
   [AlertState.Sus]: {
-    speed: 0.5,
+    speed: 0.7,
     stopTileRange: 12,
     stopPause: 0,
     turnPause: 60,
@@ -418,7 +418,7 @@ export class Guard extends Enemy {
       this.alertState === AlertState.Idle ? MIN_TARGET_P * 10 : MIN_TARGET_P;
     if (maxProb < minProb) return AlertState.Idle;
     if (
-      (this.alertState === AlertState.Alert && maxProb >= 0.03) ||
+      (this.alertState === AlertState.Alert && maxProb >= 0.081) ||
       (this.nearestDetectedCreature &&
         this.isCreatureRecognized(room, this.nearestDetectedCreature))
     ) {
@@ -636,7 +636,7 @@ export class Guard extends Enemy {
     this.turnTo(next.x, next.y);
     if (
       room.player.alive &&
-      (isInLosRange ? turnAmount < 0.3 * Math.PI : turnAmount < 0.5 * Math.PI)
+      (isInLosRange ? turnAmount < 0.3 * Math.PI : turnAmount < 0.4 * Math.PI)
     ) {
       this.followPath(this.path);
     }
