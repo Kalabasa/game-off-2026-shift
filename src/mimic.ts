@@ -418,7 +418,8 @@ function evaluateBinMimic(room: Room, player?: Player): MimicEvaluation {
     !room.hadTag(TileTagName.DiningChair) &&
     !room.hadTag(TileTagName.DiningTable) &&
     !room.hadTag(TileTagName.Bar) &&
-    !room.hadTag(TileTagName.BarStool)
+    !room.hadTag(TileTagName.BarStool) &&
+    !room.hadTag(TileTagName.Vending)
   ) {
     return {
       tier: 0,
