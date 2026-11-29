@@ -1,13 +1,7 @@
-import { Container, Sprite, Texture } from "pixi.js";
-import {
-  BLACK,
-  PLAYER,
-  PLAYER_DARK,
-  RED,
-  STEALTH,
-  STEALTH_DARK,
-} from "./colors";
+import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import { BLACK, RED, STEALTH } from "./colors";
 import { Glow } from "./glow";
+import { drawCircle } from "./graphics";
 import { Preconditions } from "./preconditions";
 import {
   EAT_PROMPT_SOUND,
@@ -76,6 +70,7 @@ export class Player extends Creature {
     anchor: { x: 0.5, y: 0.67 },
   });
   private readonly specimenSprite = new Sprite({ anchor: { x: 0.5, y: 1 } });
+  private readonly reticle = new Graphics();
   readonly glow = new Glow(BLACK, STEALTH, 48, 0);
   readonly mimicGraphics: MimicGraphics;
   won = false;
@@ -135,7 +130,12 @@ export class Player extends Creature {
     super(x, y);
     this.mimicGraphics = new MimicGraphics(this.body, TRANSFORM_FRAMES);
     this.specimenSprite.y = -2;
-    this.view.addChild(this.body, this.mimicGraphics.view, this.specimenSprite);
+    this.view.addChild(
+      this.body,
+      this.mimicGraphics.view,
+      this.specimenSprite,
+      this.reticle,
+    );
     mimicMemory.forEach((tileId) => {
       this.mimicMemory[Preconditions.require(findEmptySlot(this.mimicMemory))] =
         tileId;
@@ -426,6 +426,20 @@ export class Player extends Creature {
     this.specimenSprite.visible = !!this.carriedSpecimen;
     if (this.specimenSprite.visible) {
       this.specimenSprite.texture = findSpecimenTexture(performance.now());
+    }
+
+    let aimProgress: number | undefined;
+    for (const guard of room.getGuards()) {
+      const aim = guard.getAim(room);
+      if (aim?.creature === this) {
+        aimProgress = Math.max(aimProgress ?? 0, aim.progress);
+      }
+    }
+    this.reticle.clear();
+    if (aimProgress != null) {
+      drawCircle(this.reticle, 0, 0, 16 - 15 * aimProgress, {
+        color: RED,
+      });
     }
 
     if (!this.alive) {

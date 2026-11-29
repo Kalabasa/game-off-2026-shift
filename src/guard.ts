@@ -248,6 +248,7 @@ export class Guard extends Enemy {
         creature.onShot(room, this.x, this.y);
         this.shoot(room, creature.x, creature.y);
         this.aimTime = 0;
+        this.isAiming = false;
       }
       return;
     }
