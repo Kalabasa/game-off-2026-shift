@@ -29,6 +29,7 @@ import { HUD_STRIP_HEIGHT, HudStrip } from "./hud";
 import { MimicMenu } from "./mimic_menu";
 import { Vignette } from "./mimic_overlay";
 import { Input } from "./input";
+import { IntroScreen } from "./intro_screen";
 import { findEntity, findLevelAt } from "./ldtk";
 import { WorldMap } from "./map";
 import { isMusicOn, toggleMusic, updateMusic } from "./music";
@@ -352,8 +353,25 @@ for (const fontSize of [8, 16, 32]) {
   });
 }
 
+const TICK = 1 / FPS;
+
+const screenTransition = new Transition();
+const fitScreenTransition = () =>
+  screenTransition.view.setSize(app.screen.width, app.screen.height);
+app.renderer.on("resize", fitScreenTransition);
+fitScreenTransition();
+let screenTransitionElapsed = 0;
+app.ticker.add((t) => {
+  screenTransitionElapsed += t.deltaMS / 1000;
+  while (screenTransitionElapsed >= TICK) {
+    screenTransitionElapsed -= TICK;
+    screenTransition.update();
+  }
+  screenTransition.render();
+});
+
 const titleScreen = new TitleScreen(settingsMenu, postprocessFilter);
-app.stage.addChild(titleScreen.view, settingsMenu.view);
+app.stage.addChild(titleScreen.view, settingsMenu.view, screenTransition.view);
 const fitTitleScreen = () =>
   titleScreen.fit(
     screen.x,
@@ -364,10 +382,28 @@ app.renderer.on("resize", fitTitleScreen);
 fitTitleScreen();
 // This is stupid
 await titleScreen.waitForStart(app.ticker, room);
+await fadeScreenThroughBlack();
 app.renderer.off("resize", fitTitleScreen);
 titleScreen.view.destroy({ children: true });
 
-const TICK = 1 / FPS;
+const introScreen = new IntroScreen(postprocessFilter);
+app.stage.addChildAt(
+  introScreen.view,
+  app.stage.getChildIndex(screenTransition.view),
+);
+const fitIntroScreen = () =>
+  introScreen.fit(
+    screen.x,
+    screen.y - HUD_STRIP_HEIGHT * screen.scale.x,
+    screen.scale.x,
+  );
+app.renderer.on("resize", fitIntroScreen);
+fitIntroScreen();
+await introScreen.waitForEnd(app.ticker);
+await fadeScreenThroughBlack();
+app.renderer.off("resize", fitIntroScreen);
+introScreen.view.destroy({ children: true });
+
 let elapsed = 0;
 
 app.ticker.add((t) => {
@@ -526,6 +562,12 @@ function showWinScreen() {
     );
   app.renderer.on("resize", fitWinScreen);
   fitWinScreen();
+}
+
+function fadeScreenThroughBlack() {
+  return new Promise<void>((resolve) =>
+    screenTransition.fadeThroughBlack(resolve),
+  );
 }
 
 function restartRoom() {

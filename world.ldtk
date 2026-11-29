@@ -3401,25 +3401,6 @@
 							],
 							"__worldX": 2392,
 							"__worldY": 88
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [14,4],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "431467a0-e4f0-11f1-835e-3392c68d71f1",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [232,72],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 78, "realEditorValues": [] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
-							],
-							"__worldX": 2472,
-							"__worldY": 72
 						}
 					]
 				},
