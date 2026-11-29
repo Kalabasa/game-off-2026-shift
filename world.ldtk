@@ -13161,7 +13161,10 @@
 			"__bgPos": null,
 			"externalRelPath": null,
 			"fieldInstances": [
-				{ "__identifier": "name", "__type": "String", "__value": "", "__tile": null, "defUid": 98, "realEditorValues": [] },
+				{ "__identifier": "name", "__type": "String", "__value": "Secret project", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Secret project"]
+				}] },
 				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] },
 				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": false, "__tile": null, "defUid": 101, "realEditorValues": [] },
 				{ "__identifier": "exit", "__type": "Bool", "__value": false, "__tile": null, "defUid": 102, "realEditorValues": [] }
@@ -13553,7 +13556,10 @@
 			"__bgPos": null,
 			"externalRelPath": null,
 			"fieldInstances": [
-				{ "__identifier": "name", "__type": "String", "__value": "", "__tile": null, "defUid": 98, "realEditorValues": [] },
+				{ "__identifier": "name", "__type": "String", "__value": "Empty warehouse", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Empty warehouse"]
+				}] },
 				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] },
 				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": false, "__tile": null, "defUid": 101, "realEditorValues": [] },
 				{ "__identifier": "exit", "__type": "Bool", "__value": false, "__tile": null, "defUid": 102, "realEditorValues": [] }
@@ -14001,7 +14007,10 @@
 			"__bgPos": null,
 			"externalRelPath": null,
 			"fieldInstances": [
-				{ "__identifier": "name", "__type": "String", "__value": "", "__tile": null, "defUid": 98, "realEditorValues": [] },
+				{ "__identifier": "name", "__type": "String", "__value": "Sewer", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["Sewer"]
+				}] },
 				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] },
 				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": false, "__tile": null, "defUid": 101, "realEditorValues": [] },
 				{ "__identifier": "exit", "__type": "Bool", "__value": false, "__tile": null, "defUid": 102, "realEditorValues": [] }
@@ -14382,7 +14391,10 @@
 			"__bgPos": null,
 			"externalRelPath": null,
 			"fieldInstances": [
-				{ "__identifier": "name", "__type": "String", "__value": "", "__tile": null, "defUid": 98, "realEditorValues": [] },
+				{ "__identifier": "name", "__type": "String", "__value": "House", "__tile": null, "defUid": 98, "realEditorValues": [{
+					"id": "V_String",
+					"params": ["House"]
+				}] },
 				{ "__identifier": "music_silent", "__type": "Bool", "__value": false, "__tile": null, "defUid": 99, "realEditorValues": [] },
 				{ "__identifier": "hide_from_map", "__type": "Bool", "__value": false, "__tile": null, "defUid": 101, "realEditorValues": [] },
 				{ "__identifier": "exit", "__type": "Bool", "__value": false, "__tile": null, "defUid": 102, "realEditorValues": [] }
