@@ -34,7 +34,13 @@ import { WorldMap } from "./map";
 import { isMusicOn, toggleMusic, updateMusic } from "./music";
 import { Player } from "./player";
 import { PostprocessFilter } from "./postprocess";
-import { countMimicTargets, countSpecimens, findMimicTargetWithTag, hasTileTag, Room } from "./room";
+import {
+  countMimicTargets,
+  countSpecimens,
+  findMimicTargetWithTag,
+  hasTileTag,
+  Room,
+} from "./room";
 import { scenes } from "./scenes";
 import { SettingsMenu } from "./settings_menu";
 import {
@@ -185,9 +191,13 @@ function fit() {
     hudStrip.view.y + (gameHeight * scale) / 2,
   );
   paper.scale.set(
-    ((Math.floor(room.level.worldX / pxWid) % 2 === 0 ? 1 : -1) * pxWid * scale) /
+    ((Math.floor(room.level.worldX / pxWid) % 2 === 0 ? 1 : -1) *
+      pxWid *
+      scale) /
       paper.texture.width,
-    ((Math.floor(room.level.worldY / pxHei) % 2 === 0 ? 1 : -1) * gameHeight * scale) /
+    ((Math.floor(room.level.worldY / pxHei) % 2 === 0 ? 1 : -1) *
+      gameHeight *
+      scale) /
       paper.texture.height,
   );
   settingsMenu.view.scale.set(scale);
@@ -483,7 +493,7 @@ function update() {
   }
 
   const dLogZoom = Math.log(
-    [0.991, 0.991, 0.991, 0.999, 1][
+    [0.991, 0.991, 0.994, 1, 1.01][
       player.mimicEvaluation?.playerIndicator ?? 0
     ] / zoom,
   );
