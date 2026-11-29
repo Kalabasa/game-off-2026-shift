@@ -1,6 +1,8 @@
-import { Container } from "pixi.js";
+import { Container, Sprite } from "pixi.js";
 import { runDelayed } from "../clock";
 import { FPS } from "../constants";
+import { Preconditions } from "../preconditions";
+import { getTileTexture } from "../room";
 import { RoomName } from "../room_name";
 import { createBitmapText } from "../text";
 import type { Scene } from ".";
@@ -22,15 +24,23 @@ export const roomBlockScene: Scene = {
       textAbove.anchor.set(0.5);
       content.addChild(textAbove);
 
+      const tile = new Sprite({
+        texture: getTileTexture(
+          Preconditions.require(room.player.getMimicTarget()),
+        ),
+        anchor: { x: 0, y: 0.5 },
+      });
       const roomName = new RoomName();
       roomName.fit(room);
       roomName.render(indicator);
       const roomNameBounds = roomName.view.getLocalBounds();
+      const tileWithRoomNameWidth = tile.width + roomNameBounds.width;
+      tile.position.set(Math.round(-tileWithRoomNameWidth / 2), 16);
       roomName.view.x = Math.round(
-        -(roomNameBounds.minX + roomNameBounds.maxX) / 2,
+        tile.x + tile.width - roomNameBounds.minX,
       );
       roomName.view.y = 16;
-      content.addChild(roomName.view);
+      content.addChild(tile, roomName.view);
 
       const textBelow = createBitmapText(
         "I need a different morph around here",
