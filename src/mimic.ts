@@ -490,12 +490,20 @@ function evaluateCabinetMimic(room: Room, player?: Player): MimicEvaluation {
     return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
   }
 
-  const blockedInFrontIndicator = findBlockedInFrontIndicator(room, player);
-  if (blockedInFrontIndicator) {
+  const blockedPosInFront = findBlockedInFront(room, player);
+  if (
+    blockedPosInFront &&
+    !room.hasTag(blockedPosInFront.x, blockedPosInFront.y, TileTagName.Bed)
+  ) {
     return {
       tier: 0,
       playerIndicator: 0,
-      worldIndicator: blockedInFrontIndicator,
+      worldIndicator: {
+        room: false,
+        ...blockedPosInFront,
+        type: "block",
+        tier: 0,
+      },
     };
   }
 
