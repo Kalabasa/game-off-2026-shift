@@ -395,7 +395,7 @@ export class Room {
       ...this.getGuards().map((guard) => guard.aimLineView),
       this.particles.view,
       this.ghosts.view,
-      ...this.getGuards().map((guard) => guard.alertIcon.view),
+      ...this.getGuards().map((guard) => guard.alertEffect.view),
       this.eggs.view,
       this.specimens.view,
       ...this.enemies.map((enemy) => enemy.glow.view),
@@ -591,7 +591,7 @@ export class Room {
     this.enemies.push(guard);
     this.spriteView.addChild(guard.view);
     this.view.addChildAt(guard.aimLineView, this.view.getChildIndex(this.particles.view));
-    this.view.addChild(guard.alertIcon.view);
+    this.view.addChild(guard.alertEffect.view);
     this.view.addChild(guard.glow.view);
   }
 
@@ -599,7 +599,7 @@ export class Room {
     this.enemies.splice(this.enemies.indexOf(guard), 1);
     guard.view.destroy();
     guard.aimLineView.destroy();
-    guard.alertIcon.view.destroy();
+    guard.alertEffect.view.destroy();
     guard.glow.view.destroy();
   }
 

@@ -4,6 +4,7 @@ import { awakeScene } from "./awake";
 import { blendingInScene } from "./blending_in";
 import { camoScene } from "./camo";
 import { decoyScene } from "./decoy";
+import { detectionScene } from "./detection";
 import { firstEatScene } from "./first_eat";
 import { firstEatOfTypeScene } from "./first_eat_of_type";
 import { mapScene } from "./map";
@@ -21,6 +22,7 @@ export const scenes: Scene[] = [
   secondEatScene,
   firstEatOfTypeScene,
   blendingInScene,
+  detectionScene,
   mapScene,
   camoScene,
   decoyScene,

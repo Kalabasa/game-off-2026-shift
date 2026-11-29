@@ -109,7 +109,7 @@ export class Guard extends Enemy {
   });
   readonly aimLineView = new Graphics();
   private readonly voice = new GuardVoice();
-  readonly alertIcon = new AlertIcon(this.voice);
+  readonly alertEffect = new AlertEffect(this.voice);
   private alertState = AlertState.Idle;
   private framesSinceAlertStateSwitch = Infinity;
   private target: Target | null = null;
@@ -167,16 +167,16 @@ export class Guard extends Enemy {
           creatureProb > 0 &&
           creatureProb < room.field.getMaxProbability() * 1e-9
         ) {
-          this.alertIcon.show(AlertState.Alert, this.alertState, 0);
+          this.alertEffect.show(AlertState.Alert, this.alertState, 0);
         }
       } else if (
         this.alertState === AlertState.Sus &&
         this.framesSinceAlertStateSwitch > 0
       ) {
-        this.alertIcon.show(AlertState.Sus, this.alertState, 0);
+        this.alertEffect.show(AlertState.Sus, this.alertState, 0);
       }
     }
-    this.alertIcon.update();
+    this.alertEffect.update();
     if (!this.target) this.acquireTarget(room);
 
     const isCloseRange =
@@ -351,7 +351,7 @@ export class Guard extends Enemy {
     const isWestward = isAngleWestward(spriteAngle);
     this.view.scale.x = isWestward ? -1 : 1;
 
-    this.alertIcon.render(this.x, this.y - 19, this.recognitionProgress);
+    this.alertEffect.render(this.x, this.y - 19, this.recognitionProgress);
     this.glow.render(this.x, this.y);
 
     this.aimLineView.clear();
@@ -444,7 +444,7 @@ export class Guard extends Enemy {
     ) {
       iconDelay = 5 + Math.random() * 30;
     }
-    this.alertIcon.show(alertState, lastAlertState, iconDelay);
+    this.alertEffect.show(alertState, lastAlertState, iconDelay);
 
     // recalculate next frame
     this.target = null;
@@ -822,8 +822,9 @@ function getVisibleCellPositions(
   return cellPositions;
 }
 
-class AlertIcon {
-  readonly view = new Container({ visible: false });
+class AlertEffect {
+  private readonly icon = new AlertIcon();
+  readonly view = this.icon.view;
   private readonly sprite = new Sprite({ anchor: 0.5 });
   private readonly unfilledSprite = new Sprite({
     texture: ICONS_SHEET.textures["sus-0"],
@@ -832,12 +833,11 @@ class AlertIcon {
   private readonly unfilledMask = new Graphics();
   private alertState = AlertState.Idle;
   private lastAlertState = AlertState.Idle;
-  private height = 0;
-  private velocity = 0;
   private timeout = 0;
   private delay = 0;
 
   constructor(private readonly voice: GuardVoice) {
+    this.view.visible = false;
     this.unfilledSprite.mask = this.unfilledMask;
     this.view.addChild(this.sprite, this.unfilledSprite, this.unfilledMask);
   }
@@ -846,8 +846,7 @@ class AlertIcon {
     this.sprite.texture = ALERT_ICONS[alertState];
     this.alertState = alertState;
     this.lastAlertState = lastAlertState;
-    this.height = 0;
-    this.velocity = 1.5;
+    this.icon.bounce();
     this.timeout = 60;
     this.delay = delay;
   }
@@ -862,12 +861,7 @@ class AlertIcon {
     }
     if (this.timeout > 0) this.timeout--;
 
-    this.velocity -= 0.15;
-    this.height += this.velocity;
-    if (this.height < 0) {
-      this.height = 0;
-      this.velocity *= -0.4;
-    }
+    this.icon.update();
   }
 
   render(x: number, y: number, recognitionProgress: number) {
@@ -876,7 +870,7 @@ class AlertIcon {
     this.view.visible =
       this.delay <= 0 &&
       (this.timeout > 0 || (this.view.visible && isSusInProgress));
-    this.view.position.set(Math.round(x), Math.round(y - this.height));
+    this.icon.render(x, y);
 
     this.unfilledSprite.visible = isSus;
     const { frame } = this.sprite.texture;
@@ -892,5 +886,29 @@ class AlertIcon {
         frame.height - filledRows,
       )
       .fill(WHITE);
+  }
+}
+
+export class AlertIcon {
+  readonly view = new Container();
+  private height = 0;
+  private velocity = 0;
+
+  bounce() {
+    this.height = 0;
+    this.velocity = 1.5;
+  }
+
+  update() {
+    this.velocity -= 0.15;
+    this.height += this.velocity;
+    if (this.height < 0) {
+      this.height = 0;
+      this.velocity *= -0.4;
+    }
+  }
+
+  render(x: number, y: number) {
+    this.view.position.set(Math.round(x), Math.round(y - this.height));
   }
 }

@@ -1,11 +1,11 @@
-import { AnimatedSprite, Container, Sprite, Ticker } from "pixi.js";
+import { AnimatedSprite, Container } from "pixi.js";
 import { createBitmapText } from "../text";
 import { ICONS_SHEET } from "../guard";
-import { createDiorama } from "./diorama";
+import { addAlertIcon, createDiorama } from "./diorama";
 import type { Scene } from ".";
 import type { Room } from "../room";
 import { getMimicProperties } from "../mimic";
-import { FPS, TileTagName } from "../constants";
+import { TileTagName } from "../constants";
 import { getTagFrames } from "../animation";
 import { Preconditions } from "../preconditions";
 
@@ -101,37 +101,12 @@ export const blendingInScene: Scene = {
       dioramaRow.addChild(diorama);
       if (!iconNames[i]) return;
 
-      const icon = new Sprite(ICONS_SHEET.textures[iconNames[i]]);
-      icon.anchor.set(0.5);
-      icon.position.set(2.5 * 16, 1.5 * 16);
-      diorama.addChild(icon);
-
-      let height = 0;
-      let velocity = 1.5;
-      let bounceFrames = 0;
-      let elapsedMs = 0;
-      const bounceIcon = ({ deltaMS }: Ticker) => {
-        elapsedMs += deltaMS;
-        while (elapsedMs >= 1000 / FPS) {
-          elapsedMs -= 1000 / FPS;
-          if (bounceFrames === 60) {
-            height = 0;
-            velocity = 1.5;
-            bounceFrames = 0;
-          }
-          bounceFrames++;
-
-          velocity -= 0.15;
-          height += velocity;
-          if (height < 0) {
-            height = 0;
-            velocity *= -0.4;
-          }
-        }
-        icon.y = 1.5 * 16 - Math.round(height);
-      };
-      Ticker.shared.add(bounceIcon);
-      icon.on("destroyed", () => Ticker.shared.remove(bounceIcon));
+      addAlertIcon(
+        diorama,
+        ICONS_SHEET.textures[iconNames[i]],
+        2.5 * 16,
+        1.5 * 16,
+      );
     });
     content.addChild(dioramaRow);
 
