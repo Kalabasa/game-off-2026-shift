@@ -36,7 +36,7 @@ function createGlowTexture(color: string, darkColor: string, radius: number) {
       const dist = Math.hypot(x + 0.5 - radius, y + 0.5 - radius);
       if (dist > radius) continue;
       const intensity = (1 - dist / radius) ** 2;
-      const band = Math.min(Math.floor((1 - intensity) * 9), 8);
+      const band = Math.min(Math.floor((1 - intensity) * 8), 7);
       const bandColors = [color, darkColor, BLACK];
       const fromColor = bandColors[Math.floor(band / 4)];
       const toColor = bandColors[Math.ceil(band / 4)];

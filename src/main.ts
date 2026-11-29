@@ -12,6 +12,7 @@ import {
   Texture,
 } from "pixi.js";
 import m6x11Url from "../assets/m6x11.ttf?url";
+import paperUrl from "../assets/papel.jpg?url";
 import {
   runDelayed,
   runDelayedReal,
@@ -142,6 +143,14 @@ const hudStrip = new HudStrip();
 hudStrip.view.addChild(map.view);
 app.stage.addChild(hudStrip.view);
 
+const paper = new Sprite({
+  texture: await Assets.load<Texture>(paperUrl),
+  blendMode: "multiply",
+  alpha: 0.1,
+  anchor: 0.5,
+});
+app.stage.addChild(paper);
+
 function fit() {
   const { pxWid, pxHei } = room.level;
   gameTexture.resize(app.screen.width, app.screen.height);
@@ -171,6 +180,16 @@ function fit() {
   postprocessFilter.setScreenTransform(screen.x, screen.y, scale);
   hudStrip.view.scale.set(scale);
   hudStrip.view.position.set(screen.x, screen.y - HUD_STRIP_HEIGHT * scale);
+  paper.position.set(
+    hudStrip.view.x + (pxWid * scale) / 2,
+    hudStrip.view.y + (gameHeight * scale) / 2,
+  );
+  paper.scale.set(
+    ((Math.floor(room.level.worldX / pxWid) % 2 === 0 ? 1 : -1) * pxWid * scale) /
+      paper.texture.width,
+    ((Math.floor(room.level.worldY / pxHei) % 2 === 0 ? 1 : -1) * gameHeight * scale) /
+      paper.texture.height,
+  );
   settingsMenu.view.scale.set(scale);
   settingsMenu.view.position.set(screen.x, screen.y);
   vignette.view.position.set(screen.x, screen.y);
@@ -357,6 +376,7 @@ app.ticker.add((t) => {
   vignette.view.visible = settingsMenu.isVisualFxOn();
   vignette.render();
   postprocessFilter.enabled = settingsMenu.isVisualFxOn();
+  paper.visible = settingsMenu.isVisualFxOn();
   postprocessFilter.render(room);
   hudStrip.render(room);
   map.view.visible = player.getEggs().has(TileTagName.EggMap);
