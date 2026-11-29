@@ -530,7 +530,9 @@ function evaluateGasTankMimic(room: Room, player?: Player): MimicEvaluation {
   if (
     !room.hadTag(TileTagName.GasTank) &&
     !room.hadTag(TileTagName.Desk) &&
-    !room.hadTag(TileTagName.LabFurniture)
+    !room.hadTag(TileTagName.LabFurniture) &&
+    !room.hadTag(TileTagName.HazardFloor) &&
+    !room.hadTag(TileTagName.Pipes)
   ) {
     return {
       tier: 0,
@@ -553,7 +555,16 @@ function evaluateGasTankMimic(room: Room, player?: Player): MimicEvaluation {
     return { tier: 0, playerIndicator: 0, worldIndicator: blockedIndicator };
   }
 
+  if (room.hasTag(x, y, TileTagName.HazardFloor)) {
+    return makeEvaluation(3, room.getTilePos(x, y));
+  }
+
   const adjacentPositions = getAdjacentPositions(room, x, y);
+  const adjacentPipesPos = adjacentPositions.find((pos) =>
+    room.hasTag(pos.x, pos.y, TileTagName.Pipes),
+  );
+  if (adjacentPipesPos) return makeEvaluation(3, adjacentPipesPos);
+
   const adjacentLabFurniturePos = adjacentPositions.find((pos) =>
     room.hasTag(pos.x, pos.y, TileTagName.LabFurniture),
   );
