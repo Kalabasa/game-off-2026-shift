@@ -13,7 +13,7 @@ export const roomBlockScene: Scene = {
     if (isPlayed || !indicator?.room || indicator.type !== "block") return;
 
     isPlayed = true;
-    runDelayed(1 * FPS, () => {
+    runDelayed(0.5 * FPS, () => {
       const content = new Container();
 
       const textAbove = createBitmapText(
