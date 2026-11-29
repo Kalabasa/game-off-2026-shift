@@ -15,9 +15,12 @@ export const camoScene: Scene = {
         ? [
             {
               mode: "player",
-              content: createBitmapText("i have acquired IRIDOPHORE"),
+              content: createBitmapText("I have acquired IRIDOPHORE"),
             },
-            { mode: "system", content: createBitmapText("[MORPHS are more convincing]") },
+            {
+              mode: "system",
+              content: createBitmapText("[MORPHS are more convincing]"),
+            },
           ]
         : { mode: "system", content: createBitmapText("[IRIDOPHORE lost]") },
     );

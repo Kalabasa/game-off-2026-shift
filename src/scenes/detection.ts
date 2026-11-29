@@ -31,7 +31,7 @@ export const detectionScene: Scene = {
 
       const content = new Container();
       const textAbove = createBitmapText(
-        "i'll get noticed if they're in range",
+        "I'll get noticed if they're in range",
       );
       content.addChild(textAbove);
 
@@ -99,7 +99,7 @@ export const detectionScene: Scene = {
       textAbove.x = dioramaRow.width / 2;
 
       const textBelow = createBitmapText(
-        "the better i blend in, the smaller my detection range",
+        "The better i blend in, the smaller my detection range",
       );
       textBelow.anchor.set(0.5, 0);
       textBelow.position.set(

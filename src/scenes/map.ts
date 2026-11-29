@@ -15,7 +15,7 @@ export const mapScene: Scene = {
         ? [
             {
               mode: "player",
-              content: createBitmapText("i have acquired ECHOLOCATION"),
+              content: createBitmapText("I have acquired ECHOLOCATION"),
             },
             { mode: "system", content: createBitmapText("[MAP revealed]") },
           ]

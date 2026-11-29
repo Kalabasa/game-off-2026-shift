@@ -15,7 +15,7 @@ export const shippingIntroScene: Scene = {
     isPlayed = true;
     dialog.show({
       mode: "player",
-      content: createBitmapText("that FORKLIFT and TRUCK is my way out"),
+      content: createBitmapText("That FORKLIFT is my way out"),
     });
   },
 };

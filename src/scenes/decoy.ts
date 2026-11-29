@@ -15,7 +15,7 @@ export const decoyScene: Scene = {
         ? [
             {
               mode: "player",
-              content: createBitmapText("i have acquired EXUVIA"),
+              content: createBitmapText("I have acquired EXUVIA"),
             },
             { mode: "system", content: createBitmapText("[press X to MOLT]") },
           ]

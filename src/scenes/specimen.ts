@@ -9,11 +9,11 @@ export const specimenScene: Scene = {
     if (!isFirstPickUpPlayed && room.player.isCarryingSpecimen()) {
       isFirstPickUpPlayed = true;
       dialog.show([
-        { mode: "player", content: createBitmapText("i found a HATCHLING") },
+        { mode: "player", content: createBitmapText("I found a HATCHLING") },
         {
           mode: "player",
           content: createBitmapText(
-            "rescuing HATCHLINGS will make it harder to blend in",
+            "Rescuing HATCHLINGS will make it harder to blend in",
           ),
         },
       ]);
@@ -25,7 +25,7 @@ export const specimenScene: Scene = {
     lastRescuedSpecimenCount = rescuedSpecimenCount;
     dialog.show({
       mode: "player",
-      content: createBitmapText("rescued HATCHLING"),
+      content: createBitmapText("HATCHLING rescued"),
     });
   },
 };

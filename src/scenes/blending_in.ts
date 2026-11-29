@@ -77,7 +77,7 @@ export const blendingInScene: Scene = {
     ];
 
     const content = new Container();
-    const textAbove = createBitmapText("i must BLEND IN to avoid detection");
+    const textAbove = createBitmapText("I must BLEND IN to avoid detection");
     content.addChild(textAbove);
 
     const dioramaRow = new Container();
@@ -114,9 +114,9 @@ export const blendingInScene: Scene = {
     textAbove.x = dioramaRow.width / 2;
 
     const textBelow = createBitmapText(
-      "hmm, these " +
+      "Hmm, " +
         getMimicProperties(TileTagName.DeskChair).name.toUpperCase() +
-        "S like facing the CONSOLES..",
+        "S face these CONSOLES..",
     );
     textBelow.anchor.set(0.5, 0);
     textBelow.position.set(

@@ -1,5 +1,6 @@
 import { createBitmapText, createTextWithMimicName } from "../text";
 import type { Scene } from ".";
+import { getMimicProperties } from "../mimic";
 
 let isPlayed = false;
 
@@ -13,7 +14,22 @@ export const firstEatScene: Scene = {
     dialog.show([
       {
         mode: "player",
-        content: createTextWithMimicName("i have learned ", mimicTarget),
+        content: createBitmapText(
+          "Did i just eat a whole " +
+            getMimicProperties(mimicTarget).name +
+            "?\nI must be really hungry",
+        ),
+      },
+      {
+        mode: "player",
+        content: createBitmapText("Wait.. This is not hunger.. This is power!"),
+      },
+      {
+        mode: "player",
+        content: createTextWithMimicName(
+          "I have gained the ability to mimic ",
+          mimicTarget,
+        ),
       },
       { mode: "system", content: createBitmapText("[press SPACE to MORPH]") },
     ]);

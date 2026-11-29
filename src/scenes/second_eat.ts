@@ -13,9 +13,12 @@ export const secondEatScene: Scene = {
     dialog.show([
       {
         mode: "player",
-        content: createTextWithMimicName("i have learned ", mimicTarget),
+        content: createTextWithMimicName("I have learned ", mimicTarget),
       },
-      { mode: "system", content: createBitmapText("[HOLD down SPACE to CHOOSE]") },
+      {
+        mode: "system",
+        content: createBitmapText("[HOLD down SPACE to CHOOSE]"),
+      },
     ]);
   },
 };

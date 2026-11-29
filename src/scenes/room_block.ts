@@ -17,7 +17,7 @@ export const roomBlockScene: Scene = {
       const content = new Container();
 
       const textAbove = createBitmapText(
-        "this morph seems out of place in this room",
+        "This morph seems out of place in this area",
       );
       textAbove.anchor.set(0.5);
       content.addChild(textAbove);
@@ -32,7 +32,9 @@ export const roomBlockScene: Scene = {
       roomName.view.y = 16;
       content.addChild(roomName.view);
 
-      const textBelow = createBitmapText("need a different morph");
+      const textBelow = createBitmapText(
+        "I need a different morph around here",
+      );
       textBelow.anchor.set(0.5);
       textBelow.y = 32;
       content.addChild(textBelow);
