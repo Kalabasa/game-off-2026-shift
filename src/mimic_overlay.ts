@@ -74,7 +74,7 @@ for (let row = 0; row < 256; row++) {
           (VIGNETTE_END - distanceFromEdge) / (VIGNETTE_END - VIGNETTE_START),
           0.2,
         ),
-        1,
+        0.8,
       ) ** 2;
     vignetteImageData.data.set(
       [brightness * 255, brightness * 255, brightness * 255, 255],
