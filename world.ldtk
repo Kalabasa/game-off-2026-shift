@@ -2114,6 +2114,28 @@
 							}] }],
 							"__worldX": 2272,
 							"__worldY": -176
+						},
+						{
+							"__identifier": "TestPlayer",
+							"__grid": [10,3],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
+							"__smartColor": "#FFFFFF",
+							"iid": "436d0330-e4f0-11f1-835e-416549c23cae",
+							"width": 10,
+							"height": 10,
+							"defUid": 77,
+							"px": [168,56],
+							"fieldInstances": [
+								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": ["DeskChair"], "__tile": null, "defUid": 78, "realEditorValues": [{
+									"id": "V_String",
+									"params": ["DeskChair"]
+								}] },
+								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
+							],
+							"__worldX": 2408,
+							"__worldY": -136
 						}
 					]
 				},
@@ -4312,28 +4334,6 @@
 							],
 							"__worldX": 1752,
 							"__worldY": 24
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [14,7],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "436d0330-e4f0-11f1-835e-416549c23cae",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [232,120],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": ["DeskChair"], "__tile": null, "defUid": 78, "realEditorValues": [{
-									"id": "V_String",
-									"params": ["DeskChair"]
-								}] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
-							],
-							"__worldX": 1832,
-							"__worldY": 120
 						}
 					]
 				},

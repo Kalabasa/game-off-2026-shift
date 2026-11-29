@@ -27,7 +27,7 @@ import { forEachVisibleCellPos } from "./vision";
 
 export const MIN_TARGET_P = 1e-4;
 const AIM_REACHABLE_TILE_RANGE = 3;
-const AIM_MIN_RECOGNITION = 1.7;
+const AIM_MIN_RECOGNITION = 1.4;
 const AIM_TIME_FAR = 50;
 const AIM_TIME_CLOSE = 15;
 const AIM_CLOSE_RANGE = 2;
@@ -85,8 +85,8 @@ const ALERT_BEHAVIORS: Record<
     stopTileRange: 12,
     stopPause: 0,
     turnPause: 60,
-    enterPause: 60,
-    turnRate: 0.005,
+    enterPause: 30,
+    turnRate: 0.006,
   },
   [AlertState.Alert]: {
     speed: 1.1,
