@@ -18,7 +18,7 @@ export class Glow {
       texture,
       anchor: 0.5,
       alpha,
-      blendMode: "add",
+      blendMode: "color-dodge",
     });
   }
 
@@ -35,7 +35,8 @@ function createGlowTexture(color: string, darkColor: string, radius: number) {
     for (let x = 0; x < glowImageData.width; x++) {
       const dist = Math.hypot(x + 0.5 - radius, y + 0.5 - radius);
       if (dist > radius) continue;
-      const band = Math.min(Math.floor((dist / radius) * 9), 8);
+      const intensity = (1 - dist / radius) ** 2;
+      const band = Math.min(Math.floor((1 - intensity) * 9), 8);
       const bandColors = [color, darkColor, BLACK];
       const fromColor = bandColors[Math.floor(band / 4)];
       const toColor = bandColors[Math.ceil(band / 4)];

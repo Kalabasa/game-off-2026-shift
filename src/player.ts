@@ -71,7 +71,7 @@ export class Player extends Creature {
     anchor: { x: 0.5, y: 0.67 },
   });
   private readonly specimenSprite = new Sprite({ anchor: { x: 0.5, y: 1 } });
-  readonly glow = new Glow(PLAYER, PLAYER_DARK, 32, 0.04);
+  readonly glow = new Glow(PLAYER, PLAYER_DARK, 48, 0);
   readonly mimicGraphics: MimicGraphics;
   won = false;
   private deadFrames = 0;
@@ -395,6 +395,7 @@ export class Player extends Creature {
   render(room: Room) {
     this.view.visible = !this.won;
     this.glow.view.visible = !this.won;
+    this.glow.view.alpha = 0.6 - 0.1 * (this.mimicEvaluation?.tier ?? 0);
     this.glow.render(this.x, this.y);
 
     const direction = getDirection(this.faceAngle);

@@ -15,7 +15,7 @@ const NEAR_EXPOSURE = 1.0;
 const FAR_EXPOSURE = 1e-18;
 export abstract class Enemy extends Walker {
   abstract readonly view: Sprite;
-  readonly glow = new Glow(VISION_LIGHT, VISION, 64, 0.02);
+  readonly glow = new Glow(VISION_LIGHT, VISION, 128, 0.4);
   protected los: { x: number; y: number }[] = [];
   private losKey: string | null = null;
   private fov: { x: number; y: number; exposure: number }[] = [];
