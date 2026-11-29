@@ -96,10 +96,10 @@ export abstract class Enemy extends Walker {
           y: detectedCreature.y,
         });
       }
-    } else if (!this.isAnyCreatureInVision(room)) {
-      this.recognitionProgress = 0;
-    } else {
+    } else if (this.isAnyCreatureInVision(room)) {
       this.recognitionProgress = Math.max(0, this.recognitionProgress - 0.004);
+    } else {
+      this.recognitionProgress = 0;
     }
   }
 
