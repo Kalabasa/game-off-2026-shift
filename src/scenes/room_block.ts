@@ -15,6 +15,7 @@ export const roomBlockScene: Scene = {
     if (isPlayed || !indicator?.room || indicator.type !== "block") return;
 
     isPlayed = true;
+    const mimicTarget = Preconditions.require(room.player.getMimicTarget());
     runDelayed(0.5 * FPS, () => {
       const content = new Container();
 
@@ -25,9 +26,7 @@ export const roomBlockScene: Scene = {
       content.addChild(textAbove);
 
       const tile = new Sprite({
-        texture: getTileTexture(
-          Preconditions.require(room.player.getMimicTarget()),
-        ),
+        texture: getTileTexture(mimicTarget),
         anchor: { x: 0, y: 0.5 },
       });
       const roomName = new RoomName();
