@@ -77,7 +77,7 @@ const ALERT_BEHAVIORS: Record<
   [AlertState.Idle]: {
     speed: 0.4,
     stopTileRange: 0,
-    stopPause: 200,
+    stopPause: 300,
     turnPause: 0,
     enterPause: 180,
     turnRate: 0.003,
