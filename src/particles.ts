@@ -1,5 +1,5 @@
 import { Graphics } from "pixi.js";
-import { PLAYER, RED, WHITE } from "./colors";
+import { FURNITURE, FURNITURE_DARK, PLAYER, RED, WHITE } from "./colors";
 
 interface Particle {
   x: number;
@@ -18,13 +18,7 @@ export class Particles {
   private readonly particles: Particle[] = [];
 
   addShotTrail(fromX: number, fromY: number, toX: number, toY: number) {
-    const minSpacing = 1;
     const maxSpacing = 4;
-    const maxSpeed = 0.6;
-    const baseAccel = 0.004;
-    const dampenFactor = 0.95;
-    const minLife = 10;
-    const maxLife = 40;
 
     const dx = toX - fromX;
     const dy = toY - fromY;
@@ -33,13 +27,13 @@ export class Particles {
     const dirY = dy / dist;
 
     for (
-      let d = randomBetween(0, maxSpacing);
+      let d = Math.random() * maxSpacing;
       d < dist;
-      d += randomBetween(minSpacing, maxSpacing)
+      d += 1 + Math.random() * (maxSpacing - 1)
     ) {
-      const side = Math.random() < 0.5 ? -1 : 1;
-      const trailSpeed = Math.random() * maxSpeed;
-      const accel = side * (0.5 + Math.random()) * baseAccel;
+      const trailSpeed = Math.random() * 0.6;
+      const accel =
+        (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random()) * 0.004;
       this.particles.push({
         x: fromX + dirX * d,
         y: fromY + dirY * d,
@@ -47,21 +41,17 @@ export class Particles {
         vy: dirY * trailSpeed,
         ax: (-dirX - dirY) * accel,
         ay: (-dirY + dirX) * accel,
-        dampenFactor,
-        life: randomBetween(minLife, maxLife),
+        dampenFactor: 0.95,
+        life: 10 + Math.random() * 30,
         color: WHITE,
       });
     }
   }
 
   addShotSparks(x: number, y: number) {
-    const count = 15;
     const maxSpeed = 2.5;
-    const dampenFactor = 0.8;
-    const minLife = 10;
-    const maxLife = 20;
 
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < 15; i++) {
       this.particles.push({
         x,
         y,
@@ -69,18 +59,14 @@ export class Particles {
         vy: (Math.random() * 2 - 1) * maxSpeed,
         ax: 0,
         ay: 0,
-        dampenFactor,
-        life: randomBetween(minLife, maxLife),
+        dampenFactor: 0.8,
+        life: 10 + Math.random() * 10,
         color: WHITE,
       });
     }
   }
 
   addTripwireParticles(x: number, y: number, vx: number, vy: number) {
-    const dampenFactor = 0.9;
-    const minLife = 15;
-    const maxLife = 30;
-
     this.particles.push({
       x,
       y,
@@ -88,8 +74,8 @@ export class Particles {
       vy,
       ax: -vx / 30,
       ay: -vy / 30,
-      dampenFactor,
-      life: randomBetween(minLife, maxLife),
+      dampenFactor: 0.9,
+      life: 15 + Math.random() * 15,
       color: RED,
     });
   }
@@ -101,51 +87,58 @@ export class Particles {
     dirX: number,
     dirY: number,
   ) {
-    const count = 40;
-    const maxSpeed = 1.5;
     const spread = 1;
-    const gravity = 0.15;
-    const dampenFactor = 0.85;
-    const life = 6;
 
-    for (let i = 0; i < count; i++) {
-      const speed = Math.random() * maxSpeed;
+    for (let i = 0; i < 40; i++) {
+      const speed = Math.random() * 1.5;
       this.particles.push({
         x: x + (Math.random() - 0.5) * size,
         y: y + (Math.random() - 0.5) * size,
         vx: dirX * speed + (Math.random() * 2 - 1) * spread,
         vy: dirY * speed + (Math.random() * 2 - 1) * spread,
         ax: 0,
-        ay: gravity,
-        dampenFactor,
-        life,
+        ay: 0.15,
+        dampenFactor: 0.85,
+        life: 6,
         color: WHITE,
       });
     }
   }
 
   addEggSplat(x: number, y: number, dirX: number, dirY: number) {
-    const count = 12;
-    const minSpeed = 0.25;
-    const maxSpeed = 0.75;
     const spread = 0.6;
-    const gravity = 0.12;
-    const dampenFactor = 0.9;
-    const minLife = 6;
-    const maxLife = 12;
 
-    for (let i = 0; i < count; i++) {
-      const speed = randomBetween(minSpeed, maxSpeed);
+    for (let i = 0; i < 12; i++) {
+      const speed = 0.25 + Math.random() * 0.5;
       this.particles.push({
         x,
         y,
         vx: dirX * speed + (Math.random() * 2 - 1) * spread,
         vy: dirY * speed + (Math.random() * 2 - 1) * spread,
         ax: 0,
-        ay: gravity,
-        dampenFactor,
-        life: randomBetween(minLife, maxLife),
+        ay: 0.12,
+        dampenFactor: 0.9,
+        life: 6 + Math.random() * 6,
         color: PLAYER,
+      });
+    }
+  }
+
+  addEatParticles(x: number, y: number, dirX: number, dirY: number) {
+    const spread = 0.9;
+
+    for (let i = 0; i < 20; i++) {
+      const speed = 0.5 + Math.random();
+      this.particles.push({
+        x: x + dirY * (Math.random() * 2 - 1) * 3,
+        y: y + dirX * (Math.random() * 2 - 1) * 3,
+        vx: dirX * speed + (Math.random() * 2 - 1) * spread,
+        vy: -1 + dirY * speed + (Math.random() * 2 - 1) * spread,
+        ax: 0,
+        ay: 0.2,
+        dampenFactor: 0.8,
+        life: 6 + 8 * Math.random() ** 2,
+        color: Math.random() < 0.5 ? FURNITURE : FURNITURE_DARK,
       });
     }
   }
@@ -169,8 +162,4 @@ export class Particles {
       this.view.rect(Math.round(x), Math.round(y), 1, 1).fill(color);
     }
   }
-}
-
-function randomBetween(min: number, max: number): number {
-  return min + Math.random() * (max - min);
 }

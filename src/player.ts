@@ -740,6 +740,14 @@ export class Player extends Creature {
 
     if (progress < 1) return;
     this.eating = undefined;
+    const dirX = Math.cos(this.faceAngle);
+    const dirY = Math.sin(this.faceAngle);
+    room.particles.addEatParticles(
+      this.x + dirX * room.tileSize * 0.3,
+      this.y + dirY * room.tileSize * 0.3,
+      dirX,
+      dirY,
+    );
     const eggTag = [
       TileTagName.EggMap,
       TileTagName.EggCamo,
