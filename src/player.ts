@@ -50,7 +50,7 @@ import {
 } from "./room";
 
 export const PLAYER_SPEED = 1.1;
-const EAT_DURATION = 60;
+const EAT_DURATION = 45;
 const LAUNCHER_COOLDOWN = 60;
 
 export enum EggState {
@@ -420,17 +420,22 @@ export class Player extends Creature {
     this.glow.view.alpha = 0.5 - 0.05 * (this.mimicEvaluation?.tier ?? 0);
     this.glow.render(this.x, this.y);
 
-    const direction = getDirection(this.faceAngle);
-    const walkBob = !this.isWalking
-      ? 0
-      : this.mimicTarget
+    let offsetY = 0;
+    if (this.isEating()) {
+      offsetY = Preconditions.require(this.eating).frames < 4 ? -1 : 0;
+    } else if (this.isWalking) {
+      offsetY = this.mimicTarget
         ? performance.now() % 300 >= 150
           ? -1
           : 0
         : this.walkFrame.progress >= 0.5
           ? 1
           : 0;
-    this.view.position.set(Math.round(this.x), Math.round(this.y) + walkBob);
+    }
+    this.view.position.set(
+      Math.round(this.x),
+      Math.round(this.y) + Math.round(offsetY),
+    );
 
     this.specimenSprite.visible = !!this.carriedSpecimen;
     if (this.specimenSprite.visible) {
@@ -465,6 +470,7 @@ export class Player extends Creature {
         findFrameAt(eatFrames, progress * eatMs),
       ).texture;
     } else {
+      const direction = getDirection(this.faceAngle);
       this.body.texture = this.isWalking
         ? this.walkFrame.texture
         : PLAYER_SHEET.textures[`idle-${direction}-0`];
@@ -721,7 +727,8 @@ export class Player extends Creature {
     const { startX, startY, tilePos } = eating;
     const progress = ++eating.frames / EAT_DURATION;
     // don't end at exact tile so T4 is not easy
-    const posProgress = progress ** 2 * 1.1;
+    const posProgress =
+      Math.min(1, progress / 0.2) ** 0.5 * -0.2 + progress ** 2 * 1.3;
     this.x = startX + (tilePos.x - startX) * posProgress;
     this.y = startY + (tilePos.y - startY) * posProgress;
 
