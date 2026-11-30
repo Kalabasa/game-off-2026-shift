@@ -42,6 +42,7 @@ export class MimicGraphics {
   private frames = 0;
   private morphStartFrame: number | undefined;
   private morphEndFrame = 0;
+  private squashStartFrame: number | undefined;
   private isReverseMorph = false;
 
   constructor(
@@ -70,10 +71,21 @@ export class MimicGraphics {
   startReverseMorph() {
     this.morphStartFrame = this.frames;
     this.isReverseMorph = true;
+    this.squashStartFrame = this.frames;
   }
 
   stopMorph() {
     this.morphStartFrame = undefined;
+  }
+
+  getSquashScale() {
+    if (this.squashStartFrame == null) return { x: 1, y: 1 };
+    const squash =
+      this.frames <=
+      this.squashStartFrame + (this.transformFrames[0].time / 1000) * FPS
+        ? 0.15
+        : 0;
+    return { x: 1 + squash, y: 1 - squash };
   }
 
   update() {
@@ -81,6 +93,7 @@ export class MimicGraphics {
     if (this.morphStartFrame != null && this.getMorphProgress() >= 1) {
       this.morphStartFrame = undefined;
       this.morphEndFrame = this.frames;
+      if (!this.isReverseMorph) this.squashStartFrame = this.frames;
     }
     if (this.isTransforming()) this.transformSprite.update(TICK);
   }
