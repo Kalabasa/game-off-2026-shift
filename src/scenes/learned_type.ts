@@ -1,25 +1,24 @@
 import { Container, Sprite } from "pixi.js";
 import { Facing } from "../constants";
 import { getMimicProperties } from "../mimic";
-import { Preconditions } from "../preconditions";
 import { findTileIdWithFacing, getTileTexture } from "../room";
 import { createBitmapText } from "../text";
 import type { Scene } from ".";
 
-let seenMimicTargetCount = 0;
+let lastMimicMemory: readonly (number | undefined)[] = [];
 
-export const firstEatOfTypeScene: Scene = {
+export const learnedTypeScene: Scene = {
   update(room, dialog) {
-    const eatenMimicTargetCount = room.player.getEatenMimicTargets().size;
-    if (eatenMimicTargetCount === seenMimicTargetCount) return;
-
-    const isFirstOrSecondEat = seenMimicTargetCount < 2;
-    seenMimicTargetCount = eatenMimicTargetCount;
-    if (isFirstOrSecondEat) return;
-
-    const mimicTarget = Preconditions.require(
-      [...room.player.getEatenMimicTargets()].at(-1),
+    const mimicMemory = room.player.getMimicMemory();
+    const mimicTarget = mimicMemory.find(
+      (target, i) => target != null && target !== lastMimicMemory[i],
     );
+    if (mimicTarget == null) return;
+
+    const isFirstOrSecondEat =
+      lastMimicMemory.filter((target) => target != null).length < 2;
+    lastMimicMemory = [...mimicMemory];
+    if (isFirstOrSecondEat) return;
 
     const title = createBitmapText("I have learned");
     const tile = new Sprite({
@@ -61,6 +60,6 @@ export const firstEatOfTypeScene: Scene = {
   },
 
   restoreSaveData(_data, player) {
-    seenMimicTargetCount = player.getEatenMimicTargets().size;
+    lastMimicMemory = [...player.getMimicMemory()];
   },
 };

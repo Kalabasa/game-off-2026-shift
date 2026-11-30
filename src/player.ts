@@ -125,7 +125,7 @@ export class Player extends Creature {
   private readonly eggs = new Map<TileTagName, EggState>();
   private carriedSpecimen: { id: number; tileId: number } | undefined;
   private readonly rescuedSpecimens = new Set<number>();
-  private mimicMemoryAddCount = 0;
+  private lastMimicMemoryAddId = 0;
   private isMemoryFullDialogShown = false;
 
   constructor(
@@ -585,8 +585,8 @@ export class Player extends Creature {
     return this.mimicMemory;
   }
 
-  getMimicMemoryAddCount() {
-    return this.mimicMemoryAddCount;
+  getLastMimicMemoryAddId() {
+    return this.lastMimicMemoryAddId;
   }
 
   getEatenMimicTargets(): ReadonlySet<number> {
@@ -768,7 +768,7 @@ export class Player extends Creature {
           this.mimicMemory,
           (slot) => {
             this.mimicMemory[slot] = mimicTarget;
-            this.mimicMemoryAddCount++;
+            this.lastMimicMemoryAddId++;
             playSound(GET_SOUND);
           },
         );
@@ -789,7 +789,7 @@ export class Player extends Creature {
       return;
     }
     this.mimicMemory[emptySlot] = mimicTarget;
-    this.mimicMemoryAddCount++;
+    this.lastMimicMemoryAddId++;
     playSound(GET_SOUND);
   }
 

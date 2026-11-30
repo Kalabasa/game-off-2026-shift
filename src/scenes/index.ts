@@ -7,7 +7,7 @@ import { camoScene } from "./camo";
 import { decoyScene } from "./decoy";
 import { detectionScene } from "./detection";
 import { firstEatScene } from "./first_eat";
-import { firstEatOfTypeScene } from "./first_eat_of_type";
+import { learnedTypeScene } from "./learned_type";
 import { mapScene } from "./map";
 import { roomBlockScene } from "./room_block";
 import { secondEatScene } from "./second_eat";
@@ -26,7 +26,7 @@ export const scenes: Record<string, Scene> = {
   awake: awakeScene,
   firstEat: firstEatScene,
   secondEat: secondEatScene,
-  firstEatOfType: firstEatOfTypeScene,
+  learnedType: learnedTypeScene,
   blendingIn: blendingInScene,
   detection: detectionScene,
   map: mapScene,

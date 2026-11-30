@@ -401,7 +401,7 @@ let lastContext = DEFAULT_CONTEXT;
 let guardLastAimTime = -Infinity;
 let tripwireLastTriggerTime = -Infinity;
 let mimicMemoryLastAddTime = -Infinity;
-let lastMimicMemoryAddCount = 0;
+let lastMimicMemoryAddId = 0;
 let musicGain: GainNode | undefined;
 const sweepFilterNodes = new Map<
   SweepFilter,
@@ -461,10 +461,10 @@ export function updateMusic(state: { room: Room; won: false } | { won: true }) {
     if (room.isTripwireActive() && !lastContext.isTripwireActive) {
       tripwireLastTriggerTime = audioContext.currentTime;
     }
-    if (room.player.getMimicMemoryAddCount() > lastMimicMemoryAddCount) {
+    if (room.player.getLastMimicMemoryAddId() !== lastMimicMemoryAddId) {
       mimicMemoryLastAddTime = audioContext.currentTime;
     }
-    lastMimicMemoryAddCount = room.player.getMimicMemoryAddCount();
+    lastMimicMemoryAddId = room.player.getLastMimicMemoryAddId();
 
     context = calculateContext(
       room,
