@@ -124,7 +124,6 @@ class Vignette {
     this.speed += d * (d > 0 ? 0.4 : 0.1);
     this.strength = Math.max(0, Math.min(1, this.strength + this.speed));
     this.speed *= d > 0 ? 0.9 : 0.5;
-    console.log(this.strength, this.speed);
   }
 
   render() {
