@@ -94,6 +94,12 @@ export class Projectile {
     if (isHittingEnemy || !canFlyThrough(room, nx, ny)) {
       if (this.isEgg) {
         playSound(EGG_SPLAT_SOUND);
+        room.particles.addEggSplat(
+          this.x,
+          this.y,
+          -Math.sign(this.dx),
+          -Math.sign(this.dy),
+        );
         room.field.add(this.x, this.y, 0.15);
         if (isHittingEnemy || room.field.getExposureAt(this.x, this.y) > 0) {
           let { x, y } = this;

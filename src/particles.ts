@@ -1,5 +1,5 @@
 import { Graphics } from "pixi.js";
-import { RED, WHITE } from "./colors";
+import { PLAYER, RED, WHITE } from "./colors";
 
 interface Particle {
   x: number;
@@ -120,6 +120,32 @@ export class Particles {
         dampenFactor,
         life,
         color: WHITE,
+      });
+    }
+  }
+
+  addEggSplat(x: number, y: number, dirX: number, dirY: number) {
+    const count = 12;
+    const minSpeed = 0.25;
+    const maxSpeed = 0.75;
+    const spread = 0.6;
+    const gravity = 0.12;
+    const dampenFactor = 0.9;
+    const minLife = 6;
+    const maxLife = 12;
+
+    for (let i = 0; i < count; i++) {
+      const speed = randomBetween(minSpeed, maxSpeed);
+      this.particles.push({
+        x,
+        y,
+        vx: dirX * speed + (Math.random() * 2 - 1) * spread,
+        vy: dirY * speed + (Math.random() * 2 - 1) * spread,
+        ax: 0,
+        ay: gravity,
+        dampenFactor,
+        life: randomBetween(minLife, maxLife),
+        color: PLAYER,
       });
     }
   }
