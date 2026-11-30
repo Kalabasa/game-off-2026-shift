@@ -4,7 +4,6 @@ import type { Creature } from "./creature";
 import { TileTagName } from "./constants";
 import { debugOverlay, isDebugMode } from "./debug";
 import { PLAYER_SPEED, type Player } from "./player";
-import { Preconditions } from "./preconditions";
 import type { Room } from "./room";
 
 const FIELD_SCALE = 2;
@@ -77,7 +76,8 @@ export class PotentialField {
     const ty = Math.floor(y / tileSize);
     for (let cy = ty * FIELD_SCALE; cy < (ty + 1) * FIELD_SCALE; cy++) {
       for (let cx = tx * FIELD_SCALE; cx < (tx + 1) * FIELD_SCALE; cx++) {
-        this.cells[cy][cx].walkable = walkable;
+        const cell = this.cells[cy]?.[cx];
+        if (cell) cell.walkable = walkable;
       }
     }
   }
@@ -97,7 +97,7 @@ export class PotentialField {
     let maxP = 0;
     for (let cy = ty * FIELD_SCALE; cy < (ty + 1) * FIELD_SCALE; cy++) {
       for (let cx = tx * FIELD_SCALE; cx < (tx + 1) * FIELD_SCALE; cx++) {
-        maxP = Math.max(maxP, this.cells[cy][cx].value);
+        maxP = Math.max(maxP, this.cells[cy]?.[cx]?.value ?? 0);
       }
     }
     return maxP;
@@ -136,7 +136,8 @@ export class PotentialField {
     this.forEachCell((cell) => (cell.exposure = 0));
     for (const enemy of enemies) {
       for (const { x, y, exposure } of enemy.getFov()) {
-        const cell = Preconditions.require(this.getCellAt(x, y));
+        const cell = this.getCellAt(x, y);
+        if (!cell) continue;
         cell.exposure = Math.min(cell.exposure + exposure, 1);
       }
     }
@@ -196,7 +197,8 @@ export class PotentialField {
     for (const { x, y } of positions) {
       const cx = Math.floor(x / this.cellSize);
       const cy = Math.floor(y / this.cellSize);
-      const cell = this.cells[cy][cx];
+      const cell = this.cells[cy]?.[cx];
+      if (!cell) continue;
       const cells = cell.isTripwire
         ? [cell]
         : MOVES.filter(

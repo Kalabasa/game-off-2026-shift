@@ -633,7 +633,8 @@ export class Room {
   }
 
   addTile(x: number, y: number, tileId: number, facing: Facing) {
-    const i = Preconditions.require(this.getTileIndex(x, y));
+    const i = this.getTileIndex(x, y);
+    if (i == null) return;
     this.tileIds[i].push(tileId);
     this.facings[i].push(facing);
     const sprite = new Sprite(getTileTexture(tileId));
@@ -652,7 +653,8 @@ export class Room {
   }
 
   removeTile(x: number, y: number) {
-    const i = Preconditions.require(this.getTileIndex(x, y));
+    const i = this.getTileIndex(x, y);
+    if (i == null) return;
     this.tileIds[i].pop();
     this.facings[i].pop();
     const sprite = this.findFurnitureSprite(x, y);
