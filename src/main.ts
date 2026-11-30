@@ -592,4 +592,5 @@ function restartRoom() {
   room = new Room(room.level, player);
   room.removeUnwalkableTiles(player.x, player.y);
   world.addChildAt(room.view, 0);
+  screenEffects.resetZoom();
 }

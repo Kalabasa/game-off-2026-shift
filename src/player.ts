@@ -436,8 +436,10 @@ export class Player extends Creature {
       Math.round(this.x),
       Math.round(this.y) + Math.round(offsetY),
     );
-    const squashScale = this.mimicGraphics.getSquashScale();
-    this.view.scale.set(squashScale.x, squashScale.y);
+    const scale = this.alive
+      ? this.mimicGraphics.getSquashScale()
+      : { x: 1, y: 1 };
+    this.view.scale.set(scale.x, scale.y);
 
     this.specimenSprite.visible = !!this.carriedSpecimen;
     if (this.specimenSprite.visible) {

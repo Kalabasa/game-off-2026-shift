@@ -1,4 +1,5 @@
 import { CanvasSource, Container, Rectangle, Sprite, Texture } from "pixi.js";
+import { AlertState } from "./guard";
 import { Preconditions } from "./preconditions";
 import type { Room } from "./room";
 
@@ -69,14 +70,24 @@ export class ScreenEffects {
       return;
     }
 
-    const dLogZoom = Math.log(
+    const isPlayerAimedAt = room
+      .getGuards()
+      .some((guard) => guard.getAim(room)?.creature === room.player);
+    const dangerIndex = Math.max(
+      AlertState.Idle,
+      ...room.getGuards().map((guard) => guard.getAlertState()),
+      isPlayerAimedAt ? 3 : 0,
+    );
+    const targetZoom = Math.max(
       [0.991, 0.991, 0.994, 1, 1.01][
         room.player.mimicEvaluation?.playerIndicator ?? 0
-      ] / this.zoom,
+      ],
+      [0, 0.992, 1.015, 1.017][dangerIndex],
     );
+    const dLogZoom = Math.log(targetZoom / this.zoom);
     this.zoom *= Math.exp(
       Math.sign(dLogZoom) *
-        Math.min(dLogZoom > 0 ? 0.001 : 0.00001, Math.abs(dLogZoom)),
+        Math.min(dLogZoom > 0 ? 0.002 : 0.00001, Math.abs(dLogZoom)),
     );
   }
 
