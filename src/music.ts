@@ -471,8 +471,10 @@ export function updateMusic(state: { room: Room; won: false } | { won: true }) {
       mimicMemoryLastAddTime,
     );
     if (
-      (context.hasRoomChanged && (context.isTension || context.isChase)) ||
-      context.isTension !== lastContext.isTension ||
+      (context.hasRoomChanged &&
+        ((nextBeat.beat === 0 && context.isTension) || context.isChase)) ||
+      (context.isTension && !lastContext.isTension) ||
+      (nextBeat.beat === 0 && !context.isTension && lastContext.isTension) ||
       context.isChase !== lastContext.isChase
     ) {
       nextBeat.bar = 0;
