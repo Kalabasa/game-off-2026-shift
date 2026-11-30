@@ -257,6 +257,7 @@ export class Player extends Creature {
         Math.sin(this.faceAngle) * room.tileSize,
       );
       room.addDecoy(decoy);
+      playSound(REVERSE_MORPH_SOUND);
     } else if (isDecoyPressed && this.mimicTarget != null) {
       const tilePos = room.getTilePosInFront(
         this.x,
@@ -270,6 +271,7 @@ export class Player extends Creature {
           this.mimicTarget,
           this.getMimicFacing(),
         );
+        playSound(REVERSE_MORPH_SOUND);
       } else {
         playSound(ERROR_SOUND);
       }
