@@ -2118,21 +2118,21 @@
 						},
 						{
 							"__identifier": "RectRegion",
-							"__grid": [2,1],
+							"__grid": [1,1],
 							"__pivot": [0,0],
 							"__tags": ["region"],
 							"__tile": null,
 							"__smartColor": "#EAD4AA",
 							"iid": "dc211770-e4f0-11f1-896b-ad5b30daa530",
-							"width": 64,
-							"height": 96,
+							"width": 80,
+							"height": 80,
 							"defUid": 96,
-							"px": [32,16],
+							"px": [16,16],
 							"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "blending_in", "__tile": null, "defUid": 97, "realEditorValues": [{
 								"id": "V_String",
 								"params": ["blending_in"]
 							}] }],
-							"__worldX": 2272,
+							"__worldX": 2256,
 							"__worldY": -176
 						}
 					]
@@ -3424,6 +3424,25 @@
 							],
 							"__worldX": 2392,
 							"__worldY": 88
+						},
+						{
+							"__identifier": "RectRegion",
+							"__grid": [10,7],
+							"__pivot": [0,0],
+							"__tags": ["region"],
+							"__tile": null,
+							"__smartColor": "#EAD4AA",
+							"iid": "6efe0880-e4f0-11f1-8440-4f85db8e0e24",
+							"width": 48,
+							"height": 64,
+							"defUid": 96,
+							"px": [160,112],
+							"fieldInstances": [{ "__identifier": "name", "__type": "String", "__value": "potential_hint", "__tile": null, "defUid": 97, "realEditorValues": [{
+								"id": "V_String",
+								"params": ["potential_hint"]
+							}] }],
+							"__worldX": 2400,
+							"__worldY": 112
 						}
 					]
 				},

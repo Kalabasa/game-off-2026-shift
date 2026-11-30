@@ -372,7 +372,10 @@ const TRACKS: Track[] = [
         return {
           play: laserGoUrl,
           playBeat: 0,
-          volume: Math.max(0, 2.0 - triggerTimeAgo * 0.1),
+          volume: Math.max(
+            0,
+            (context.isChase ? 0.5 : 2.0) - triggerTimeAgo * 0.1,
+          ),
         };
       }
       return { play: laserUrl, playBeat: 0, volume: 0.05 };

@@ -9,6 +9,7 @@ import { detectionScene } from "./detection";
 import { firstEatScene } from "./first_eat";
 import { learnedTypeScene } from "./learned_type";
 import { mapScene } from "./map";
+import { potentialHintScene } from "./potential_hint";
 import { roomBlockScene } from "./room_block";
 import { secondEatScene } from "./second_eat";
 import { shippingIntroScene } from "./shipping_intro";
@@ -35,6 +36,7 @@ export const scenes: Record<string, Scene> = {
   shippingIntro: shippingIntroScene,
   specimen: specimenScene,
   roomBlock: roomBlockScene,
+  potentialHint: potentialHintScene,
 };
 
 export function getScenesSaveData(): ScenesSaveData {
