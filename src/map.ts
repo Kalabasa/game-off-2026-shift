@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import { BLACK, FLOOR, HIGHLIGHT, PLAYER, PLAYER_DARK, RED, FURNITURE_DARK } from "./colors";
 import { LayerName, LayoutValue, LevelFieldName, TileTagName } from "./constants";
-import { findLevelAt, project } from "./ldtk";
+import { findLevel, findLevelAt, project } from "./ldtk";
 import type { Level } from "./LdtkJson";
 import { Preconditions } from "./preconditions";
 import { hasTileTag } from "./room";
@@ -85,6 +85,8 @@ for (const level of levels) {
   for (const next of connectedLevels) connections.push([level, next]);
 }
 
+export type WorldMapSaveData = { exploredLevelUids: number[] };
+
 export class WorldMap {
   readonly view = new Container();
   private readonly graphics = new Graphics();
@@ -100,6 +102,20 @@ export class WorldMap {
 
   constructor(private readonly rescuedSpecimens: ReadonlySet<number>) {
     this.view.addChild(this.graphics, this.playerSprite);
+  }
+
+  getSaveData(): WorldMapSaveData {
+    return { exploredLevelUids: [...this.exploredLevelUids] };
+  }
+
+  restoreSaveData(data: Partial<WorldMapSaveData>) {
+    if (!data.exploredLevelUids) return;
+
+    this.exploredLevelUids.clear();
+    for (const uid of data.exploredLevelUids) {
+      if (findLevel(uid)) this.exploredLevelUids.add(uid);
+    }
+    this.draw();
   }
 
   addExploredLevel(level: Level) {

@@ -31,4 +31,12 @@ export const firstEatScene: Scene = {
       { mode: "system", content: createBitmapText("[press SPACE to MORPH]") },
     ]);
   },
+
+  getSaveData() {
+    return isPlayed;
+  },
+
+  restoreSaveData(data) {
+    isPlayed = data ?? isPlayed;
+  },
 };

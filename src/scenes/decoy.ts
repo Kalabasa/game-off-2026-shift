@@ -22,4 +22,8 @@ export const decoyScene: Scene = {
         : { mode: "system", content: createBitmapText("[EXUVIA lost]") },
     );
   },
+
+  restoreSaveData(_data, player) {
+    lastHasEggDecoy = player.getEggs().has(TileTagName.EggDecoy);
+  },
 };

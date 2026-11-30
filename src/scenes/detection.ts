@@ -112,4 +112,12 @@ export const detectionScene: Scene = {
       dialog.show({ mode: "player", content });
     });
   },
+
+  getSaveData() {
+    return isPlayed;
+  },
+
+  restoreSaveData(data) {
+    isPlayed = data ?? isPlayed;
+  },
 };

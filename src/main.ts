@@ -29,7 +29,7 @@ import { MimicMenu } from "./mimic_menu";
 import { Vignette } from "./mimic_overlay";
 import { Input } from "./input";
 import { IntroScreen } from "./intro_screen";
-import { findEntity, findLevelAt } from "./ldtk";
+import { findEntity, findLevel, findLevelAt } from "./ldtk";
 import { WorldMap } from "./map";
 import { isMusicOn, toggleMusic, updateMusic } from "./music";
 import { Player } from "./player";
@@ -41,7 +41,12 @@ import {
   hasTileTag,
   Room,
 } from "./room";
-import { scenes } from "./scenes";
+import { loadGame, saveGame } from "./save_data";
+import {
+  getScenesSaveData,
+  restoreScenesSaveData,
+  scenes,
+} from "./scenes";
 import { SettingsMenu } from "./settings_menu";
 import {
   areSoundsOn,
@@ -314,6 +319,14 @@ function checkExit() {
   };
   deaths = 0;
   zoom = 0.991;
+
+  saveGame({
+    levelUid: room.level.uid,
+    entry,
+    player: player.getSaveData(),
+    map: map.getSaveData(),
+    scenes: getScenesSaveData(),
+  });
 }
 
 function getDepthChange() {
@@ -363,7 +376,13 @@ app.ticker.add((t) => {
   screenTransition.render();
 });
 
-const titleScreen = new TitleScreen(settingsMenu, postprocessFilter);
+const savedGame = loadGame();
+const savedLevel = savedGame && findLevel(savedGame.levelUid);
+const titleScreen = new TitleScreen(
+  settingsMenu,
+  postprocessFilter,
+  !!savedLevel,
+);
 app.stage.addChild(titleScreen.view, settingsMenu.view, screenTransition.view);
 const fitTitleScreen = () =>
   titleScreen.fit(
@@ -374,28 +393,61 @@ const fitTitleScreen = () =>
 app.renderer.on("resize", fitTitleScreen);
 fitTitleScreen();
 // This is stupid
-await titleScreen.waitForStart(app.ticker, room);
+const isContinue = await titleScreen.waitForStart(app.ticker, room);
 await fadeScreenThroughBlack();
 app.renderer.off("resize", fitTitleScreen);
 titleScreen.view.destroy({ children: true });
 
-const introScreen = new IntroScreen(postprocessFilter);
-app.stage.addChildAt(
-  introScreen.view,
-  app.stage.getChildIndex(screenTransition.view),
-);
-const fitIntroScreen = () =>
-  introScreen.fit(
-    screen.x,
-    screen.y - HUD_STRIP_HEIGHT * screen.scale.x,
-    screen.scale.x,
+if (isContinue && savedGame && savedLevel) {
+  player.restoreSaveData(savedGame.player ?? {});
+  map.restoreSaveData(savedGame.map ?? {});
+  restoreScenesSaveData(savedGame.scenes ?? {}, player);
+
+  const { mimicTarget } = savedGame.entry;
+  entry = {
+    ...savedGame.entry,
+    mimicTarget:
+      mimicTarget != null && hasTileTag(mimicTarget, TileTagName.MimicTarget)
+        ? mimicTarget
+        : undefined,
+  };
+  player.x = entry.x;
+  player.y = entry.y;
+  player.setMimicTarget(entry.mimicTarget);
+  lastDepthChange = entry.lastDepthChange;
+
+  player.view.removeFromParent();
+  player.glow.view.removeFromParent();
+  room.view.destroy({ children: true });
+  room = new Room(savedLevel, player);
+  map.addExploredLevel(room.level);
+  map.setCurrentLevel(room.level);
+  postprocessFilter.setSeed(room.level.uid);
+  postprocessFilter.setLevel(room.level);
+  room.removeUnwalkableTiles(player.x, player.y);
+  world.addChildAt(room.view, 0);
+  fit();
+}
+
+if (!isContinue) {
+  const introScreen = new IntroScreen(postprocessFilter);
+  app.stage.addChildAt(
+    introScreen.view,
+    app.stage.getChildIndex(screenTransition.view),
   );
-app.renderer.on("resize", fitIntroScreen);
-fitIntroScreen();
-await introScreen.waitForEnd(app.ticker);
-await fadeScreenThroughBlack();
-app.renderer.off("resize", fitIntroScreen);
-introScreen.view.destroy({ children: true });
+  const fitIntroScreen = () =>
+    introScreen.fit(
+      screen.x,
+      screen.y - HUD_STRIP_HEIGHT * screen.scale.x,
+      screen.scale.x,
+    );
+  app.renderer.on("resize", fitIntroScreen);
+  fitIntroScreen();
+  await introScreen.waitForEnd(app.ticker);
+  await fadeScreenThroughBlack();
+  app.renderer.off("resize", fitIntroScreen);
+  introScreen.view.destroy({ children: true });
+}
 
 let elapsed = 0;
 
@@ -478,7 +530,7 @@ function update() {
   }
 
   if (!mimicMenu.isOpen()) {
-    for (const scene of scenes) scene.update(room, dialog);
+    for (const scene of Object.values(scenes)) scene.update(room, dialog);
   }
 
   frames++;

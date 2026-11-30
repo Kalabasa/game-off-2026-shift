@@ -33,6 +33,10 @@ export function findLevelAt(x: number, y: number, depth: number): Level | undefi
   );
 }
 
+export function findLevel(uid: number): Level | undefined {
+  return project.levels.find((l) => l.uid === uid);
+}
+
 export function findEntity(identifier: string): { level: Level; entity: EntityInstance } | null {
   for (const level of project.levels) {
     for (const layer of level.layerInstances ?? []) {

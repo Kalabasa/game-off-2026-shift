@@ -25,4 +25,8 @@ export const camoScene: Scene = {
         : { mode: "system", content: createBitmapText("[IRIDOPHORE lost]") },
     );
   },
+
+  restoreSaveData(_data, player) {
+    lastHasEggCamo = player.getEggs().has(TileTagName.EggCamo);
+  },
 };

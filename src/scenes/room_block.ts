@@ -51,4 +51,12 @@ export const roomBlockScene: Scene = {
       dialog.show({ mode: "player", content });
     });
   },
+
+  getSaveData() {
+    return isPlayed;
+  },
+
+  restoreSaveData(data) {
+    isPlayed = data ?? isPlayed;
+  },
 };

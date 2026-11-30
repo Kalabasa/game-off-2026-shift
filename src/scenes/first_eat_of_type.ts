@@ -59,4 +59,8 @@ export const firstEatOfTypeScene: Scene = {
 
     dialog.show({ mode: "player", content: view });
   },
+
+  restoreSaveData(_data, player) {
+    seenMimicTargetCount = player.getEatenMimicTargets().size;
+  },
 };

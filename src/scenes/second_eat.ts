@@ -21,4 +21,12 @@ export const secondEatScene: Scene = {
       },
     ]);
   },
+
+  getSaveData() {
+    return isPlayed;
+  },
+
+  restoreSaveData(data) {
+    isPlayed = data ?? isPlayed;
+  },
 };

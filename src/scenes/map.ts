@@ -22,4 +22,8 @@ export const mapScene: Scene = {
         : { mode: "system", content: createBitmapText("[ECHOLOCATION lost]") },
     );
   },
+
+  restoreSaveData(_data, player) {
+    lastHasEggMap = player.getEggs().has(TileTagName.EggMap);
+  },
 };

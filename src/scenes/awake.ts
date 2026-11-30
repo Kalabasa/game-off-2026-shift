@@ -13,4 +13,12 @@ export const awakeScene: Scene = {
       content: createBitmapText("I need to find a WAY OUT before they find me"),
     });
   },
+
+  getSaveData() {
+    return isPlayed;
+  },
+
+  restoreSaveData(data) {
+    isPlayed = data ?? isPlayed;
+  },
 };

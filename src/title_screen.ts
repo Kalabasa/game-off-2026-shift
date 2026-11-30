@@ -30,23 +30,28 @@ export class TitleScreen {
     fill: PLAYER,
     letterSpacing: 6,
   });
-  private readonly menuItems = new MenuItems(
-    [
-      { text: "Start game", select: () => this.start() },
-      { text: "Settings", select: () => this.openSettings() },
-    ],
-    16,
-  );
+  private readonly menuItems: MenuItems;
   private readonly dimSurface = new Sprite({
     texture: Texture.WHITE,
     tint: BLACK,
   });
-  private resolveStart = () => {};
+  private resolveStart = (_isContinue: boolean) => {};
 
   constructor(
     private readonly settingsMenu: SettingsMenu,
     postprocessFilter: PostprocessFilter,
+    canContinue: boolean,
   ) {
+    this.menuItems = new MenuItems(
+      [
+        ...(canContinue
+          ? [{ text: "Continue", select: () => this.start(true) }]
+          : []),
+        { text: "New game", select: () => this.start(false) },
+        { text: "Settings", select: () => this.openSettings() },
+      ],
+      16,
+    );
     this.view.addChild(
       this.background,
       this.title,
@@ -74,7 +79,7 @@ export class TitleScreen {
   }
 
   waitForStart(ticker: Ticker, room: Room) {
-    return new Promise<void>((resolve) => {
+    return new Promise<boolean>((resolve) => {
       const checkInput = () => {
         if (isMusicOn() && TITLE_MUSIC.isLoaded && !TITLE_MUSIC.isPlaying) {
           TITLE_MUSIC.play();
@@ -92,18 +97,18 @@ export class TitleScreen {
         this.settingsMenu.render(room);
       };
       ticker.add(checkInput);
-      this.resolveStart = () => {
+      this.resolveStart = (isContinue) => {
         ticker.remove(checkInput);
         TITLE_MUSIC.stop();
-        resolve();
+        resolve(isContinue);
       };
     });
   }
 
-  private start() {
+  private start(isContinue: boolean) {
     if (this.settingsMenu.isOpen()) return;
 
-    this.resolveStart();
+    this.resolveStart(isContinue);
   }
 
   private openSettings() {

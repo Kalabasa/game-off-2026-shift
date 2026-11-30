@@ -32,4 +32,13 @@ export const specimenScene: Scene = {
       ),
     });
   },
+
+  getSaveData() {
+    return isFirstPickUpPlayed;
+  },
+
+  restoreSaveData(data, player) {
+    isFirstPickUpPlayed = data ?? isFirstPickUpPlayed;
+    lastRescuedSpecimenCount = player.getRescuedSpecimens().size;
+  },
 };

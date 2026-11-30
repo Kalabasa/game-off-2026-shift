@@ -18,4 +18,12 @@ export const shippingIntroScene: Scene = {
       content: createBitmapText("That FORKLIFT is my way out"),
     });
   },
+
+  getSaveData() {
+    return isPlayed;
+  },
+
+  restoreSaveData(data) {
+    isPlayed = data ?? isPlayed;
+  },
 };

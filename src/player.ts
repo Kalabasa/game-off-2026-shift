@@ -35,6 +35,7 @@ import playerSheetData from "../assets/generated/player.json";
 import playerSheetUrl from "../assets/generated/player.png?url";
 import { Input } from "./input";
 import { findInteractableTilePos } from "./interact";
+import { findLevel } from "./ldtk";
 import { getMimicProperties, type MimicEvaluation } from "./mimic";
 import { MimicGraphics } from "./mimic_graphics";
 import { findSpecimenTexture } from "./specimen";
@@ -56,6 +57,14 @@ export enum EggState {
   Pending,
   Got,
 }
+
+export type PlayerSaveData = {
+  mimicMemory: (number | null)[];
+  eatenMimicTargets: number[];
+  eggs: TileTagName[];
+  rescuedSpecimens: number[];
+  isMemoryFullDialogShown: boolean;
+};
 
 const PLAYER_SHEET = await loadSpritesheet(playerSheetUrl, playerSheetData);
 const DIE_FRAMES = getTagFrames(PLAYER_SHEET, "die");
@@ -518,6 +527,58 @@ export class Player extends Creature {
 
   getInteractableTile() {
     return this.interactableTile;
+  }
+
+  getSaveData(): PlayerSaveData {
+    return {
+      mimicMemory: this.mimicMemory.map((mimicTarget) => mimicTarget ?? null),
+      eatenMimicTargets: [...this.eatenMimicTargets],
+      eggs: [...this.eggs.keys()],
+      rescuedSpecimens: [...this.rescuedSpecimens],
+      isMemoryFullDialogShown: this.isMemoryFullDialogShown,
+    };
+  }
+
+  restoreSaveData(data: Partial<PlayerSaveData>) {
+    if (data.mimicMemory) {
+      for (let i = 0; i < this.mimicMemory.length; i++) {
+        const mimicTarget = data.mimicMemory[i];
+        this.mimicMemory[i] =
+          mimicTarget != null &&
+          hasTileTag(mimicTarget, TileTagName.MimicTarget)
+            ? mimicTarget
+            : undefined;
+      }
+    }
+
+    if (data.eatenMimicTargets) {
+      this.eatenMimicTargets.clear();
+      for (const mimicTarget of data.eatenMimicTargets) {
+        if (hasTileTag(mimicTarget, TileTagName.MimicTarget)) {
+          this.eatenMimicTargets.add(mimicTarget);
+        }
+      }
+    }
+
+    if (data.eggs) {
+      this.eggs.clear();
+      for (const egg of data.eggs) {
+        if (Object.values(TileTagName).includes(egg)) {
+          this.eggs.set(egg, EggState.Got);
+        }
+      }
+    }
+
+    if (data.rescuedSpecimens) {
+      this.rescuedSpecimens.clear();
+      for (const uid of data.rescuedSpecimens) {
+        if (findLevel(uid)) this.rescuedSpecimens.add(uid);
+      }
+    }
+
+    if (data.isMemoryFullDialogShown != null) {
+      this.isMemoryFullDialogShown = data.isMemoryFullDialogShown;
+    }
   }
 
   getMimicMemory(): readonly (number | undefined)[] {
