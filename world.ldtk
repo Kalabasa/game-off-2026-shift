@@ -3008,46 +3008,6 @@
 							],
 							"__worldX": 2440,
 							"__worldY": 24
-						},
-						{
-							"__identifier": "TestPlayer",
-							"__grid": [6,1],
-							"__pivot": [0.5,0.5],
-							"__tags": [],
-							"__tile": { "tilesetUid": 75, "x": 0, "y": 160, "w": 16, "h": 16 },
-							"__smartColor": "#FFFFFF",
-							"iid": "368c1840-e4f0-11f1-8baf-1153bda10d86",
-							"width": 10,
-							"height": 10,
-							"defUid": 77,
-							"px": [104,24],
-							"fieldInstances": [
-								{ "__identifier": "memory", "__type": "Array<LocalEnum.Tile>", "__value": [ "Suit", "Launcher", "DeskChair", "BarStool", "Crate" ], "__tile": null, "defUid": 78, "realEditorValues": [
-									{
-										"id": "V_String",
-										"params": ["Suit"]
-									},
-									{
-										"id": "V_String",
-										"params": ["Launcher"]
-									},
-									{
-										"id": "V_String",
-										"params": ["DeskChair"]
-									},
-									{
-										"id": "V_String",
-										"params": ["BarStool"]
-									},
-									{
-										"id": "V_String",
-										"params": ["Crate"]
-									}
-								] },
-								{ "__identifier": "eggs", "__type": "Array<LocalEnum.Tile>", "__value": [], "__tile": null, "defUid": 103, "realEditorValues": [] }
-							],
-							"__worldX": 2344,
-							"__worldY": 24
 						}
 					]
 				},
