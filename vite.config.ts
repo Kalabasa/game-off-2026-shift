@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, extname, join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 
@@ -21,11 +22,12 @@ function encodeWavFilesToMp3(): Plugin {
       const [file, query] = id.split("?");
       if (extname(file) !== ".wav" || query !== "url") return;
 
-      const referenceId = this.emitFile({
-        type: "asset",
-        name: `${basename(file, ".wav")}.mp3`,
-        source: execFileSync("ffmpeg", ["-v", "error", "-i", file, "-b:a", "192k", "-f", "mp3", "-"]),
-      });
+      const name = `${basename(file, ".wav")}.mp3`;
+      const dir = mkdtempSync(join(tmpdir(), "mp3-"));
+      const mp3File = join(dir, name);
+      execFileSync("ffmpeg", ["-v", "error", "-i", file, "-b:a", "192k", mp3File]);
+      const referenceId = this.emitFile({ type: "asset", name, source: readFileSync(mp3File) });
+      rmSync(dir, { recursive: true });
       return `export default import.meta.ROLLUP_FILE_URL_${referenceId};`;
     },
   };
