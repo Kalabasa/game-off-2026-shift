@@ -84,7 +84,8 @@ export class MechSwitches {
       if (room.isWalkable(cellPos.x, cellPos.y))
         room.field.add(cellPos.x, cellPos.y, 0.05);
     }
-    playSound(DOOR_SOUND);
+    const doorSound = playSound(DOOR_SOUND);
+    room.view.on("destroyed", async () => (await doorSound)?.stop());
   }
 
   update(room: Room) {
