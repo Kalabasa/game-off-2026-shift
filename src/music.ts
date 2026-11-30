@@ -348,7 +348,7 @@ const TRACKS: Track[] = [
           return { play: pickRandom(bassMoveUrls[section]) };
         }
       }
-      if (beat % 2 === 0 && Math.random() < 0.02) {
+      if (beat % 2 === 0 && Math.random() < 0.001) {
         return {
           play: pickRandom([
             bassSteady0Url,
