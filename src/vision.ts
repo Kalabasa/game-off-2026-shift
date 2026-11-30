@@ -324,7 +324,7 @@ export class Vision {
       const x = creature.x + direction.x * creature.radius * 0.5;
       const y = creature.y + direction.y * creature.radius * 0.5;
       const distance = Math.hypot(x - enemy.x, y - enemy.y);
-      const circleRadius = (CIRCLE_TILE_RADIUS - 0.25) * room.tileSize;
+      const circleRadius = (CIRCLE_TILE_RADIUS - 0.5) * room.tileSize;
       if (distance <= circleRadius) {
         const angle = Math.atan2(y - enemy.y, x - enemy.x);
         const rayEnd = castRay(
