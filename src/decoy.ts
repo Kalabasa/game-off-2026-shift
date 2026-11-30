@@ -26,7 +26,10 @@ export class Decoy extends Creature {
 
     if (!this.alive) {
       this.deadFrames++;
-      const deathFrame = findFrameAt(DEATH_FRAMES, (this.deadFrames * 1000) / FPS);
+      const deathFrame = findFrameAt(
+        DEATH_FRAMES,
+        (this.deadFrames * 1000) / FPS,
+      );
       if (deathFrame) {
         this.view.texture = deathFrame.texture;
       } else {
@@ -57,16 +60,30 @@ export class Decoy extends Creature {
   onShot(room: Room) {
     this.die();
     const { cellSize } = room.field;
+    let tiles = 0;
     const halfTileSize = room.tileSize / 2;
     const probability = room.field.getProbabilityAt(this.x, this.y);
-    for (const { path } of room.pathfinder.findPathsWithinSteps(this.x, this.y, 6)) {
+    for (const { path } of room.pathfinder.findPathsWithinSteps(
+      this.x,
+      this.y,
+      7,
+    )) {
       const tilePos = path[path.length - 1];
-      for (let y = tilePos.y - halfTileSize + cellSize / 2; y < tilePos.y + halfTileSize; y += cellSize) {
-        for (let x = tilePos.x - halfTileSize + cellSize / 2; x < tilePos.x + halfTileSize; x += cellSize) {
+      for (
+        let y = tilePos.y - halfTileSize + cellSize / 2;
+        y < tilePos.y + halfTileSize;
+        y += cellSize
+      ) {
+        for (
+          let x = tilePos.x - halfTileSize + cellSize / 2;
+          x < tilePos.x + halfTileSize;
+          x += cellSize
+        ) {
           room.field.add(x, y, probability);
+          tiles++;
         }
       }
     }
-    room.field.addOutside(10_000 * probability);
+    room.field.addOutside(1_000 * tiles * probability);
   }
 }

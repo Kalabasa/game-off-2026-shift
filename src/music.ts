@@ -617,10 +617,10 @@ function calculateContext(
   const isPlayerInHighProbabilityArea =
     room.field.getProbabilityAt(room.player.x, room.player.y) >
     room.field.getMaxProbability() * 1e-21;
-  const canChase =
-    isAnyEnemyAlert && (isPlayerInHighProbabilityArea || isPlayerDetected);
+  const canChase = isAnyEnemyAlert && isPlayerDetected;
   let hasChaseEnded =
-    lastContext.hasChaseEnded || (lastContext.isChase && !canChase);
+    lastContext.hasChaseEnded ||
+    (!isPlayerInHighProbabilityArea && lastContext.isChase && !canChase);
   if (!isAnyEnemyAlert || isPlayerDetected) hasChaseEnded = false;
   const hasRoomChanged = !!lastContext.room && room !== lastContext.room;
   const isChaseCondition = canChase && !hasChaseEnded;
