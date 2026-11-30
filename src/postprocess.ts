@@ -241,16 +241,17 @@ export class PostprocessFilter extends Filter {
 
   render(room: Room) {
     const { uniforms } = this.resources.postprocessUniforms;
-    const pulseProgress = this.pulseFrames / (0.1 * FPS);
+    const pulseProgress = this.pulseFrames / (0.2 * FPS);
     const pulseShrink = 1 - (1 - pulseProgress) ** 2;
     uniforms.uPulsePosition = [room.player.x, room.player.y];
     uniforms.uPulseInnerRadius = room.tileSize * (1 + (0.5 - 1) * pulseShrink);
+    const maxPulseRadius = 1 + this.lastPlayerIndicator * 0.67;
     uniforms.uPulseOuterRadius =
-      room.tileSize * (1.5 + (1 - 1.5) * pulseShrink);
+      room.tileSize * (maxPulseRadius + (1 - maxPulseRadius) * pulseShrink);
     uniforms.uPulseDisplacement =
       pulseProgress < 1
-        ? (0.5 + 0.2 * this.lastPlayerIndicator ** 2) *
-          Math.sin(Math.PI * pulseProgress)
+        ? (-0.3 - 0.1 * this.lastPlayerIndicator ** 2) *
+          (1 - (pulseProgress * 2 - 1) ** 2)
         : 0;
   }
 
@@ -321,6 +322,11 @@ export class SurfaceFilter extends Filter {
   }
 
   setUngraded() {
-    this.resources.surfaceUniforms.uniforms.uSurfaceColor = [0, 0, 0, 128 / 255];
+    this.resources.surfaceUniforms.uniforms.uSurfaceColor = [
+      0,
+      0,
+      0,
+      128 / 255,
+    ];
   }
 }
