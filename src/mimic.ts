@@ -877,7 +877,7 @@ function withMoveableCheck(
   return (room: Room, player?: Player): MimicEvaluation => {
     const evaluation = evaluate(room, player);
     if (!player) return evaluation;
-    if (player.isMoving()) return { ...evaluation, tier: 0 };
+    if (player.isMoving(room)) return { ...evaluation, tier: 0 };
     if (evaluation.tier === 3) {
       const tilePos = room.getTilePos(player.x, player.y);
       if (

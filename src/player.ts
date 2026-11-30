@@ -110,6 +110,7 @@ export class Player extends Creature {
     mimicFacing: undefined,
     cooldown: 0,
   };
+  private lastUnseenPos = { x: 0, y: 0 };
   private eating:
     | {
         startX: number;
@@ -177,6 +178,13 @@ export class Player extends Creature {
       mimicFacing,
       cooldown: this.cooldown,
     };
+
+    const isInVision = room.enemies.some(
+      (enemy) =>
+        enemy.isProvidingVision() &&
+        room.vision.isCreatureInVision(room, enemy, this),
+    );
+    if (!isInVision) this.lastUnseenPos = { x: this.x, y: this.y };
 
     const isOverlappingTunnel = room
       .getTilePositionsInRect(
@@ -649,11 +657,16 @@ export class Player extends Creature {
     return isFlippedEast ? Facing.West : getTileFacing(mimicTarget);
   }
 
-  isMoving() {
+  isMoving(room: Room) {
     const { x, y, mimicFacing, cooldown } = this.lastState;
     const hasFired = this.cooldown > cooldown;
     return (
       Math.hypot(this.x - x, this.y - y) >= 0.15 ||
+      Math.hypot(
+        this.x - this.lastUnseenPos.x,
+        this.y - this.lastUnseenPos.y,
+      ) >=
+        0.125 * room.tileSize ||
       (this.mimicTarget == null ? undefined : this.getMimicFacing()) !==
         mimicFacing ||
       this.turnMovingFrames > 0 ||
@@ -663,7 +676,7 @@ export class Player extends Creature {
 
   isRecognizable(room: Room, distance: number) {
     return (
-      !this.isMimicking() || distance <= room.tileSize * 1.0 || this.isMoving()
+      !this.isMimicking() || distance <= room.tileSize * 1.0 || this.isMoving(room)
     );
   }
 

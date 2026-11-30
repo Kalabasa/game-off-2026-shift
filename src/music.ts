@@ -682,7 +682,7 @@ function calculateContext(
         ? time
         : lastContext.playerIndicatorLastUpgradeTime,
     mimicMemoryLastAddTime,
-    isPlayerMoving: player.isMoving(),
+    isPlayerMoving: player.isMoving(room),
     won: false,
   };
 }
