@@ -32,7 +32,7 @@ const specimenLevels = project.levels.filter((level) =>
   ),
 );
 
-const connections: [Level, Level][] = [];
+const connectedLevelsByLevel = new Map<Level, Set<Level>>();
 const levelsWithDepthExit = new Set<Level>();
 for (const level of levels) {
   const layers = Preconditions.require(level.layerInstances);
@@ -80,9 +80,18 @@ for (const level of levels) {
       level.worldY + (ty + 0.5 + tileDy) * size,
       level.worldDepth,
     );
-    if (next && next.uid > level.uid) connectedLevels.add(next);
+    if (next) connectedLevels.add(next);
   }
-  for (const next of connectedLevels) connections.push([level, next]);
+  connectedLevelsByLevel.set(level, connectedLevels);
+}
+
+const connections: [Level, Level][] = [];
+for (const [level, connectedLevels] of connectedLevelsByLevel) {
+  for (const next of connectedLevels) {
+    if (next.uid > level.uid && connectedLevelsByLevel.get(next)?.has(level)) {
+      connections.push([level, next]);
+    }
+  }
 }
 
 export type WorldMapSaveData = { exploredLevelUids: number[] };
