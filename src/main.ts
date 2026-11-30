@@ -2,7 +2,6 @@ import "pixi.js/advanced-blend-modes";
 import {
   Application,
   Assets,
-  BitmapFont,
   BitmapText,
   Container,
   Filter,
@@ -19,7 +18,7 @@ import {
   updateGameClock,
   updateRealClock,
 } from "./clock";
-import { BLACK, WHITE } from "./colors";
+import { BLACK } from "./colors";
 import { EntityName, FPS, PlayerFieldName, TileTagName } from "./constants";
 import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
@@ -51,6 +50,7 @@ import {
   STAIRS_STEPS_SOUND,
   toggleSounds,
 } from "./sound";
+import { installFonts } from "./text";
 import { TitleScreen } from "./title_screen";
 import { Transition } from "./transition";
 import { WinScreen } from "./win_screen";
@@ -344,14 +344,7 @@ document.addEventListener("visibilitychange", () => {
   if (wasMusicOn) toggleMusic();
 });
 
-for (const fontSize of [8, 16, 32]) {
-  BitmapFont.install({
-    name: `m6x11-${fontSize}`,
-    style: { fontFamily: "m6x11", fontSize, fill: WHITE },
-    resolution: screen.scale.x,
-    textureStyle: { scaleMode: "nearest" },
-  });
-}
+installFonts(screen.scale.x);
 
 const TICK = 1 / FPS;
 

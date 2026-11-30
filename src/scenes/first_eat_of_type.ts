@@ -56,6 +56,7 @@ export const firstEatOfTypeScene: Scene = {
       );
       view.addChild(commentText);
     }
+
     dialog.show({ mode: "player", content: view });
   },
 };

@@ -1,14 +1,27 @@
 import {
+  BitmapFont,
   BitmapFontManager,
   BitmapText,
   Container,
   Sprite,
   type TextStyleOptions,
 } from "pixi.js";
+import { WHITE } from "./colors";
 import { Facing } from "./constants";
 import { getMimicProperties } from "./mimic";
 import { Preconditions } from "./preconditions";
 import { findTileIdWithFacing, getTileTexture } from "./room";
+
+export function installFonts(resolution: number) {
+  for (const fontSize of [8, 16, 32]) {
+    BitmapFont.install({
+      name: `m6x11-${fontSize}`,
+      style: { fontFamily: "m6x11", fontSize, fill: WHITE },
+      resolution,
+      textureStyle: { scaleMode: "nearest" },
+    });
+  }
+}
 
 export function createBitmapText(text: string, style: TextStyleOptions = {}) {
   const fontSize = style.fontSize ?? 8;

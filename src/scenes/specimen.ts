@@ -25,7 +25,11 @@ export const specimenScene: Scene = {
     lastRescuedSpecimenCount = rescuedSpecimenCount;
     dialog.show({
       mode: "player",
-      content: createBitmapText("HATCHLING rescued"),
+      content: createBitmapText(
+        rescuedSpecimenCount <= 1
+          ? "HATCHLING rescued"
+          : rescuedSpecimenCount + " HATCHLINGS rescued",
+      ),
     });
   },
 };
