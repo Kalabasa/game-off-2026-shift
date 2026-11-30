@@ -122,7 +122,8 @@ export class PotentialField {
   }
 
   add(x: number, y: number, value: number) {
-    const cell = Preconditions.require(this.getCellAt(x, y));
+    const cell = this.getCellAt(x, y);
+    if (!cell) return;
     cell.value += value;
     cell.error = 0;
   }
