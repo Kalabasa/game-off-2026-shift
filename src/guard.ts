@@ -124,6 +124,8 @@ export class Guard extends Enemy {
   private isAiming = false;
   private aimTime = 0;
   private aimedCreature: Creature | null = null;
+  private z = 0;
+  private zSpeed = 0;
 
   constructor(
     x: number,
@@ -153,6 +155,14 @@ export class Guard extends Enemy {
     if (Math.abs(this.faceVelocity) < 1e-6) {
       this.faceVelocity = 0;
     }
+
+    this.zSpeed -= 0.15;
+    this.z += this.zSpeed;
+    if (this.z < 0) {
+      this.z = 0;
+      this.zSpeed *= -0.2;
+    }
+
     this.isAiming = false;
 
     const lastRecognitionProgress = this.recognitionProgress;
@@ -169,6 +179,7 @@ export class Guard extends Enemy {
           creatureProb < room.field.getMaxProbability() * 1e-9
         ) {
           this.alertEffect.show(AlertState.Alert, this.alertState, 0);
+          this.zSpeed = 1;
           this.target = null;
           this.path = null;
         }
@@ -177,6 +188,7 @@ export class Guard extends Enemy {
         this.framesSinceAlertStateSwitch > 0
       ) {
         this.alertEffect.show(AlertState.Sus, this.alertState, 0);
+        this.zSpeed = 0.5;
         this.target = null;
         this.path = null;
       }
@@ -348,7 +360,7 @@ export class Guard extends Enemy {
       this.walkFrame.progress < 0.7 - this.alertState * 0.1;
     this.view.position.set(
       Math.round(this.x),
-      Math.round(this.y) + (walkBob ? 1 : 0),
+      Math.round(this.y) + (walkBob ? 1 : 0) - Math.round(this.z),
     );
 
     if (this.isAiming) {
@@ -427,7 +439,7 @@ export class Guard extends Enemy {
             Math.hypot(guard.x - this.x, guard.y - this.y) <
               5.25 * room.tileSize),
       );
-    runDelayed(30, () => {
+    runDelayed(15, () => {
       for (const guard of alertedGuards) {
         if (!room.enemies.includes(guard)) continue;
         if (guard.alertState === AlertState.Alert) continue;
@@ -455,6 +467,8 @@ export class Guard extends Enemy {
       iconDelay = 5 + Math.random() * 30;
     }
     this.alertEffect.show(alertState, lastAlertState, iconDelay);
+    if (alertState === AlertState.Sus) this.zSpeed = 0.5;
+    if (alertState === AlertState.Alert) this.zSpeed = 1;
 
     // recalculate next frame
     this.target = null;
