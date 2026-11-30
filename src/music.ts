@@ -168,7 +168,10 @@ const TRACKS: Track[] = [
     urls: [lit0Url, lit1Url, lit2Url],
     evaluate: ({ context, urls }) => {
       if (!context.hasPlayerEnteredVision) return null;
-      return { play: pickRandom(urls) };
+      return {
+        play: pickRandom(urls),
+        volume: context.isTension ? 1 : 0.2,
+      };
     },
   },
   {
@@ -600,20 +603,25 @@ function calculateContext(
   const isPlayerInVision = room.enemies.some(
     (enemy) =>
       enemy.isProvidingVision() &&
-      enemy.isDetectingCreature() &&
-      enemy.getDetectedCreatures().includes(room.player) &&
       room.vision.isCreatureInVision(room, enemy, room.player),
   );
+  const isPlayerDetected =
+    isPlayerInVision &&
+    room.enemies.some(
+      (enemy) =>
+        enemy.isDetectingCreature() &&
+        enemy.getDetectedCreatures().includes(room.player),
+    );
 
   const isAnyEnemyAlert = maxAlertState === AlertState.Alert;
   const isPlayerInHighProbabilityArea =
     room.field.getProbabilityAt(room.player.x, room.player.y) >
     room.field.getMaxProbability() * 1e-21;
   const canChase =
-    isAnyEnemyAlert && (isPlayerInHighProbabilityArea || isPlayerInVision);
+    isAnyEnemyAlert && (isPlayerInHighProbabilityArea || isPlayerDetected);
   let hasChaseEnded =
     lastContext.hasChaseEnded || (lastContext.isChase && !canChase);
-  if (!isAnyEnemyAlert || isPlayerInVision) hasChaseEnded = false;
+  if (!isAnyEnemyAlert || isPlayerDetected) hasChaseEnded = false;
   const hasRoomChanged = !!lastContext.room && room !== lastContext.room;
   const isChaseCondition = canChase && !hasChaseEnded;
   let { chaseConditionLastTime } = lastContext;
