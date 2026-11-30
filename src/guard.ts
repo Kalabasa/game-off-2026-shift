@@ -169,12 +169,16 @@ export class Guard extends Enemy {
           creatureProb < room.field.getMaxProbability() * 1e-9
         ) {
           this.alertEffect.show(AlertState.Alert, this.alertState, 0);
+          this.target = null;
+          this.path = null;
         }
       } else if (
         this.alertState === AlertState.Sus &&
         this.framesSinceAlertStateSwitch > 0
       ) {
         this.alertEffect.show(AlertState.Sus, this.alertState, 0);
+        this.target = null;
+        this.path = null;
       }
     }
     this.alertEffect.update();
