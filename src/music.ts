@@ -142,7 +142,7 @@ const TRACKS: Track[] = [
           ? { play: pickRandom([beatCool0Url, beatCool1Url]) }
           : null;
       }
-      return { play: section === 0 ? beatBaseUrl : beatAltUrl };
+      return { play: section === 0 ? beatBaseUrl : beatAltUrl, volume: 0.5 };
     },
   },
   {
@@ -353,6 +353,7 @@ const TRACKS: Track[] = [
             bassSteady2Url,
             bassSteady3Url,
           ]),
+          volume: 0.5,
         };
       }
       return null;
