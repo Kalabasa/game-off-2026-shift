@@ -18,7 +18,7 @@ for (let row = 0; row < 256; row++) {
           (VIGNETTE_END - distanceFromEdge) / (VIGNETTE_END - VIGNETTE_START),
           0.2,
         ),
-        0.8,
+        0.9,
       ) ** 2;
     vignetteImageData.data.set(
       [brightness * 255, brightness * 255, brightness * 255, 255],
@@ -114,12 +114,17 @@ class Vignette {
     blendMode: "subtract",
   });
   private strength = 0;
+  private speed = 0;
 
   update(room: Room) {
     const tierStrength = [0, 0.1, 0.15, 0.2, 0.4][
-      room.player.mimicEvaluation?.tier ?? 0
+      room.player.mimicEvaluation?.playerIndicator ?? 0
     ];
-    this.strength += (tierStrength - this.strength) * 0.2;
+    const d = tierStrength - this.strength;
+    this.speed += d * (d > 0 ? 0.4 : 0.1);
+    this.strength = Math.max(0, Math.min(1, this.strength + this.speed));
+    this.speed *= d > 0 ? 0.9 : 0.5;
+    console.log(this.strength, this.speed);
   }
 
   render() {
