@@ -216,7 +216,11 @@ export const STAIRS_STEPS_SOUND = Sound.from({
 });
 export const LANDING_SOUND = Sound.from({ url: landingUrl, preload: true });
 export const GET_SOUND = Sound.from({ url: getUrl, preload: true });
-export const DOOR_SOUND = Sound.from({ url: doorUrl, preload: true });
+export const DOOR_SOUND = Sound.from({
+  url: doorUrl,
+  preload: true,
+  volume: 0.8,
+});
 export const FUP_SOUND = Sound.from({
   url: fupUrl,
   preload: true,
