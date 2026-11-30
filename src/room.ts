@@ -791,6 +791,10 @@ export class Room {
     return [...this.originalTileIds].some((tileId) => hasTileTag(tileId, tagName));
   }
 
+  hadTile(predicate: (tileId: number) => boolean): boolean {
+    return [...this.originalTileIds].some(predicate);
+  }
+
   isWall(x: number, y: number): boolean {
     return this.getLayoutValueAt(x, y) === LayoutValue.Wall;
   }

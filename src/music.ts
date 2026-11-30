@@ -47,7 +47,7 @@ import stringAmbienceUrl from "../assets/music/string-ambience.wav?url";
 import { LevelFieldName, TileTagName } from "./constants";
 import { AlertState } from "./guard";
 import { Preconditions } from "./preconditions";
-import type { Room } from "./room";
+import { hasTileTag, type Room } from "./room";
 
 export const MUSIC_VOLUME = 0.42;
 
@@ -383,7 +383,7 @@ const TRACKS: Track[] = [
     playsInSilentRoom: true,
     evaluate: ({ context }) => {
       if (!context.hasSpecialMimicTarget) return null;
-      return { play: stringAmbienceUrl, playBeat: 0 };
+      return { play: stringAmbienceUrl, playBeat: 0, volume: 0.2 };
     },
   },
 ];
@@ -653,12 +653,16 @@ function calculateContext(
     guardLastAimTime,
     hasGuardAimed: guardLastAimTime > lastContext.guardLastAimTime,
     hasTripwire: room.hasTripwire(),
-    hasSpecialMimicTarget: [
-      TileTagName.Launcher,
-      TileTagName.Foldable,
-      TileTagName.OctoStatue,
-      TileTagName.Suit,
-    ].some((tagName) => room.hadTag(tagName)),
+    hasSpecialMimicTarget: room.hadTile(
+      (tileId) =>
+        [
+          TileTagName.Launcher,
+          TileTagName.Foldable,
+          TileTagName.OctoStatue,
+          TileTagName.Suit,
+        ].some((tagName) => hasTileTag(tileId, tagName)) &&
+        !player.isInMemory(tileId),
+    ),
     isTripwireActive: room.isTripwireActive(),
     tripwireLastTriggerTime,
     hasEnemyLos: room.enemies.some((enemy) =>

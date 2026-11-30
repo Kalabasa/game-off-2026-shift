@@ -123,6 +123,11 @@ export class MimicMenu {
     this.selectSlotByDirectionPress(menu);
     this.resetCursorWhenDirectionReleased();
 
+    if (menu.isReplaceMenu && Input.Back.isJustPressed) {
+      this.menu = undefined;
+      return;
+    }
+
     const isMenuDone = menu.isReplaceMenu
       ? Input.Action.isJustPressed && this.selectedSlot != null
       : !Input.Action.isPressed;

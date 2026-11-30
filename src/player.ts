@@ -793,12 +793,12 @@ export class Player extends Creature {
     playSound(GET_SOUND);
   }
 
-  isInMemory(mimicTarget: number) {
+  isInMemory(tileId: number) {
     return this.mimicMemory.some(
       (t) =>
         t != null &&
         findTileIdWithFacing(t, Facing.East) ===
-          findTileIdWithFacing(mimicTarget, Facing.East),
+          findTileIdWithFacing(tileId, Facing.East),
     );
   }
 
