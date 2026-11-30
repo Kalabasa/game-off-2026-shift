@@ -941,13 +941,13 @@
 			}
 		},
 		{
-			"__cWid": 3,
+			"__cWid": 4,
 			"__cHei": 24,
 			"identifier": "Player",
 			"uid": 75,
 			"relPath": "assets/generated/player.png",
 			"embedAtlas": null,
-			"pxWid": 48,
+			"pxWid": 64,
 			"pxHei": 384,
 			"tileGridSize": 16,
 			"spacing": 0,
@@ -958,8 +958,8 @@
 			"customData": [],
 			"savedSelections": [],
 			"cachedPixelData": {
-				"opaqueTiles": "000000000000000000000000000000000000000000000000000000000000000000000000",
-				"averageColors": "90b80000000090b80000000080c80000000080c90000000090d90000000080b80000000080b80000000080c80000000070c90000000090d900000000a0b8a0a7b087a08700000000a0b890c870c89a919a9100009a919a9000008a918a9100009ba19ba100009ca19ba1000090a7a1a7a1a790b8a0b891a7b0c9b0b8c0a8978e978e0000788e788e0000978e978e0000"
+				"opaqueTiles": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+				"averageColors": "90b800000000000090b800000000000080c800000000000080c900000000000090d900000000000080b800000000000080b800000000000080c800000000000070c900000000000090d9000000000000a0b8a0a7b0870000a087000000000000a0b890c870c880e99a919a91000000009a919a90000000008a918a91000000009ba19ba1000000009ca19ba10000000090a7a1a7a1a7000090b8a0b891a70000b0c9b0b8c0a80000978e978e00000000788e788e00000000978e978e00000000"
 			}
 		},
 		{
@@ -4720,7 +4720,16 @@
 							"defUid": 5,
 							"px": [120,40],
 							"fieldInstances": [
-								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [], "__tile": null, "defUid": 7, "realEditorValues": [] },
+								{ "__identifier": "facing", "__type": "Array<Point>", "__value": [ { "cx": 8, "cy": 3 }, { "cx": 9, "cy": 4 }, { "cx": 9, "cy": 8 } ], "__tile": null, "defUid": 7, "realEditorValues": [ {
+									"id": "V_String",
+									"params": ["8,3"]
+								}, {
+									"id": "V_String",
+									"params": ["9,4"]
+								}, {
+									"id": "V_String",
+									"params": ["9,8"]
+								} ] },
 								{ "__identifier": "patrol", "__type": "Array<Point>", "__value": [ { "cx": 8, "cy": 4 }, { "cx": 9, "cy": 6 } ], "__tile": null, "defUid": 18, "realEditorValues": [ {
 									"id": "V_String",
 									"params": ["8,4"]

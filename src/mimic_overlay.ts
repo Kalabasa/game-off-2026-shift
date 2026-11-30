@@ -1,6 +1,5 @@
 import {
   BufferImageSource,
-  CanvasSource,
   Color,
   Container,
   Filter,
@@ -8,7 +7,6 @@ import {
   GlProgram,
   Graphics,
   Sprite,
-  Texture,
 } from "pixi.js";
 import { Preconditions } from "./preconditions";
 import {
@@ -58,38 +56,6 @@ const PIXPERF_FRAMES = Object.entries(pixperfSheetData.frames).map(
   }),
 );
 const t4MimicTargets = new Set<number>();
-
-const VIGNETTE_END = 0.3;
-const VIGNETTE_START = -0.4;
-const vignetteCanvas = new OffscreenCanvas(256, 256);
-const vignetteImageData = new ImageData(256, 256);
-for (let row = 0; row < 256; row++) {
-  for (let column = 0; column < 256; column++) {
-    const dx = (column + 0.5) / 128 - 1;
-    const dy = (row + 0.5) / 128 - 1;
-    const distanceFromEdge = 1 - (dx ** 4 + dy ** 4) ** (1 / 4);
-    const brightness =
-      Math.min(
-        Math.max(
-          (VIGNETTE_END - distanceFromEdge) / (VIGNETTE_END - VIGNETTE_START),
-          0.2,
-        ),
-        0.8,
-      ) ** 2;
-    vignetteImageData.data.set(
-      [brightness * 255, brightness * 255, brightness * 255, 255],
-      (row * 256 + column) * 4,
-    );
-  }
-}
-Preconditions.require(vignetteCanvas.getContext("2d")).putImageData(
-  vignetteImageData,
-  0,
-  0,
-);
-const VIGNETTE_TEXTURE = new Texture({
-  source: new CanvasSource({ resource: vignetteCanvas }),
-});
 
 export class MimicIndicators {
   readonly view = new Container({ sortableChildren: true });
@@ -369,25 +335,6 @@ function createEffectSprites(
         position: { x, y },
       }),
   );
-}
-
-export class Vignette {
-  readonly view = new Sprite({
-    texture: VIGNETTE_TEXTURE,
-    blendMode: "subtract",
-  });
-  private strength = 0;
-
-  update(room: Room) {
-    const tierStrength = [0, 0.1, 0.15, 0.2, 0.4][
-      room.player.mimicEvaluation?.tier ?? 0
-    ];
-    this.strength += (tierStrength - this.strength) * 0.2;
-  }
-
-  render() {
-    this.view.tint = [this.strength, this.strength, this.strength];
-  }
 }
 
 const DETECTION_RING_COLOR = [

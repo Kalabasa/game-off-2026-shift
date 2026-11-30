@@ -5,7 +5,6 @@ import {
   BitmapText,
   Container,
   Filter,
-  Rectangle,
   RenderTexture,
   Sprite,
   Texture,
@@ -26,7 +25,6 @@ import { AlertState, ESCAPE_BARK_SOUNDS } from "./guard";
 import { playGuardVoice } from "./guard_voice";
 import { HUD_STRIP_HEIGHT, HudStrip } from "./hud";
 import { MimicMenu } from "./mimic_menu";
-import { Vignette } from "./mimic_overlay";
 import { Input } from "./input";
 import { IntroScreen } from "./intro_screen";
 import { findEntity, findLevel, findLevelAt } from "./ldtk";
@@ -47,6 +45,7 @@ import {
   restoreScenesSaveData,
   scenes,
 } from "./scenes";
+import { ScreenEffects } from "./screen_effects";
 import { SettingsMenu } from "./settings_menu";
 import {
   areSoundsOn,
@@ -77,13 +76,8 @@ const gameTexture = RenderTexture.create({
   width: app.screen.width,
   height: app.screen.height,
 });
-const zoomedGameTexture = new Texture({
-  source: gameTexture.source,
-  frame: new Rectangle(0, 0, app.screen.width, app.screen.height),
-  dynamic: true,
-});
-const zoomedGameSprite = new Sprite(zoomedGameTexture);
-app.stage.addChild(zoomedGameSprite);
+const screenEffects = new ScreenEffects(gameTexture);
+app.stage.addChild(screenEffects.view);
 
 const screen = new Container();
 game.addChild(screen);
@@ -135,9 +129,6 @@ const postprocessFilter = new PostprocessFilter(surfaceMask);
 postprocessFilter.setSeed(room.level.uid);
 postprocessFilter.setLevel(room.level);
 screen.filters = postprocessFilter;
-
-const vignette = new Vignette();
-game.addChild(vignette.view);
 
 const transition = new Transition();
 screen.addChild(transition.view);
@@ -208,8 +199,7 @@ function fit() {
   );
   settingsMenu.view.scale.set(scale);
   settingsMenu.view.position.set(screen.x, screen.y);
-  vignette.view.position.set(screen.x, screen.y);
-  vignette.view.setSize(pxWid * scale, pxHei * scale);
+  screenEffects.fit(screen.x, screen.y, pxWid * scale, pxHei * scale);
   postprocessFilter.setScreenSize(
     Math.min(app.screen.width, app.screen.height),
   );
@@ -230,7 +220,6 @@ let entry: {
 let deadFrames = 0;
 let deaths = 0;
 let frames = 0;
-let zoom = 0.991;
 let lastWon = false;
 let winScreen: WinScreen | undefined;
 
@@ -318,7 +307,7 @@ function checkExit() {
     mimicTarget: isFoldedInTunnel ? mimicTarget : undefined,
   };
   deaths = 0;
-  zoom = 0.991;
+  screenEffects.resetZoom();
 
   saveGame({
     levelUid: room.level.uid,
@@ -464,8 +453,6 @@ app.ticker.add((t) => {
 
   player.render(room);
   room.render();
-  vignette.view.visible = settingsMenu.isVisualFxOn();
-  vignette.render();
   postprocessFilter.enabled = settingsMenu.isVisualFxOn();
   paper.visible = settingsMenu.isVisualFxOn();
   postprocessFilter.render(room);
@@ -492,19 +479,7 @@ app.ticker.add((t) => {
   app.renderer.render({ container: world, target: worldTexture });
   worldTexture.source.updateMipmaps();
   app.renderer.render({ container: game, target: gameTexture });
-
-  const { pxWid, pxHei } = room.level;
-  const width = pxWid * screen.scale.x;
-  const height = pxHei * screen.scale.y;
-  zoomedGameTexture.frame.set(
-    screen.x + (width - width / zoom) / 2,
-    screen.y + (height - height / zoom) / 2,
-    width / zoom,
-    height / zoom,
-  );
-  zoomedGameTexture.update();
-  zoomedGameSprite.position.set(screen.x, screen.y);
-  zoomedGameSprite.setSize(width, height);
+  screenEffects.render(settingsMenu.isVisualFxOn());
 });
 
 function update() {
@@ -567,28 +542,14 @@ function update() {
   }
   lastWon = player.won;
   postprocessFilter.update(room);
-  vignette.update(room);
-  if (!settingsMenu.isVisualFxOn()) {
-    zoom = 1;
-    return;
-  }
-
-  const dLogZoom = Math.log(
-    [0.991, 0.991, 0.994, 1, 1.01][
-      player.mimicEvaluation?.playerIndicator ?? 0
-    ] / zoom,
-  );
-  zoom *= Math.exp(
-    Math.sign(dLogZoom) *
-      Math.min(dLogZoom > 0 ? 0.001 : 0.00001, Math.abs(dLogZoom)),
-  );
+  screenEffects.update(room, settingsMenu.isVisualFxOn());
 }
 
 function showWinScreen() {
   player.view.removeFromParent();
   player.glow.view.removeFromParent();
   room.view.destroy({ children: true });
-  zoomedGameSprite.visible = false;
+  screenEffects.view.visible = false;
   hudStrip.view.visible = false;
   const shownWinScreen = new WinScreen(
     player.getEatenMimicTargets().size,
