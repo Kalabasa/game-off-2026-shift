@@ -129,7 +129,9 @@ export class MimicMenu {
     }
 
     const isMenuDone = menu.isReplaceMenu
-      ? Input.Action.isJustPressed && this.selectedSlot != null
+      ? Input.Action.isJustPressed &&
+        this.selectedSlot != null &&
+        (this.menuFrames * 1000) / FPS >= 1000
       : !Input.Action.isPressed;
     if (!isMenuDone) return;
 
