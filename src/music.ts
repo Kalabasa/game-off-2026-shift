@@ -135,8 +135,8 @@ const TRACKS: Track[] = [
       if (
         context.playerIndicator >= 2 &&
         (context.hasEnemyLos ||
-          context.nearestEnemyDistance <=
-            1.5 * Preconditions.require(context.room).tileSize)
+          (context.room &&
+            context.nearestEnemyDistance <= 1.5 * context.room.tileSize))
       ) {
         return section === 0
           ? { play: pickRandom([beatCool0Url, beatCool1Url]) }
@@ -289,7 +289,7 @@ const TRACKS: Track[] = [
     evaluate: ({ time, beat, context }) => {
       if (context.enemyCount === 0) return null;
       if (
-        Preconditions.require(context.room).player.alive &&
+        context.room?.player.alive &&
         time - context.chaseConditionLastTime < 5
       ) {
         if (beat % 2 !== 0) return null;
@@ -303,8 +303,8 @@ const TRACKS: Track[] = [
       if (time - context.playerIndicatorLastUpgradeTime < 5) p += 0.004;
       if (context.hasEnemyLos) p += 0.01;
       if (
-        context.nearestEnemyDistance <=
-        1.5 * Preconditions.require(context.room).tileSize
+        context.room &&
+        context.nearestEnemyDistance <= 1.5 * context.room.tileSize
       ) {
         p += 0.1;
       }
@@ -492,11 +492,13 @@ export function updateMusic(state: { room: Room; won: false } | { won: true }) {
     lastContext = context;
   }
 
-  const isMusicSilent = Preconditions.require(
-    Preconditions.require(lastContext.room).level.fieldInstances.find(
-      (f) => f.__identifier === LevelFieldName.MusicSilent,
-    ),
-  ).__value as boolean;
+  const isMusicSilent =
+    !!lastContext.room &&
+    (Preconditions.require(
+      lastContext.room.level.fieldInstances.find(
+        (f) => f.__identifier === LevelFieldName.MusicSilent,
+      ),
+    ).__value as boolean);
   for (const track of TRACKS) {
     if (providedTracks.has(track)) continue;
     if (isMusicSilent && !track.playsInSilentRoom) continue;

@@ -137,8 +137,9 @@ export class MimicGraphics {
   }
 
   private getMorphProgress() {
-    const morphStartFrame = Preconditions.require(this.morphStartFrame);
-    const elapsedMs = ((this.frames - morphStartFrame) * 1000) / FPS;
+    if (this.morphStartFrame == null) return 1;
+
+    const elapsedMs = ((this.frames - this.morphStartFrame) * 1000) / FPS;
     const transformFrame = findFrameAt(this.transformFrames, elapsedMs);
     if (!transformFrame) return 1;
 

@@ -29,9 +29,12 @@ export class InteractableIndicator {
     const { tilePos, frames } = interactableTile;
     const left = tilePos.x - tileSize / 2;
     const top = tilePos.y - tileSize / 2;
-    const sprite = Preconditions.require(
-      room.findFurnitureSprite(tilePos.x, tilePos.y),
-    );
+    const sprite = room.findFurnitureSprite(tilePos.x, tilePos.y);
+    if (!sprite) {
+      this.view.visible = false;
+      return;
+    }
+
     const outlineColor =
       room.isMimicTarget(tilePos.x, tilePos.y) &&
       player.isInMemory(room.getTileIdAt(tilePos.x, tilePos.y))

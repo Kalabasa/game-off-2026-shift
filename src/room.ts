@@ -662,8 +662,9 @@ export class Room {
       this.furnitureSprites.splice(this.furnitureSprites.indexOf(sprite), 1);
       sprite.destroy();
     }
-    if (this.hasTag(x, y, TileTagName.DrawnUnderObjects)) {
-      this.drawnUnderObjectsSprites.push(Preconditions.require(this.findFurnitureSprite(x, y)));
+    const lowerSprite = this.findFurnitureSprite(x, y);
+    if (lowerSprite && this.hasTag(x, y, TileTagName.DrawnUnderObjects)) {
+      this.drawnUnderObjectsSprites.push(lowerSprite);
     }
     this.field.setWalkableAt(x, y, this.isWalkable(x, y));
     this.notifyTileChange();
@@ -693,9 +694,11 @@ export class Room {
 
       const tileIds = this.tileIds[Preconditions.require(this.getTileIndex(x, y))];
       tileIds[tileIds.length - 1] = brokenGlassTileId;
-      const sprite = Preconditions.require(this.findFurnitureSprite(x, y));
-      sprite.texture = getTileTexture(brokenGlassTileId);
-      this.drawnUnderObjectsSprites.push(sprite);
+      const sprite = this.findFurnitureSprite(x, y);
+      if (sprite) {
+        sprite.texture = getTileTexture(brokenGlassTileId);
+        this.drawnUnderObjectsSprites.push(sprite);
+      }
 
       this.field.setWalkableAt(x, y, this.isWalkable(x, y));
       this.notifyTileChange();

@@ -142,14 +142,14 @@ export class MimicMenu {
 
   render(room: Room) {
     this.view.visible = this.isOpen();
-    if (!this.view.visible) return;
+    if (!this.menu) return;
 
     const {
       avatar,
       facing,
       mimicMemory: mimicTargets,
       isReplaceMenu,
-    } = Preconditions.require(this.menu);
+    } = this.menu;
     const avatarPosition = avatar.getGlobalPosition();
     const bodyCenterY =
       avatarPosition.y + (0.5 - avatar.anchor.y) * avatar.height;
@@ -225,9 +225,7 @@ export class MimicMenu {
       this.slotSprites[this.selectedSlot].visible;
     if (selectedMimicTarget != null) {
       const name = getMimicProperties(selectedMimicTarget).name.toUpperCase();
-      this.selectedItemText.text = Preconditions.require(this.menu).isReplaceMenu
-        ? `Forget ${name}`
-        : name;
+      this.selectedItemText.text = isReplaceMenu ? `Forget ${name}` : name;
     }
   }
 

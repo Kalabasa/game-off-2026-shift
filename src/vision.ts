@@ -10,7 +10,6 @@ import {
   type Enemy,
 } from "./enemy";
 import type { Creature } from "./creature";
-import { Preconditions } from "./preconditions";
 import type { Room } from "./room";
 
 export const VISION_MIN_BRIGHTNESS = 0.32;
@@ -27,7 +26,7 @@ type Edge = {
 export class Vision {
   readonly view: Graphics;
   private readonly filter: VisionFilter;
-  private detectionRadius: number | null = null;
+  private detectionRadius = 30;
   private detectionCenter = { x: 0, y: 0 };
   private wallEdges: Edge[] = [];
   private wallVertices: { x: number; y: number }[] = [];
@@ -209,12 +208,8 @@ export class Vision {
   render(room: Room) {
     const targetDetectionRadius =
       room.player.getDetectionTileRadius() * room.tileSize;
-    if (this.detectionRadius == null) {
-      this.detectionRadius = targetDetectionRadius;
-    } else {
-      const d = targetDetectionRadius - this.detectionRadius;
-      this.detectionRadius += d * (d > 0 ? 0.8 : 0.2);
-    }
+    const d = targetDetectionRadius - this.detectionRadius;
+    this.detectionRadius += d * (d > 0 ? 0.8 : 0.2);
 
     this.detectionCenter = {
       x: Math.round(room.player.x),
@@ -232,15 +227,13 @@ export class Vision {
   getDetectionCircle() {
     return {
       center: this.detectionCenter,
-      radius: Preconditions.require(this.detectionRadius),
+      radius: this.detectionRadius,
     };
   }
 
   findDetectionCells(room: Room) {
     const { detectionCenter } = this;
-    const detectionRadius = Math.round(
-      Preconditions.require(this.detectionRadius),
-    );
+    const detectionRadius = Math.round(this.detectionRadius);
     const smallerRadius = Math.max(0, detectionRadius - 1);
     const getPlayerAngle = (point: { x: number; y: number }) =>
       Math.atan2(point.y - detectionCenter.y, point.x - detectionCenter.x);

@@ -49,7 +49,8 @@ export class MechSwitches {
   }
 
   toggle(room: Room, x: number, y: number) {
-    Preconditions.require(room.findFurnitureSprite(x, y)).scale.x *= -1;
+    const sprite = room.findFurnitureSprite(x, y);
+    if (sprite) sprite.scale.x *= -1;
     this.spent = true;
 
     const { pxWid, pxHei } = room.level;
@@ -58,9 +59,8 @@ export class MechSwitches {
       .filter((tilePos) =>
         room.hasTag(tilePos.x, tilePos.y, TileTagName.MechDoor),
       )
-      .map((tilePos) =>
-        Preconditions.require(room.findFurnitureSprite(tilePos.x, tilePos.y)),
-      );
+      .map((tilePos) => room.findFurnitureSprite(tilePos.x, tilePos.y))
+      .filter((sprite) => !!sprite);
     this.openingFrames = 0;
 
     const { cellSize } = room.field;

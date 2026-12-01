@@ -1,7 +1,6 @@
 import { Container, Sprite } from "pixi.js";
 import { runDelayed } from "../clock";
 import { FPS } from "../constants";
-import { Preconditions } from "../preconditions";
 import { getTileTexture } from "../room";
 import { RoomName } from "../room_name";
 import { createBitmapText } from "../text";
@@ -12,10 +11,17 @@ let isPlayed = false;
 export const roomBlockScene: Scene = {
   update(room, dialog) {
     const indicator = room.player.mimicEvaluation?.worldIndicator;
-    if (isPlayed || !indicator?.room || indicator.type !== "block") return;
+    const mimicTarget = room.player.getMimicTarget();
+    if (
+      isPlayed ||
+      !indicator?.room ||
+      indicator.type !== "block" ||
+      mimicTarget == null
+    ) {
+      return;
+    }
 
     isPlayed = true;
-    const mimicTarget = Preconditions.require(room.player.getMimicTarget());
     runDelayed(0.5 * FPS, () => {
       const content = new Container();
 
