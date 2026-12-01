@@ -69,11 +69,13 @@ for (const level of levels) {
   const connectedLevels = new Set<Level>();
   for (const { tx, ty, tileDx, tileDy } of edgeExits) {
     const i = ty * grid.__cWid + tx;
-    const isWalkable =
+    const isPassable =
       tileIds[i] != null
-        ? hasTileTag(tileIds[i], TileTagName.Walkable)
+        ? hasTileTag(tileIds[i], TileTagName.Walkable) ||
+          hasTileTag(tileIds[i], TileTagName.Tunnel) ||
+          hasTileTag(tileIds[i], TileTagName.TunnelExit)
         : grid.intGridCsv[i] === LayoutValue.Floor;
-    if (!isWalkable) continue;
+    if (!isPassable) continue;
 
     const next = findLevelAt(
       level.worldX + (tx + 0.5 + tileDx) * size,
