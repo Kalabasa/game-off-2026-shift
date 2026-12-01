@@ -198,7 +198,7 @@ const TRACKS: Track[] = [
       if (beat !== 0) return null;
 
       if (
-        Preconditions.require(context.room).player.alive &&
+        context.room?.player.alive &&
         time - context.chaseConditionLastTime < 4
       ) {
         const guardChaseUrls = [guardChaseAUrl, guardChaseBUrl, guardChaseCUrl];
