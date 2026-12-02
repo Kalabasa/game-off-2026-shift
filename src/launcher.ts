@@ -64,6 +64,7 @@ export class Projectile {
   private readonly dx: number;
   private readonly dy: number;
   private time = 0;
+  private seen = false;
 
   constructor(
     public x: number,
@@ -79,11 +80,19 @@ export class Projectile {
 
   update(room: Room): boolean {
     const { pxWid, pxHei } = room.level;
-    if (this.x < 0 || this.y < 0 || this.x >= pxWid || this.y >= pxHei)
+    if (this.x < 0 || this.y < 0 || this.x >= pxWid || this.y >= pxHei) {
+      if (this.seen) {
+        let { x, y } = this;
+        runDelayed(60, () => {
+          this.revealTrail(x - this.dx, y - this.dy, room);
+        });
+      }
       return true;
+    }
 
     const nx = this.x + this.dx;
     const ny = this.y + this.dy;
+
     const isHittingEnemy =
       this.isEgg &&
       room.enemies.some(
@@ -91,6 +100,12 @@ export class Projectile {
           Math.abs(nx - enemy.x) < enemy.radius &&
           Math.abs(ny - enemy.y) < enemy.radius,
       );
+
+    const exposed = room.field.getExposureAt(this.x, this.y) > 0;
+    if (!this.seen && (isHittingEnemy || exposed)) {
+      this.seen = true;
+    }
+
     if (isHittingEnemy || !canFlyThrough(room, nx, ny)) {
       if (this.isEgg) {
         playSound(EGG_SPLAT_SOUND);
@@ -101,20 +116,10 @@ export class Projectile {
           -Math.sign(this.dy),
         );
         room.field.add(this.x, this.y, 0.15);
-        if (isHittingEnemy || room.field.getExposureAt(this.x, this.y) > 0) {
+        if (this.seen) {
           let { x, y } = this;
           runDelayed(isHittingEnemy ? 0 : 60, () => {
-            while (
-              x >= 0 &&
-              y >= 0 &&
-              x < pxWid &&
-              y < pxHei &&
-              canFlyThrough(room, x, y)
-            ) {
-              room.field.add(x, y, 0.01);
-              x -= Math.sign(this.dx) * room.field.cellSize;
-              y -= Math.sign(this.dy) * room.field.cellSize;
-            }
+            this.revealTrail(x, y, room);
           });
         }
       } else {
@@ -122,16 +127,33 @@ export class Projectile {
       }
       return true;
     }
+
+    if (this.isEgg && exposed) {
+      runDelayed(6, () => {
+        room.field.add(nx, ny, 0.1);
+      });
+    }
+
     this.x = nx;
     this.y = ny;
     this.time++;
 
-    if (this.isEgg && room.field.getExposureAt(this.x, this.y) > 0) {
-      runDelayed(6, () => {
-        room.field.add(this.x, this.y, 0.1);
-      });
-    }
     return false;
+  }
+
+  private revealTrail(x: number, y: number, room: Room) {
+    const { pxWid, pxHei } = room.level;
+    while (
+      x >= 0 &&
+      y >= 0 &&
+      x < pxWid &&
+      y < pxHei &&
+      canFlyThrough(room, x, y)
+    ) {
+      room.field.add(x, y, 0.01);
+      x -= Math.sign(this.dx) * room.field.cellSize;
+      y -= Math.sign(this.dy) * room.field.cellSize;
+    }
   }
 
   render() {
