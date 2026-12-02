@@ -92,7 +92,7 @@ export class Player extends Creature {
   mimicEvaluation: MimicEvaluation | undefined;
   private mimicHoldFrames: number | undefined;
   private isMimicHoldAfterStopMimic = false;
-  private cooldown = 0;
+  private launcherCooldown = 0;
   private faceAngle = Math.PI / 2;
   private walkFrame = { texture: Texture.EMPTY, progress: 0 };
   private isInTunnel = false;
@@ -103,12 +103,12 @@ export class Player extends Creature {
     x: number;
     y: number;
     mimicFacing: Facing | undefined;
-    cooldown: number;
+    launcherCooldown: number;
   } = {
     x: 0,
     y: 0,
     mimicFacing: undefined,
-    cooldown: 0,
+    launcherCooldown: 0,
   };
   private lastUnseenPos = { x: 0, y: 0 };
   private eating:
@@ -176,7 +176,7 @@ export class Player extends Creature {
       x: this.x,
       y: this.y,
       mimicFacing,
-      cooldown: this.cooldown,
+      launcherCooldown: this.launcherCooldown,
     };
 
     const isInVision = room.enemies.some(
@@ -254,7 +254,7 @@ export class Player extends Creature {
     }
     this.deadFrames = 0;
 
-    if (this.cooldown > 0) this.cooldown--;
+    if (this.launcherCooldown > 0) this.launcherCooldown--;
 
     const isDecoyPressed =
       Input.Decoy.isJustPressed && this.eggs.has(TileTagName.EggDecoy);
@@ -398,12 +398,12 @@ export class Player extends Creature {
       if (
         facingPressed != null &&
         hasTileTag(this.mimicTarget, TileTagName.Launcher) &&
-        this.cooldown === 0
+        this.launcherCooldown === 0
       ) {
         room.addProjectile(new Projectile(this.x, this.y, facing, true));
         playSound(LAUNCHER_SOUND);
         playSound(SPEW_SOUND);
-        this.cooldown = LAUNCHER_COOLDOWN;
+        this.launcherCooldown = LAUNCHER_COOLDOWN;
       }
     }
 
@@ -500,7 +500,7 @@ export class Player extends Creature {
 
     const isLauncherFiring =
       hasTileTag(this.mimicTarget, TileTagName.Launcher) &&
-      this.cooldown > LAUNCHER_COOLDOWN - LAUNCHER_FIRING_DURATION;
+      this.launcherCooldown > LAUNCHER_COOLDOWN - LAUNCHER_FIRING_DURATION;
     const tileId = isLauncherFiring
       ? findLauncherFiringTileId(this.mimicTarget)
       : this.mimicTarget;
@@ -625,6 +625,10 @@ export class Player extends Creature {
     return !!this.carriedSpecimen;
   }
 
+  hasFiredRecently() {
+    return LAUNCHER_COOLDOWN - this.launcherCooldown < 40;
+  }
+
   rescueCarriedSpecimen() {
     if (!this.carriedSpecimen) return;
     this.rescuedSpecimens.add(this.carriedSpecimen.id);
@@ -656,8 +660,8 @@ export class Player extends Creature {
   }
 
   isMoving(room: Room) {
-    const { x, y, mimicFacing, cooldown } = this.lastState;
-    const hasFired = this.cooldown > cooldown;
+    const { x, y, mimicFacing, launcherCooldown } = this.lastState;
+    const hasFired = this.launcherCooldown > launcherCooldown;
     return (
       Math.hypot(this.x - x, this.y - y) >= 0.15 ||
       Math.hypot(
@@ -674,7 +678,10 @@ export class Player extends Creature {
 
   isRecognizable(room: Room, distance: number) {
     return (
-      !this.isMimicking() || distance <= room.tileSize * 1.0 || this.isMoving(room)
+      !this.isMimicking() ||
+      distance <= room.tileSize * 1.0 ||
+      this.isMoving(room) ||
+      this.hasFiredRecently()
     );
   }
 

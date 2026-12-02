@@ -126,7 +126,15 @@ const mimicProperties: Partial<
     name: "ball launcher",
     comment: "what would i launch?",
     moveSpeedFactor: 0,
-    evaluate: withCommon(withMoveableCheck(evaluateLauncherMimic)),
+    evaluate: withCommon(
+      withMoveableCheck((room, player) => {
+        const evaluation = evaluateLauncherMimic(room, player);
+        if (player?.hasFiredRecently()) {
+          return { ...evaluation, tier: 0 };
+        }
+        return evaluation;
+      }),
+    ),
   },
   [TileTagName.LoungeChair]: {
     name: "lounge chair",
