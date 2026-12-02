@@ -5,6 +5,7 @@ import { findFrameAt, getTagFrames, loadSpritesheet } from "./animation";
 import { FPS } from "./constants";
 import { Creature } from "./creature";
 import type { Room } from "./room";
+import { runDelayed } from "./clock";
 
 const DECOY_SHEET = await loadSpritesheet(decoySheetUrl, decoySheetData);
 const DEATH_FRAMES = getTagFrames(DECOY_SHEET, "death");
@@ -60,7 +61,7 @@ export class Decoy extends Creature {
   onShot(room: Room) {
     this.die();
     const { cellSize } = room.field;
-    let tiles = 0;
+    let spreadTiles = [];
     const halfTileSize = room.tileSize / 2;
     const probability = room.field.getProbabilityAt(this.x, this.y);
     for (const { path } of room.pathfinder.findPathsWithinSteps(
@@ -79,11 +80,16 @@ export class Decoy extends Creature {
           x < tilePos.x + halfTileSize;
           x += cellSize
         ) {
-          room.field.add(x, y, probability);
-          tiles++;
+          spreadTiles.push({ x, y });
         }
       }
     }
-    room.field.addOutside(1_000 * tiles * probability);
+    // HACK
+    room.field.addOutside(10 * spreadTiles.length * probability);
+    runDelayed(60, () => {
+      for (const { x, y } of spreadTiles) {
+        room.field.add(x, y, probability);
+      }
+    });
   }
 }
