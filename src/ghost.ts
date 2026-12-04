@@ -1,5 +1,6 @@
 import { Color, Graphics, type Texture } from "pixi.js";
 import { AlertState, ICONS_SHEET, MIN_TARGET_P } from "./guard";
+import { CINEMATIC } from "./constants";
 import type { Room } from "./room";
 
 const GHOST_ALERT_ICON = ICONS_SHEET.textures["ghost-alert-0"];
@@ -31,7 +32,7 @@ export class Ghosts {
   private readonly lastShownIcons = new Map<string, Icon>();
 
   render(room: Room) {
-    if (!room.player.alive || room.player.won) {
+    if (CINEMATIC || !room.player.alive || room.player.won) {
       this.view.clear();
       return;
     }

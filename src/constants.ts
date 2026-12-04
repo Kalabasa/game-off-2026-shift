@@ -1,4 +1,5 @@
 export const FPS = 60;
+export const CINEMATIC = import.meta.env.MODE === "cinematic";
 
 export enum Facing {
   East = 0,

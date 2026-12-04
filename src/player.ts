@@ -24,7 +24,7 @@ import {
   isAngleWestward,
   loadSpritesheet,
 } from "./animation";
-import { Facing, FPS, TileTagName } from "./constants";
+import { Facing, FPS, CINEMATIC, TileTagName } from "./constants";
 import { Creature } from "./creature";
 import { Dart } from "./dart";
 import { Decoy } from "./decoy";
@@ -358,6 +358,7 @@ export class Player extends Creature {
       frames: isSameInteractableTile ? lastInteractableTile.frames + 1 : 0,
     };
     if (
+      !CINEMATIC &&
       interactableTilePos &&
       !isSameInteractableTile &&
       room.isMimicTarget(interactableTilePos.x, interactableTilePos.y)
@@ -815,7 +816,7 @@ export class Player extends Creature {
           (slot) => {
             this.mimicMemory[slot] = mimicTarget;
             this.lastMimicMemoryAddId++;
-            playSound(GET_SOUND);
+            if (!CINEMATIC) playSound(GET_SOUND);
           },
         );
       if (this.isMemoryFullDialogShown) {
@@ -836,7 +837,7 @@ export class Player extends Creature {
     }
     this.mimicMemory[emptySlot] = mimicTarget;
     this.lastMimicMemoryAddId++;
-    playSound(GET_SOUND);
+    if (!CINEMATIC) playSound(GET_SOUND);
   }
 
   isInMemory(tileId: number) {

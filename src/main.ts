@@ -18,7 +18,13 @@ import {
   updateRealClock,
 } from "./clock";
 import { BLACK } from "./colors";
-import { EntityName, FPS, PlayerFieldName, TileTagName } from "./constants";
+import {
+  EntityName,
+  FPS,
+  CINEMATIC,
+  PlayerFieldName,
+  TileTagName,
+} from "./constants";
 import { debugOverlay } from "./debug";
 import { Dialog } from "./dialog";
 import { AlertState, ESCAPE_BARK_SOUNDS } from "./guard";
@@ -144,6 +150,7 @@ screen.addChild(mimicMenu.view, dialog.view, debugOverlay.view);
 
 const hudStrip = new HudStrip();
 hudStrip.view.addChild(map.view);
+hudStrip.view.visible = !CINEMATIC;
 app.stage.addChild(hudStrip.view);
 
 const paper = new Sprite({
@@ -504,7 +511,7 @@ function update() {
     return;
   }
 
-  if (!mimicMenu.isOpen()) {
+  if (!CINEMATIC && !mimicMenu.isOpen()) {
     for (const scene of Object.values(scenes)) scene.update(room, dialog);
   }
 

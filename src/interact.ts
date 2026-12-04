@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, type TextureSource } from "pixi.js";
 import { PLAYER, PLAYER_DARK } from "./colors";
-import { type Facing, FPS } from "./constants";
+import { type Facing, FPS, CINEMATIC } from "./constants";
 import { ICONS_SHEET } from "./guard";
 import type { Player } from "./player";
 import { Preconditions } from "./preconditions";
@@ -23,7 +23,7 @@ export class InteractableIndicator {
   render(room: Room) {
     const { player, tileSize } = room;
     const interactableTile = player.getInteractableTile();
-    this.view.visible = !player.won && !!interactableTile;
+    this.view.visible = !CINEMATIC && !player.won && !!interactableTile;
     if (!interactableTile) return;
 
     const { tilePos, frames } = interactableTile;

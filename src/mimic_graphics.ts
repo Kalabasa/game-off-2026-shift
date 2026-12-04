@@ -19,7 +19,7 @@ import {
   VISION,
   VISION_LIGHT,
 } from "./colors";
-import { FPS } from "./constants";
+import { CINEMATIC, FPS } from "./constants";
 import { Preconditions } from "./preconditions";
 
 const TICK = { deltaTime: 1 } as Ticker;
@@ -106,7 +106,7 @@ export class MimicGraphics {
     if (mimic) {
       const { texture, isFlipped, tier } = mimic;
       this.mimicSprite.texture =
-        tier >= 3 ? texture : getRecoloredTexture(texture, tier);
+        CINEMATIC || tier >= 3 ? texture : getRecoloredTexture(texture, tier);
       this.mimicSprite.scale.x = isFlipped ? -1 : 1;
 
       const breathDuration = 240 / 2 ** (3 - tier);

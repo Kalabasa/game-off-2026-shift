@@ -40,7 +40,7 @@ import type {
   MimicEvaluation,
   MimicIndicator,
 } from "./mimic";
-import { Facing } from "./constants";
+import { Facing, CINEMATIC } from "./constants";
 import { findTileIdWithFacing, type Room } from "./room";
 
 export const MIMIC_OVERLAY_SHEET = await loadSpritesheet(
@@ -80,6 +80,8 @@ export class MimicIndicators {
     | undefined;
 
   update(room: Room) {
+    if (CINEMATIC) return;
+
     const nowMs = performance.now();
     if (
       this.playingPixperf &&
@@ -195,6 +197,8 @@ export class MimicIndicators {
   }
 
   render(room: Room) {
+    if (CINEMATIC) return;
+
     const { player } = room;
     for (const child of this.view.removeChildren()) child.destroy();
 
@@ -370,7 +374,7 @@ export class DetectionCircle {
 
   render(room: Room) {
     this.view.clear();
-    if (room.player.won) return;
+    if (CINEMATIC || room.player.won) return;
 
     const { center, radius } = room.vision.getDetectionCircle();
     this.view
