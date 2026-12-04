@@ -79,6 +79,7 @@ export enum TileTagName {
   Pipes = "Pipes",
   Vending = "Vending",
   Toilet = "Toilet",
+  Tutorial = "Tutorial",
 }
 
 export enum ForkliftFieldName {

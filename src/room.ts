@@ -9,6 +9,7 @@ import {
 import { Preconditions } from "./preconditions";
 import { GLASS_BREAK_SOUND, playSound } from "./sound";
 import {
+  CINEMATIC,
   EntityName,
   Facing,
   ForkliftFieldName,
@@ -298,6 +299,13 @@ export class Room {
     this.field = new PotentialField(this);
     this.detectionCircle = new DetectionCircle(this);
     this.furnitureSprites = [...this.drawTiles(furniture).children];
+    if (CINEMATIC) {
+      for (const sprite of this.furnitureSprites) {
+        if (this.isTopFurnitureSprite(sprite) && this.hasTag(sprite.x, sprite.y, TileTagName.Tutorial)) {
+          sprite.visible = false;
+        }
+      }
+    }
     this.tripwires = new Tripwires(
       this.furnitureSprites.filter(
         (sprite) => this.isTopFurnitureSprite(sprite) && this.isTripwire(sprite.x, sprite.y),
