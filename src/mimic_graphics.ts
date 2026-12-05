@@ -241,7 +241,7 @@ function createMorphImage(
       top,
   };
 
-  const blurRadius = Math.sin(Math.PI * progress);
+  const blurRadius = Math.sin(Math.PI * progress) * 1.5;
   const fromPixels = blurImage(drawSpriteImage(fromSprite, bounds), blurRadius);
   const toPixels = blurImage(drawSpriteImage(toSprite, bounds), blurRadius);
 
