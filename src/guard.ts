@@ -613,7 +613,8 @@ export class Guard extends Enemy {
   private getCellScore(room: Room, p: number, x: number, y: number): number {
     const behindCost = this.calcBehindCost(room, x, y);
     const closerGuardCost = this.calcCloserGuardCost(room, x, y);
-    const distCost = Math.hypot(this.x - x, this.y - y) * (0.02 / room.tileSize);
+    const distCost =
+      Math.hypot(this.x - x, this.y - y) * (0.02 / room.tileSize);
     return p * 0.0001 ** (behindCost + closerGuardCost + distCost);
   }
 
@@ -647,7 +648,7 @@ export class Guard extends Enemy {
   }
 
   private followTarget(room: Room, target: Target) {
-    const { stopTileRange, turnRate } = ALERT_BEHAVIORS[this.alertState];
+    const { stopTileRange } = ALERT_BEHAVIORS[this.alertState];
 
     if (room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P * 0.05) {
       target.staleness += 0.05;
@@ -747,7 +748,11 @@ export class Guard extends Enemy {
     }
 
     this.turnTo(next.x, next.y);
-    if (room.player.alive && !isInLosRange && turnAmount < 0.4 * Math.PI) {
+    if (
+      room.player.alive &&
+      (!isInLosRange || this.recognitionProgress >= 0.2) &&
+      turnAmount < 0.4 * Math.PI
+    ) {
       this.followPath(room, this.path);
     }
   }
