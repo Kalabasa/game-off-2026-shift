@@ -58,7 +58,8 @@ interface Target {
   x: number;
   y: number;
   anchor: { x: number; y: number };
-  probability: number;
+  distFromAnchor: number;
+  initialProbability: number;
   visibleCellPositions: Set<string>;
   staleness: number;
 }
@@ -393,7 +394,16 @@ export class Guard extends Enemy {
     }
 
     if (isDebugMode() && this.target) {
-      debugOverlay.line(this.x, this.y, this.target.x, this.target.y);
+      debugOverlay.line(this.x, this.y, this.target.x, this.target.y, {
+        color: RED,
+      });
+      debugOverlay.line(
+        this.target.anchor.x,
+        this.target.anchor.y,
+        this.target.x,
+        this.target.y,
+        { color: RED },
+      );
     }
     if (isDebugMode()) {
       debugOverlay.text(
@@ -538,34 +548,47 @@ export class Guard extends Enemy {
   }
 
   private retarget(room: Room, target: Target) {
-    const isReachable = createReachableCheck(
-      room,
-      target.anchor.x,
-      target.anchor.y,
-      4,
-    );
+    const { cellSize } = room.field;
+    const faceDir = {
+      x: Math.cos(this.faceAngle),
+      y: Math.sin(this.faceAngle),
+    };
+    let bestScore = -Infinity;
+    let cellPos: { x: number; y: number } | null = null;
+    const neighbors =
+      target.distFromAnchor + cellSize <= 6 * room.tileSize
+        ? [
+            { x: target.x + cellSize, y: target.y },
+            { x: target.x - cellSize, y: target.y },
+            { x: target.x, y: target.y + cellSize },
+            { x: target.x, y: target.y - cellSize },
+          ]
+        : [];
+    for (const { x, y } of [{ x: target.x, y: target.y }, ...neighbors]) {
+      const p = room.field.getProbabilityAt(x, y);
+      if (p <= MIN_TARGET_P || p <= target.initialProbability * 0.01) {
+        continue;
+      }
+      const lateralDist = Math.abs(
+        (x - this.x) * faceDir.y - (y - this.y) * faceDir.x,
+      );
+      const forwardDist = (x - this.x) * faceDir.x + (y - this.y) * faceDir.y;
+      const score = lateralDist - 0.2 * forwardDist;
+      if (score <= bestScore) continue;
+      bestScore = score;
+      cellPos = { x, y };
+    }
+    if (!cellPos) return;
+    if (cellPos.x === target.x && cellPos.y === target.y) return;
 
-    const betterTarget = this.findHighestScoringCell(
-      room,
-      target.probability * 1e6,
-      (x, y) =>
-        isReachable(x, y) &&
-        Math.abs(
-          deltaAngle(this.faceAngle, Math.atan2(y - this.y, x - this.x)),
-        ) <=
-          Math.PI * 0.5,
-    );
-    if (!betterTarget) return;
-
-    target.x = betterTarget.x;
-    target.y = betterTarget.y;
-    target.probability = room.field.getProbabilityAt(target.x, target.y);
+    target.x = cellPos.x;
+    target.y = cellPos.y;
+    target.distFromAnchor += cellSize;
     target.visibleCellPositions = getVisibleCellPositions(
       room,
       target.x,
       target.y,
     );
-    target.staleness = 0;
     this.path = null;
   }
 
@@ -598,7 +621,7 @@ export class Guard extends Enemy {
     const tileDist = Math.hypot(x - this.x, y - this.y) / room.tileSize;
     const behindCost =
       Math.abs(deltaAngle(this.faceAngle, angle)) > Math.PI * 0.5
-        ? 2.0 * Math.max(0, 1 - (tileDist / 4) ** 2)
+        ? 1.5 + 0.5 * Math.max(0, 1 - (tileDist / 4) ** 2)
         : 0;
     return behindCost;
   }
@@ -622,15 +645,25 @@ export class Guard extends Enemy {
   }
 
   private followTarget(room: Room, target: Target) {
-    const { stopTileRange } = ALERT_BEHAVIORS[this.alertState];
+    const { stopTileRange, turnRate } = ALERT_BEHAVIORS[this.alertState];
 
     if (room.field.getProbabilityAt(target.x, target.y) < MIN_TARGET_P * 0.05) {
       target.staleness += 0.05;
     }
     const isTargetStale = target.staleness >= 1;
 
-    if (this.alertState > AlertState.Idle) {
-      this.retarget(room, target);
+    if (
+      this.alertState > AlertState.Idle &&
+      this.path &&
+      this.path.length > 0
+    ) {
+      const nextPos = getPointAlongPath(this, this.path, 2 * room.tileSize);
+      const nextCellPos = getCellPosAt(room, nextPos.x, nextPos.y);
+      if (
+        target.visibleCellPositions.has(`${nextCellPos.x},${nextCellPos.y}`)
+      ) {
+        this.retarget(room, target);
+      }
     }
 
     if (this.path?.length && !room.isWalkable(this.path[0].x, this.path[0].y)) {
@@ -682,21 +715,25 @@ export class Guard extends Enemy {
     const targetCellPos = getCellPosAt(room, target.x, target.y);
     const isInLosRange =
       isInStopRange &&
+      [-room.field.cellSize * 0.5, room.field.cellSize * 0.5].every((dy) =>
+        [-room.field.cellSize * 0.5, room.field.cellSize * 0.5].every((dx) => {
+          const cellPos = getCellPosAt(room, this.x + dx, this.y + dy);
+          return target.visibleCellPositions.has(`${cellPos.x},${cellPos.y}`);
+        }),
+      ) &&
       this.los.some((c) => c.x === targetCellPos.x && c.y === targetCellPos.y);
 
     const next = isInLosRange
       ? target
-      : getPointAlongPath(this, this.path, 2.0 * room.tileSize);
+      : getPointAlongPath(this, this.path, 2.5 * room.tileSize);
 
     const turnAmount = Math.abs(
       deltaAngle(this.faceAngle, Math.atan2(next.y - this.y, next.x - this.x)),
     );
 
-    // god help this boolean expression
     if (
       isNewPath &&
-      turnAmount > 0.3 * Math.PI &&
-      (!isInLosRange || turnAmount > 0.5 * Math.PI) &&
+      turnAmount > 0.5 * Math.PI &&
       !(
         this.pause > 0 ||
         this.pauseType === "enterPause" ||
@@ -710,7 +747,7 @@ export class Guard extends Enemy {
     this.turnTo(next.x, next.y);
     if (
       room.player.alive &&
-      (isInLosRange ? turnAmount < 0.3 * Math.PI : turnAmount < 0.4 * Math.PI)
+      (isInLosRange ? isInFov : turnAmount < 0.4 * Math.PI)
     ) {
       this.followPath(room, this.path);
     }
@@ -842,7 +879,8 @@ function createTarget(room: Room, x: number, y: number): Target {
     x,
     y,
     anchor: { x, y },
-    probability: room.field.getProbabilityAt(x, y),
+    distFromAnchor: 0,
+    initialProbability: room.field.getProbabilityAt(x, y),
     visibleCellPositions: getVisibleCellPositions(room, x, y),
     staleness: 0,
   };
