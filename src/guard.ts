@@ -166,6 +166,8 @@ export class Guard extends Enemy {
 
     this.isAiming = false;
 
+    if (!this.target) this.acquireTarget(room);
+
     const lastRecognitionProgress = this.recognitionProgress;
     this.updateVision(room);
     this.updateAlertState(room);
@@ -195,7 +197,6 @@ export class Guard extends Enemy {
       }
     }
     this.alertEffect.update();
-    if (!this.target) this.acquireTarget(room);
 
     const isCloseRange =
       !!creature &&
@@ -612,7 +613,8 @@ export class Guard extends Enemy {
   private getCellScore(room: Room, p: number, x: number, y: number): number {
     const behindCost = this.calcBehindCost(room, x, y);
     const closerGuardCost = this.calcCloserGuardCost(room, x, y);
-    return p * 0.0001 ** (behindCost + closerGuardCost);
+    const distCost = Math.hypot(this.x - x, this.y - y) * (0.02 / room.tileSize);
+    return p * 0.0001 ** (behindCost + closerGuardCost + distCost);
   }
 
   private calcBehindCost(room: Room, x: number, y: number) {
@@ -715,8 +717,8 @@ export class Guard extends Enemy {
     const targetCellPos = getCellPosAt(room, target.x, target.y);
     const isInLosRange =
       isInStopRange &&
-      [-room.field.cellSize * 0.5, room.field.cellSize * 0.5].every((dy) =>
-        [-room.field.cellSize * 0.5, room.field.cellSize * 0.5].every((dx) => {
+      [-room.field.cellSize, room.field.cellSize].every((dy) =>
+        [-room.field.cellSize, room.field.cellSize].every((dx) => {
           const cellPos = getCellPosAt(room, this.x + dx, this.y + dy);
           return target.visibleCellPositions.has(`${cellPos.x},${cellPos.y}`);
         }),
@@ -745,10 +747,7 @@ export class Guard extends Enemy {
     }
 
     this.turnTo(next.x, next.y);
-    if (
-      room.player.alive &&
-      (isInLosRange ? turnAmount < turnRate * 20 : turnAmount < 0.4 * Math.PI)
-    ) {
+    if (room.player.alive && !isInLosRange && turnAmount < 0.4 * Math.PI) {
       this.followPath(room, this.path);
     }
   }
