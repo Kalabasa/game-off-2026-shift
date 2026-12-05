@@ -747,7 +747,7 @@ export class Guard extends Enemy {
     this.turnTo(next.x, next.y);
     if (
       room.player.alive &&
-      (isInLosRange ? isInFov : turnAmount < 0.4 * Math.PI)
+      (isInLosRange ? turnAmount < turnRate * 30 : turnAmount < 0.4 * Math.PI)
     ) {
       this.followPath(room, this.path);
     }
