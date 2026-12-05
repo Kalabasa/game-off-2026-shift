@@ -19,7 +19,7 @@ import {
 } from "./sound";
 import {
   findFrameAt,
-  getDirection,
+  getDirTag,
   getTagFrames,
   isAngleWestward,
   loadSpritesheet,
@@ -202,7 +202,7 @@ export class Player extends Creature {
 
     super.update(room);
 
-    const direction = getDirection(this.faceAngle);
+    const direction = getDirTag(this.faceAngle);
     let walkTagName = `walk-${direction}`;
     if (this.mimicTarget != null) {
       const { moveAnimationName } = getMimicProperties(this.mimicTarget);
@@ -483,10 +483,10 @@ export class Player extends Creature {
       const eatFrame = findFrameAt(eatFrames, progress * eatMs);
       if (eatFrame) this.body.texture = eatFrame.texture;
     } else {
-      const direction = getDirection(this.faceAngle);
+      const walkDirTag = getDirTag(this.faceAngle);
       this.body.texture = this.isWalking
         ? this.walkFrame.texture
-        : PLAYER_SHEET.textures[`idle-${direction}-0`];
+        : PLAYER_SHEET.textures[`idle-${walkDirTag}-0`];
     }
 
     const isWestward = isAngleWestward(this.faceAngle);

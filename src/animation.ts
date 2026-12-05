@@ -8,7 +8,7 @@ import {
 } from "pixi.js";
 import { Preconditions } from "./preconditions";
 
-const DIRECTIONS = ["south", "southeast", "east", "northeast", "north"];
+const DIR_TAGS = ["south", "southeast", "east", "northeast", "north"] as const;
 
 export async function loadSpritesheet(url: string, data: object) {
   const sheet = new Spritesheet(
@@ -78,9 +78,9 @@ export function findLoopedFrameAt(frames: FrameObject[], elapsedMs: number) {
   return { frame, progress: frameMs / frame.time };
 }
 
-export function getDirection(angle: number) {
+export function getDirTag(angle: number) {
   const eastwardAngle = Math.atan2(Math.sin(angle), Math.abs(Math.cos(angle)));
-  return DIRECTIONS[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
+  return DIR_TAGS[Math.round((Math.PI / 2 - eastwardAngle) / (Math.PI / 4))];
 }
 
 export function isAngleWestward(angle: number) {

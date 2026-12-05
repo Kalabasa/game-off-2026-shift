@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
-import { getDirection, isAngleWestward, loadSpritesheet } from "./animation";
+import { getDirTag, isAngleWestward, loadSpritesheet } from "./animation";
 import { RED, WHITE } from "./colors";
 import { runDelayed } from "./clock";
 import { FPS } from "./constants";
@@ -143,7 +143,7 @@ export class Guard extends Enemy {
     super.update(room);
     this.walkFrame = this.updateWalk(
       GUARD_SHEET,
-      `walk-${getDirection(this.getSpriteAngle())}`,
+      `walk-${getDirTag(this.getSpriteAngle())}`,
       ALERT_BEHAVIORS[AlertState.Sus].speed,
       FOOTSTEP_SOUNDS,
     );
@@ -354,7 +354,7 @@ export class Guard extends Enemy {
 
   render(room: Room) {
     const spriteAngle = this.getSpriteAngle();
-    const direction = getDirection(spriteAngle);
+    const direction = getDirTag(spriteAngle);
 
     const walkBob =
       this.isWalking &&
