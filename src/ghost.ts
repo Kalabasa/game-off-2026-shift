@@ -3,6 +3,8 @@ import { AlertState, ICONS_SHEET, MIN_TARGET_P } from "./guard";
 import { CINEMATIC } from "./constants";
 import type { Room } from "./room";
 
+const SHOW_ON_CINEMATIC = false;
+
 const GHOST_ALERT_ICON = ICONS_SHEET.textures["ghost-alert-0"];
 const GHOST_SUS_ICON = ICONS_SHEET.textures["ghost-sus-0"];
 const FOOTSTEP_ICON = ICONS_SHEET.textures["ghost-footstep-0"];
@@ -32,7 +34,11 @@ export class Ghosts {
   private readonly lastShownIcons = new Map<string, Icon>();
 
   render(room: Room) {
-    if (CINEMATIC || !room.player.alive || room.player.won) {
+    if (
+      (!SHOW_ON_CINEMATIC && CINEMATIC) ||
+      !room.player.alive ||
+      room.player.won
+    ) {
       this.view.clear();
       return;
     }
@@ -65,7 +71,7 @@ export class Ghosts {
       ...ghosts
         .filter(({ alertState }) => alertState === AlertState.Sus)
         .map(({ anchor }) => ({
-          texture: GHOST_SUS_ICON,
+          texture: CINEMATIC ? GHOST_ALERT_ICON : GHOST_SUS_ICON,
           ...room.getTilePos(anchor.x, anchor.y),
           angle: 0,
           steps: 0,

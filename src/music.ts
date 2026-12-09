@@ -44,7 +44,7 @@ import bassMoveB0Url from "../assets/music/bass-moveB0.wav?url";
 import bassMoveB1Url from "../assets/music/bass-moveB1.wav?url";
 import bassTensionUrl from "../assets/music/bass-tension.wav?url";
 import stringAmbienceUrl from "../assets/music/string-ambience.wav?url";
-import { LevelFieldName, TileTagName } from "./constants";
+import { CINEMATIC, LevelFieldName, TileTagName } from "./constants";
 import { AlertState } from "./guard";
 import { Preconditions } from "./preconditions";
 import { hasTileTag, type Room } from "./room";
@@ -398,7 +398,7 @@ const MUSIC_SOUNDS: Record<string, Sound> = Object.fromEntries(
   ]),
 );
 
-let musicEnabled = true;
+let musicEnabled = !CINEMATIC;
 let musicVolume = 5;
 let lastContext = DEFAULT_CONTEXT;
 let guardLastAimTime = -Infinity;
